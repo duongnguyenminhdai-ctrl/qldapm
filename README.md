@@ -93,3 +93,7 @@ Socket.io đã gắn vào HTTP server; handler trong `backend/src/sockets/index.
 ## Tài liệu thiết kế tích hợp AI (Bước 12 - PTTK HTTT)
 
 * Xem chi tiết thiết kế tính năng AI có trách nhiệm (Study AI Tutor & Tóm tắt biên bản buổi học) tại: [BUOC_12_THIET_KE_AI.md](./BUOC_12_THIET_KE_AI.md)
+
+## Kế hoạch kiểm thử và đảm bảo chất lượng (Bước 13 - PTTK HTTT)
+
+* Xem chi tiết chiến lược kim tự tháp kiểm thử, 30 Test Cases (giá trị biên, bảng quyết định, chuyển trạng thái, RBAC), Ma trận truy vết RTM, DoD và kịch bản UAT tại: [BUOC_13_KE_HOACH_KIEM_THU.md](./BUOC_13_KE_HOACH_KIEM_THU.md)
