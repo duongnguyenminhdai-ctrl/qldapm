@@ -1,0 +1,16 @@
+# Bỏ qua thư mục báo cáo nháp, file âm thanh/hình ảnh tĩnh và bản chép lời tạm
+report/
+baocao/
+kt.docx
+kt.md
+tk.docx
+tk.md
+duong.md
+backend/uploads/
+frontend/public/audio/
+frontend/public/image/
+frontend/public/animations/
+frontend/public/landing-pages/
+.archify/
+.security-audit/
+

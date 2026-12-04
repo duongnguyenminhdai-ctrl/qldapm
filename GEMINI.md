@@ -1,0 +1,67 @@
+# Virtual Study Room (`qldapm`) — Hướng dẫn dự án cho Agent
+
+> Tài liệu chuẩn giúp agent nắm nhanh kiến trúc, quy tắc nghiệp vụ, bảo mật và lệnh kiểm thử ngay khi bắt đầu phiên làm việc. Trả lời người dùng bằng **tiếng Việt**.
+
+---
+
+## 1. Kiến trúc & Stack công nghệ
+- **Frontend (`frontend/`):** Next.js 15 (App Router) + React 19 + TailwindCSS + LiveKit (`@livekit/components-react`, `livekit-client`) + `socket.io-client` + Three.js (`@react-three/fiber`, `@react-three/drei`), deploy **Vercel**.
+- **Backend (`backend/`):** Node.js (`>=18`) + Express + Mongoose (MongoDB Atlas) + Socket.io + JWT (`HS256`) + `livekit-server-sdk` + Cloudinary + Google Generative AI (`@google/genai`), deploy **Render**.
+- **OTP Email Production:** Render Free chặn các cổng SMTP (`25`, `465`, `587`), do đó hệ thống gửi OTP qua **Google Apps Script Web App** (HTTPS cổng `443` với `GAS_MAIL_URL` & `GAS_MAIL_SECRET` trong `backend/src/utils/mailer.js`), ưu tiên trước Resend, Brevo và Nodemailer local.
+
+---
+
+## 2. Bản đồ Modules chính
+- **Backend (`backend/src/`):**
+  - `server.js`: Khởi tạo Express, CORS (`CLIENT_URL` + `*.vercel.app` + `localhost`), security headers, rate limiters, gọi `mountApiRoutes(app)` và Socket.io (`initSocket` + `setIo`).
+  - `routes/index.js`: Entrypoint thống nhất `mountApiRoutes(app)` gắn 12 router domain (`/api/auth`, `/api/users`, `/api/rooms`, `/api/livekit`, `/api/friends`, `/api/messages`, `/api/payment`, `/api/titles`, `/api/upload`, `/api/admin`, `/api/notifications`, `/api/cards`, `/api/ai`) cùng alias trang bị danh hiệu.
+  - `routes/authRoutes.js` & `controllers/authController.js`: Đăng nhập, Google OAuth2, đăng ký & quên mật khẩu qua **OTP thực**, `syncUserStreak`, `formatUser`.
+  - `utils/mailer.js`: Gửi email OTP (ưu tiên 1: Google Apps Script HTTPS `443`).
+  - `utils/streakHelper.js`: Tính streak theo giờ Việt Nam (`GMT+7`), `getStreakFromUnlockedTitles`, `resolveEffectiveMaxStreak`, `calculateStreakUpdate`, `applyStreakUpdate`.
+  - `controllers/title.controller.js` & `constants/titles.js`: Mở khóa & trang bị danh hiệu/quân hàm theo `maxStreak`, tổng giờ học và gói Pro.
+  - `sockets/index.js` & `sockets/whiteboard.socket.js`: Phòng học realtime, Pomodoro, whiteboard, cờ vua, chat, đếm `totalStudySeconds`, thưởng thẻ bài và cập nhật `streak` / `maxStreak`.
+- **Frontend (`frontend/`):**
+  - `app/layout.js`, `components/landing/IntroGate.jsx`, `lib/introGate.js`: Bắt buộc mọi URL nhập trực tiếp đi qua màn hình Intro tại `/` và chỉ chuyển tiếp khi bấm nút (giữ ngoại lệ VNPay callback `/payment/result` khi có `vnp_TxnRef` & `vnp_SecureHash`).
+  - `app/page.jsx` & `components/landing/CinematicIntro.jsx`: Màn hình Intro đầu trang (chỉ chuyển cảnh bằng nút bấm, không auto-skip theo scroll hay auto-redirect).
+  - `components/auth/`: `AuthSceneLayout.jsx`, `LoginForm.jsx`, `RegisterForm.jsx`, `ForgotPasswordForm.jsx`, `GoogleAuthButton.jsx`, `OtpInput.jsx`.
+  - `app/dashboard/page.js` & `components/landing/BookShowcaseHome.jsx`: Sảnh sách chính sau khi đăng nhập.
+  - `components/titles/TitlesModal.jsx`, `lib/titlesConfig.js`, `components/profile/ProfileClient.jsx`, `components/home/HomeBentoGrid.jsx`: Hiển thị `streak`, `maxStreak` (Streak cao nhất) và bộ sưu tập danh hiệu.
+  - `app/room/[roomCode]/page.js` & `components/room/RoomLayout.jsx`: Phòng học nhóm video/mic/whiteboard/chat/AI Tutor.
+
+---
+
+## 3. Quy tắc nghiệp vụ cốt lõi
+1. **OTP thực 100% — Không fallback tự điền:**
+   - Các luồng `registerRequestOtp`, `forgotPasswordRequestOtp`, `resendOtp` chỉ tạo/cập nhật `OtpVerification` sau khi `sendOtpEmail` gửi thành công. Tuyệt đối **không** trả `fallbackOtp` ra response hay tự điền trên UI; nếu lỗi gửi mail trả HTTP `503`.
+   - `OtpVerification.type` hỗ trợ đủ `["REGISTER", "RESET_PASSWORD", "RESET_TOKEN"]`.
+2. **Luồng Intro Gate tại `/`:**
+   - Mọi truy cập URL trực tiếp (`/login`, `/register`, `/dashboard`, `/profile`, `/admin`, `/room/...`) khi chưa qua nút trên Intro đều chuyển về `/`.
+   - Không tự động redirect khỏi `/` khi user đã đăng nhập; chỉ mở khóa `introGate` khi người dùng bấm nút trên `CinematicIntro`.
+   - Sau khi qua Intro và đăng nhập (kể cả Google Sign-In), điều hướng thẳng tới `/dashboard` (hoặc `callbackUrl` hợp lệ khác `/`).
+3. **Streak & Streak cao nhất (`maxStreak`):**
+   - `streak` là chuỗi ngày liên tục hiện tại (reset về `1` nếu bỏ lỡ >= 1 ngày); `maxStreak` là kỷ lục cao nhất từng đạt và không bao giờ bị giảm khi reset `streak`.
+   - Danh hiệu/mốc streak đã mở khóa vĩnh viễn không bị khóa lại khi `streak` tụt xuống `1`. Mọi tính toán `maxStreak` dùng nguồn chuẩn `resolveEffectiveMaxStreak` (backend) và `resolveMaxStreakFromUser` (frontend).
+
+---
+
+## 4. Quy tắc làm việc, Bảo mật & Kiểm thử
+- **Bảo mật & Git:** Tuyệt đối **không** commit `backend/.env`, `frontend/.env.local`, hoặc bất kỳ token/API key bí mật nào. **Không tự ý chạy `git push`** khi người dùng chưa yêu cầu rõ ràng, và không gộp các file tài liệu nháp hoặc thay đổi ngoài phạm vi vào commit.
+- **Tối giản & Tái sử dụng:** Tuân thủ rule `ponytail.md` trong `.agents/rules/`.
+- **Knowledge Graph & Sơ đồ/Chẩn đoán kiến trúc:** Tra cứu kiến trúc qua `graphify` (`graphify-out/`). Khi người dùng yêu cầu vẽ sơ đồ HTML/SVG hoặc chẩn đoán coupling/cycle/complexity, dùng skill `archify` (`.agents/skills/archify/SKILL.md`, output đặt trong `.archify/`).
+- **Kiểm toán bảo mật (`security-audit`):** Dùng skill `security-audit` (`.agents/skills/security-audit/SKILL.md`, rule `.agents/rules/security-audit.md`) trỏ tới `D:\aKTS\github\security-audit-skill-main\skills\security-audit`; mặc định chạy `Guidance mode` và chỉ lưu output trong repo vào `.security-audit/` khi được yêu cầu.
+- **Đồng bộ ngữ cảnh dự án:** Sau khi hoàn tất thay đổi lớn về nghiệp vụ, API hoặc kiến trúc, cập nhật lại mục 5 của `GEMINI.md`, đồng bộ `README.md` và chạy `graphify update .` (kèm `archify` nếu đổi ranh giới thành phần).
+- **Kiểm tra sau khi sửa code:**
+  - Backend: chạy `node -c <file>` trên các file `.js` đã sửa và test unit/logic liên quan.
+  - Frontend: chạy `npx next lint` (tại `frontend/`) và `npm run build --prefix frontend` (hoặc `cd frontend; npm run build`) để kiểm tra bundle & lỗi SSR/hydration trước khi bàn giao.
+
+---
+
+## 5. Trạng thái dự án & Tài liệu liên quan (Handover Context — `04/12/2026`)
+- **IntroGate (`0763ba9`):** Mọi URL trực tiếp (`/login`, `/dashboard`, `/room/...`) đều bị chặn tại `/` qua `IntroGate` và chỉ mở khóa khi bấm nút trên `CinematicIntro` (trừ VNPay return callback có `vnp_TxnRef` & `vnp_SecureHash`).
+- **Streak & Danh hiệu (`0ef995b`):** Bổ sung `maxStreak` tách biệt khỏi `streak` hiện tại và dùng `resolveEffectiveMaxStreak` / `resolveMaxStreakFromUser` để danh hiệu đã mở không bị khóa lại khi `streak` tụt về `1`.
+- **OTP Email thật (`e957337`, `6ea0ff6`):** Bắt buộc gửi OTP qua Google Apps Script HTTPS `:443`, không fallback OTP; hỗ trợ đầy đủ `REGISTER`, `RESET_PASSWORD`, `RESET_TOKEN`.
+- **Kiến trúc & Tài liệu gần nhất (`d1462f8`, `f6e8e84`, local):**
+  - Đã gom toàn bộ route mounts vào `backend/src/routes/index.js` (`mountApiRoutes(app)`) để xử lý lỗi `coupling/internal-leak` của Archify.
+  - Tài liệu thiết kế AI & QA mới thêm: `BUOC_12_THIET_KE_AI.md`, `BUOC_13_KE_HOACH_KIEM_THU.md`.
+  - Bộ sơ đồ Archify V2 (`003000`: kiến trúc, sequence phiên học/OTP, ERD MongoDB) và `code-analysis` đặt trong `.archify/` với `0` lỗi cấu trúc (`error: 0`).
+

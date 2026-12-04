@@ -6,36 +6,34 @@
 
 ```
 qldapm/
-├── backend/                     # Node.js + Express + Socket.io + MongoDB
-│   ├── server.js                # Entry: Express + HTTP + Socket.io
+├── backend/                     # Node.js + Express + Socket.io + MongoDB Atlas
+│   ├── server.js                # Entry: Express + CORS + rate limit + Socket.io
 │   ├── .env.example
 │   ├── package.json
 │   └── src/
-│       ├── config/db.js
-│       ├── controllers/
-│       ├── middlewares/
-│       ├── models/
-│       ├── routes/
-│       └── sockets/
-└── frontend/                    # Next.js App Router + TailwindCSS
-    ├── app/
-    ├── components/
-    │   ├── ui/
-    │   ├── room/
-    │   └── dashboard/
-    ├── lib/
-    │   ├── api.js
-    │   └── socket.js
+│       ├── config/              # MongoDB, Cloudinary
+│       ├── constants/           # Danh hiệu, thẻ bài
+│       ├── controllers/         # Auth/OTP, Room, LiveKit, Payment, AI Tutor, Admin...
+│       ├── middlewares/         # JWT protect, requireAdmin, requirePro, rateLimit, upload
+│       ├── models/              # User, Room, RoomFile, Message, Notification, Transaction, OTP...
+│       ├── routes/              # index.js (mountApiRoutes) + 12 domain routers
+│       ├── services/            # AI Tutor (@google/genai), notification service
+│       ├── sockets/             # Phòng học realtime, Pomodoro, Whiteboard, Chess, Streak
+│       └── utils/               # mailer.js (GAS :443), streakHelper.js (GMT+7), roomCleanup
+└── frontend/                    # Next.js 15 (App Router) + React 19 + TailwindCSS
+    ├── app/                     # /, /login, /register, /dashboard, /profile, /admin, /room/[roomCode]
+    ├── components/              # intro, auth, dashboard, home, profile, titles, cards, room, social
+    ├── lib/                     # api.js, socket.js, introGate.js, titlesConfig.js, authErrors.js
     ├── .env.local.example
     └── package.json
 ```
 
 ## Tech stack
 
-| Phần     | Công nghệ                                                         | Deploy |
-|----------|-------------------------------------------------------------------|--------|
-| Backend  | Express, Mongoose, Socket.io, JWT, bcryptjs, cors, dotenv         | Render |
-| Frontend | Next.js (App Router), TailwindCSS, Lucide-react, socket.io-client | Vercel |
+| Phần     | Công nghệ                                                                          | Deploy |
+|----------|------------------------------------------------------------------------------------|--------|
+| Backend  | Express, Mongoose, Socket.io, JWT (`HS256`), LiveKit SDK, VNPay, Gemini AI, GAS OTP | Render |
+| Frontend | Next.js 15 (App Router), React 19, TailwindCSS, LiveKit, Three.js, socket.io-client | Vercel |
 
 ## Cài đặt ban đầu
 
@@ -75,20 +73,25 @@ App chạy tại http://localhost:3000.
 
 `NEXT_PUBLIC_API_URL` và `NEXT_PUBLIC_SOCKET_URL` trong `.env.local` trỏ về backend local (đã có sẵn trong file example).
 
-## API đã có sẵn (khung)
+## Các nhóm API chính (`backend/src/routes/index.js`)
 
-| Method | Path                 | Mô tả                                      |
-|--------|----------------------|--------------------------------------------|
-| GET    | `/api/health`        | Health check                               |
-| POST   | `/api/auth/register` | Đăng ký (validate email/password/name)     |
-| POST   | `/api/auth/login`    | Đăng nhập (validate email/password)        |
-| GET    | `/api/auth/me`       | Profile (cần JWT)                          |
-| PUT    | `/api/auth/profile`  | Cập nhật name/avatar (cần JWT)             |
-| GET    | `/api/rooms`         | Danh sách phòng công khai                  |
-| POST   | `/api/rooms`         | Tạo phòng (cần JWT)                        |
-| GET    | `/api/rooms/:id`     | Chi tiết phòng                             |
+| Base Path | Chức năng chính |
+|---|---|
+| `/api/auth`, `/api/users` | Đăng nhập, Google OAuth2, OTP 2 bước (`register-request-otp`, `register-verify-otp`, `forgot-password-request-otp`, `forgot-password-verify-otp`, `reset-password`, `resend-otp`), `me`, `profile`, `change-password` |
+| `/api/rooms` | Danh sách phòng công khai, tạo phòng (`/create`), tham gia (`/join`), rời phòng (`/leave`, `/:roomCode/leave`), chi tiết `/:roomCode`, cài đặt `/:roomCode/settings` |
+| `/api/livekit` | Cấp LiveKit WebRTC token theo ACL phòng (`OPEN` / `APPROVAL_REQUIRED` / khóa / ban) |
+| `/api/ai` | Study AI Tutor, chép lời & tóm tắt biên bản (`@google/genai`, yêu cầu `protect` + `requirePro` + rate limit) |
+| `/api/payment` | Gói Pro, tạo URL thanh toán VNPay Sandbox, `vnpay-return`, `vnpay-ipn`, `pro-status` |
+| `/api/titles`, `/api/cards` | Bộ sưu tập danh hiệu/quân hàm theo `maxStreak` & giờ học, thẻ bài thưởng & đổi VIP |
+| `/api/friends`, `/api/messages`, `/api/notifications`, `/api/upload`, `/api/admin` | Kết bạn, chat 1-1/nhóm, thông báo realtime, upload Cloudinary và quản trị |
 
-Socket.io đã gắn vào HTTP server; handler trong `backend/src/sockets/index.js` sẵn sàng mở rộng.
+Realtime phòng học (Pomodoro, Whiteboard, Cờ vua, Chat, `totalStudySeconds` & cập nhật `streak`/`maxStreak`) chạy qua Socket.io tại `backend/src/sockets/index.js`.
+
+## Ngữ cảnh dự án, Đồ thị & Công cụ cho Agent
+
+* Ngữ cảnh hệ thống & quy tắc nghiệp vụ cốt lõi: [`GEMINI.md`](./GEMINI.md)
+* Đồ thị tri thức mã nguồn: `graphify-out/` ([`GRAPH_REPORT.md`](./graphify-out/GRAPH_REPORT.md)) — cập nhật bằng `graphify update .`
+* Quy tắc, kỹ năng & sơ đồ kiến trúc: `.agents/rules/`, `.agents/skills/`, `.agents/workflows/` và `.archify/` (xem [`repo.analysis.html`](./.archify/analysis/analysis/repo.analysis.html))
 
 ## Tài liệu thiết kế tích hợp AI (Bước 12 - PTTK HTTT)
 
