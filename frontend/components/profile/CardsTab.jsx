@@ -187,8 +187,8 @@ export function CardsTab({
   const inventory = Array.isArray(cardsData?.cardInventory)
     ? cardsData.cardInventory
     : Array.isArray(user?.cardInventory)
-    ? user.cardInventory
-    : [];
+      ? user.cardInventory
+      : [];
 
   const inventoryMap = inventory.reduce((acc, item) => {
     if (item && item.cardId) {
@@ -301,7 +301,7 @@ export function CardsTab({
             <div className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-amber-600 dark:text-amber-400" />
               <h3 className="text-base font-serif font-bold text-[#2D241E] dark:text-[#f5ede3]">
-                Đổi Gói 30 Ngày VIP (Pro)
+                Đổi Gói 30 Ngày VIP
               </h3>
               {user?.isPro && (
                 <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
