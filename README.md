@@ -77,13 +77,13 @@ App chạy tại http://localhost:3000.
 
 | Base Path | Chức năng chính |
 |---|---|
-| `/api/auth`, `/api/users` | Đăng nhập, Google OAuth2, OTP 2 bước (`register-request-otp`, `register-verify-otp`, `forgot-password-request-otp`, `forgot-password-verify-otp`, `reset-password`, `resend-otp`), `me`, `profile`, `change-password` |
-| `/api/rooms` | Danh sách phòng công khai, tạo phòng (`/create`), tham gia (`/join`), rời phòng (`/leave`, `/:roomCode/leave`), chi tiết `/:roomCode`, cài đặt `/:roomCode/settings` |
-| `/api/livekit` | Cấp LiveKit WebRTC token theo ACL phòng (`OPEN` / `APPROVAL_REQUIRED` / khóa / ban) |
-| `/api/ai` | Study AI Tutor, chép lời & tóm tắt biên bản (`@google/genai`, yêu cầu `protect` + `requirePro` + rate limit) |
+| `/api/auth`, `/api/users` | Đăng nhập, Google OAuth2 (kiểm tra `aud`/`email_verified`), OTP 2 bước (`register-request-otp`, `register-verify-otp`, `forgot-password-request-otp`, `forgot-password-verify-otp`, `reset-password`, `resend-otp`), `me`, `profile`, `change-password` (thu hồi phiên cũ qua `tokenVersion`; `/register` cũ trả `410`) |
+| `/api/rooms` | Danh sách phòng công khai, tạo phòng (`/create`), tham gia (`/join`), rời phòng (`/leave`, `/:roomCode/leave`), chi tiết `/:roomCode` (yêu cầu đăng nhập & ACL phòng riêng tư), cài đặt `/:roomCode/settings` |
+| `/api/livekit` | Cấp LiveKit WebRTC token theo ACL & tư cách thành viên phòng (`OPEN` / `APPROVAL_REQUIRED` / khóa / ban) |
+| `/api/ai` | Study AI Tutor, chép lời & tóm tắt biên bản (`@google/genai`, yêu cầu `protect` + `requirePro` + `aiRateLimiter`) |
 | `/api/payment` | Gói Pro, tạo URL thanh toán VNPay Sandbox, `vnpay-return`, `vnpay-ipn`, `pro-status` |
-| `/api/titles`, `/api/cards` | Bộ sưu tập danh hiệu/quân hàm theo `maxStreak` & giờ học, thẻ bài thưởng & đổi VIP |
-| `/api/friends`, `/api/messages`, `/api/notifications`, `/api/upload`, `/api/admin` | Kết bạn, chat 1-1/nhóm, thông báo realtime, upload Cloudinary và quản trị |
+| `/api/titles`, `/api/cards` | Bộ sưu tập danh hiệu/quân hàm theo `maxStreak`, giờ học & hạn Pro (`proExpiresAt`), thẻ bài thưởng & đổi VIP nguyên tử |
+| `/api/friends`, `/api/messages`, `/api/notifications`, `/api/upload`, `/api/admin` | Kết bạn, chat 1-1/nhóm, thông báo realtime, tải transcript qua `Authorization` header, upload Cloudinary theo ACL phòng và quản trị |
 
 Realtime phòng học (Pomodoro, Whiteboard, Cờ vua, Chat, `totalStudySeconds` & cập nhật `streak`/`maxStreak`) chạy qua Socket.io tại `backend/src/sockets/index.js`.
 

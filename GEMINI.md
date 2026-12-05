@@ -56,12 +56,15 @@
 
 ---
 
-## 5. Trạng thái dự án & Tài liệu liên quan (Handover Context — `04/12/2026`)
+## 5. Trạng thái dự án & Tài liệu liên quan (Handover Context — `05/12/2026`)
 - **IntroGate (`0763ba9`):** Mọi URL trực tiếp (`/login`, `/dashboard`, `/room/...`) đều bị chặn tại `/` qua `IntroGate` và chỉ mở khóa khi bấm nút trên `CinematicIntro` (trừ VNPay return callback có `vnp_TxnRef` & `vnp_SecureHash`).
 - **Streak & Danh hiệu (`0ef995b`):** Bổ sung `maxStreak` tách biệt khỏi `streak` hiện tại và dùng `resolveEffectiveMaxStreak` / `resolveMaxStreakFromUser` để danh hiệu đã mở không bị khóa lại khi `streak` tụt về `1`.
 - **OTP Email thật (`e957337`, `6ea0ff6`):** Bắt buộc gửi OTP qua Google Apps Script HTTPS `:443`, không fallback OTP; hỗ trợ đầy đủ `REGISTER`, `RESET_PASSWORD`, `RESET_TOKEN`.
-- **Kiến trúc & Tài liệu gần nhất (`d1462f8`, `f6e8e84`, local):**
+- **Kiến trúc & Tài liệu (`d1462f8`, `f6e8e84`, `0cc1057`, `30946f8`):**
   - Đã gom toàn bộ route mounts vào `backend/src/routes/index.js` (`mountApiRoutes(app)`) để xử lý lỗi `coupling/internal-leak` của Archify.
-  - Tài liệu thiết kế AI & QA mới thêm: `BUOC_12_THIET_KE_AI.md`, `BUOC_13_KE_HOACH_KIEM_THU.md`.
+  - Tài liệu thiết kế AI & QA: `BUOC_12_THIET_KE_AI.md`, `BUOC_13_KE_HOACH_KIEM_THU.md`.
   - Bộ sơ đồ Archify V2 (`003000`: kiến trúc, sequence phiên học/OTP, ERD MongoDB) và `code-analysis` đặt trong `.archify/` với `0` lỗi cấu trúc (`error: 0`).
+- **Sửa lỗi E2E & Kiểm toán bảo mật (`05/12/2026`):**
+  - Sửa lỗi văng phiên Dashboard khi `/me` gặp lỗi tạm thời/`authRateLimiter`, và giữ xác thực `Authorization`/`attachBeaconToken` khi rời phòng (`fetch keepalive` / `sendBeacon`).
+  - Hoàn tất kiểm toán `security-audit-skill` (báo cáo ngoài repo) và vá 22 điểm bảo mật + siết `/api/friends/*`: khóa Socket.io handshake/event (`user:authenticate`, DM, `room:*`, `chess_*`, `room:speech-audio-chunk`, thu hồi LiveKit khi kick/ban), bỏ fallback `JWT_SECRET`/`Admin@123`, thêm `tokenVersion`, vô hiệu hóa `/api/auth/register` cũ (`410`), kiểm tra Google `accessToken` `aud`/`email_verified`, khóa ACL `GET /rooms/:roomCode` & upload phòng, kiểm tra sở hữu Cloudinary + xóa `audioUrl` khi thu hồi DM, chuyển `PENDING` VNPay quá hạn sang `EXPIRED` & chống lost-update `exchangeVip`/`proExpiresAt`, kiểm tra `proExpiresAt` cho danh hiệu PRO, gắn `aiRateLimiter` toàn bộ `/api/ai/*`, thêm `frame-ancestors 'self'`/`X-Frame-Options`, và tải transcript qua header `Authorization` + `Blob`.
 
