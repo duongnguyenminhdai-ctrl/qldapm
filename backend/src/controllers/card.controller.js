@@ -2,6 +2,7 @@ const User = require("../models/User");
 const { createAndSendNotification } = require("../services/notification.service");
 const { getIo } = require("../config/socketInstance");
 const { SCHOLAR_CARDS_MAP } = require("../constants/cardsData");
+const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
 
 /**
  * GET /api/cards/my-cards & GET /api/cards/inventory
@@ -186,52 +187,64 @@ exports.exchangeVip = async (req, res, next) => {
       });
     }
 
-    // Trừ đúng 1 đơn vị của mỗi lá từ 1 đến 7 (không trừ nhầm lá khác hoặc trừ âm)
-    const updatedInventory = inventory.map((item) => {
-      const cId = Number(item.cardId);
-      if (cId >= 1 && cId <= 7) {
-        return {
-          cardId: cId,
-          count: Math.max(0, (Number(item.count) || 0) - 1),
-        };
-      }
-      return item;
-    });
+    // Trừ nguyên tử đúng 1 đơn vị của từng lá từ 1..7 bằng arrayFilters để không ghi đè card vừa rút từ /draw
+    const cardMatchConditions = [1, 2, 3, 4, 5, 6, 7].map((id) => ({
+      cardInventory: { $elemMatch: { cardId: id, count: { $gte: 1 } } },
+    }));
 
-    // Tính ngày hết hạn VIP: nếu còn VIP thì cộng nối tiếp 30 ngày, nếu hết/chưa có thì lấy now + 30 ngày
-    const now = new Date();
-    const baseDate =
-      user.isPro && user.proExpiresAt && new Date(user.proExpiresAt) > now
-        ? new Date(user.proExpiresAt)
-        : now;
-    const newProExpiresAt = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-    // Atomic update với Concurrency Control để chặn request đồng thời
-    const updatedUser = await User.findOneAndUpdate(
+    const consumedUser = await User.findOneAndUpdate(
       {
         _id: userId,
-        __v: user.__v,
+        $and: cardMatchConditions,
       },
       {
-        $set: {
-          cardInventory: updatedInventory,
-          isPro: true,
-          proExpiresAt: newProExpiresAt,
-        },
         $inc: {
+          "cardInventory.$[c].count": -1,
           proMonths: 1,
-          __v: 1,
+        },
+        $set: {
+          isPro: true,
         },
       },
-      { new: true }
+      {
+        new: true,
+        arrayFilters: [{ "c.cardId": { $in: [1, 2, 3, 4, 5, 6, 7] } }],
+      }
     );
 
-    if (!updatedUser) {
+    if (!consumedUser) {
       return res.status(409).json({
         success: false,
-        message: "Yêu cầu đổi VIP đang được xử lý đồng thời. Vui lòng thử lại sau.",
+        message: "Yêu cầu đổi VIP đang được xử lý đồng thời hoặc không đủ thẻ bài. Vui lòng thử lại sau.",
       });
     }
+
+    // Gia hạn nguyên tử proExpiresAt bằng pipeline để tránh lost-update khi VNPay IPN chạy song song
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: userId },
+      [
+        {
+          $set: {
+            isPro: true,
+            proExpiresAt: {
+              $add: [
+                {
+                  $cond: [
+                    { $gt: ["$proExpiresAt", "$$NOW"] },
+                    "$proExpiresAt",
+                    "$$NOW",
+                  ],
+                },
+                thirtyDaysMs,
+              ],
+            },
+          },
+        },
+      ],
+      { new: true }
+    );
+    invalidateUserStatusCache(userId);
 
     // Tạo thông báo hệ thống và gửi realtime
     await createAndSendNotification({

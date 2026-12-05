@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const User = require("../models/User");
 const ServicePackage = require("../models/ServicePackage");
 
@@ -6,34 +7,43 @@ const ServicePackage = require("../models/ServicePackage");
  */
 async function seedSuperAdmin() {
   try {
-    const adminEmail = process.env.DEFAULT_ADMIN_EMAIL || "admin@studyroom.vn";
-    const adminPassword = process.env.DEFAULT_ADMIN_PASSWORD || "Admin@123";
-
-    if (!process.env.DEFAULT_ADMIN_PASSWORD) {
-      console.warn(
-        "⚠️ [CẢNH BÁO BẢO MẬT] DEFAULT_ADMIN_PASSWORD chưa được cấu hình trong .env! Đang sử dụng mật khẩu mặc định (Admin@123). Hãy đổi ngay trên môi trường Production!"
-      );
-    }
+    const adminEmail = (process.env.DEFAULT_ADMIN_EMAIL || "admin@studyroom.vn").trim().toLowerCase();
 
     // 1. Kiểm tra tài khoản Admin
     const existingAdmin = await User.findOne({
-      $or: [{ email: adminEmail.toLowerCase() }, { role: "ADMIN" }],
+      $or: [{ email: adminEmail }, { role: "ADMIN" }],
     });
 
     if (!existingAdmin) {
-      await User.create({
-        name: "Quản trị viên Hệ thống",
-        email: adminEmail.toLowerCase(),
-        password: adminPassword,
-        role: "ADMIN",
-        status: "ACTIVE",
-        title: "Đại tướng",
-        equippedTitle: "Đại tướng",
-        isPro: true,
-        streak: 1,
-        unlockedTitleIds: ["nhap-mon-hoc-gia", "thieu-uy", "dai-tuong"],
-      });
-      console.log(`[Seed] Đã tạo tài khoản Super Admin mặc định: ${adminEmail}`);
+      let adminPassword = process.env.DEFAULT_ADMIN_PASSWORD && process.env.DEFAULT_ADMIN_PASSWORD.trim();
+      if (!adminPassword) {
+        if (process.env.NODE_ENV === "production") {
+          console.error(
+            "❌ [BẢO MẬT] DEFAULT_ADMIN_PASSWORD chưa được cấu hình trong production. Bỏ qua tạo tài khoản Super Admin mặc định."
+          );
+        } else {
+          adminPassword = crypto.randomBytes(12).toString("base64url");
+          console.warn(
+            `⚠️ [DEV SEED] DEFAULT_ADMIN_PASSWORD chưa cấu hình. Đã tạo mật khẩu ngẫu nhiên một lần cho ${adminEmail}: ${adminPassword}`
+          );
+        }
+      }
+
+      if (adminPassword) {
+        await User.create({
+          name: "Quản trị viên Hệ thống",
+          email: adminEmail,
+          password: adminPassword,
+          role: "ADMIN",
+          status: "ACTIVE",
+          title: "Đại tướng",
+          equippedTitle: "Đại tướng",
+          isPro: true,
+          streak: 1,
+          unlockedTitleIds: ["nhap-mon-hoc-gia", "thieu-uy", "dai-tuong"],
+        });
+        console.log(`[Seed] Đã tạo tài khoản Super Admin mặc định: ${adminEmail}`);
+      }
     } else {
       // Đảm bảo admin hiện có có role là ADMIN và status ACTIVE, xóa bỏ streak 99 gán cứng cũ
       let changed = false;

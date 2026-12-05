@@ -7,31 +7,26 @@ const { getIo } = require("../config/socketInstance");
 const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
 
 /**
- * Tự động xóa vĩnh viễn khỏi MongoDB các đơn hết hạn:
- * - Các đơn 'PENDING'/'pending' quá 15 phút không thanh toán
- * - Các đơn có trạng thái 'EXPIRED'/'expired'
+ * Tự động chuyển trạng thái các đơn 'PENDING' quá 30 phút sang 'EXPIRED'
+ * nhằm giữ nguyên lịch sử đối soát thanh toán và không làm hỏng callback VNPay trễ.
  */
 async function cleanupExpiredPendingTransactions() {
   try {
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
-    const result = await Transaction.deleteMany({
-      $or: [
-        {
-          status: { $in: ["EXPIRED", "expired", "PENDING", "pending"] },
-          createdAt: { $lt: fifteenMinutesAgo },
-        },
-        {
-          status: { $in: ["EXPIRED", "expired"] },
-        },
-      ],
-    });
-    if (result.deletedCount > 0) {
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+    const result = await Transaction.updateMany(
+      {
+        status: { $in: ["PENDING", "pending"] },
+        createdAt: { $lt: thirtyMinutesAgo },
+      },
+      { $set: { status: "EXPIRED" } }
+    );
+    if (result.modifiedCount > 0) {
       console.log(
-        `[Admin] Đã tự động xóa vĩnh viễn ${result.deletedCount} đơn VNPay hết hạn khỏi DB.`
+        `[Admin] Đã chuyển ${result.modifiedCount} đơn VNPay PENDING quá hạn sang trạng thái EXPIRED.`
       );
     }
   } catch (err) {
-    console.warn("[Admin] Lỗi xóa dọn dẹp đơn hàng hết hạn:", err.message);
+    console.warn("[Admin] Lỗi cập nhật đơn hàng hết hạn:", err.message);
   }
 }
 

@@ -36,6 +36,7 @@ import {
   cardsApi,
   getStoredUser,
   setStoredUser,
+  setAuthSession,
   getAuthToken,
 } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
@@ -467,11 +468,14 @@ export default function ProfileClient() {
 
     setSavingPassword(true);
     try {
-      await authApi.changePassword({
+      const res = await authApi.changePassword({
         currentPassword,
         newPassword,
         confirmPassword,
       });
+      if (res?.data?.token) {
+        setAuthSession({ token: res.data.token });
+      }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");

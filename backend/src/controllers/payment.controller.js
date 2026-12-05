@@ -4,6 +4,79 @@ const Transaction = require("../models/Transaction");
 const ServicePackage = require("../models/ServicePackage");
 const { getIo } = require("../config/socketInstance");
 const { createAndSendNotification } = require("../services/notification.service");
+const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
+
+/**
+ * Gia hạn gói Pro nguyên tử theo giao dịch VNPay thành công (tránh lost-update & cập nhật proMonths + cache).
+ */
+async function grantProFromTransaction(updatedTx) {
+  const proDays = Number(updatedTx.days) || parseInt(process.env.VNP_PRO_DAYS || "30", 10);
+  const addedMonths = Math.max(1, Math.round(proDays / 30));
+  const durationMs = proDays * 24 * 60 * 60 * 1000;
+
+  const prevUser = await User.findById(updatedTx.userId).select("isPro proExpiresAt");
+  const isRenewal = Boolean(
+    prevUser?.isPro && prevUser?.proExpiresAt && new Date(prevUser.proExpiresAt) > new Date()
+  );
+
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: updatedTx.userId },
+    [
+      {
+        $set: {
+          isPro: true,
+          title: "VIP",
+          proMonths: { $add: [{ $ifNull: ["$proMonths", 0] }, addedMonths] },
+          proExpiresAt: {
+            $add: [
+              {
+                $cond: [
+                  { $and: ["$isPro", { $gt: ["$proExpiresAt", "$$NOW"] }] },
+                  "$proExpiresAt",
+                  "$$NOW",
+                ],
+              },
+              durationMs,
+            ],
+          },
+        },
+      },
+    ],
+    { new: true }
+  );
+  invalidateUserStatusCache(updatedTx.userId);
+
+  const proExpiresAt = updatedUser?.proExpiresAt || new Date(Date.now() + durationMs);
+  const io = getIo?.();
+  const vipPayload = {
+    isPro: true,
+    isVip: true,
+    proExpiresAt,
+    vipExpiresAt: proExpiresAt,
+    title: "VIP",
+  };
+  if (io) {
+    io.to(`user:${updatedTx.userId}`).emit("user:pro-updated", vipPayload);
+    io.to(`user:${updatedTx.userId}`).emit("user:updated", vipPayload);
+  }
+
+  const dateFormatted = new Date(proExpiresAt).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  createAndSendNotification({
+    recipientId: updatedTx.userId,
+    type: "PAYMENT_SUCCESS",
+    title: isRenewal ? "Gia Hạn VIP Thành Công!" : "Nâng Cấp VIP Thành Công!",
+    message: isRenewal
+      ? `Bạn đã gia hạn thành công gói đặc quyền VIP (+${proDays} ngày). Hạn sử dụng được cộng dồn đến ${dateFormatted}.`
+      : `Chúc mừng! Bạn đã nâng cấp thành công gói VIP ${proDays} ngày với đầy đủ đặc quyền học tập cao cấp.`,
+    link: "/profile",
+  }).catch((err) => console.error("[Payment] Notification error:", err));
+
+  return { proDays, isRenewal, proExpiresAt };
+}
 
 /* =========================================================
  * HELPER: Tạo chữ ký HMAC-SHA512 theo chuẩn chính thức của VNPay
@@ -163,7 +236,12 @@ const vnpayReturn = async (req, res) => {
     const signData = buildSignData(sortedParams);
     const calcHash = createHmacSha512(secretKey, signData);
 
-    if (!secureHash || calcHash.toLowerCase() !== secureHash.toLowerCase()) {
+    if (
+      typeof secureHash !== "string" ||
+      !secureHash ||
+      calcHash.toLowerCase() !== secureHash.toLowerCase() ||
+      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Chữ ký không hợp lệ.",
@@ -172,6 +250,8 @@ const vnpayReturn = async (req, res) => {
     }
 
     const responseCode = vnpParams["vnp_ResponseCode"];
+    const txStatusParam = vnpParams["vnp_TransactionStatus"];
+    const isPaymentSuccess = responseCode === "00" && (!txStatusParam || txStatusParam === "00");
     const orderId = vnpParams["vnp_TxnRef"];
     const vnpayTransactionNo = vnpParams["vnp_TransactionNo"] || "";
     const bankCode = vnpParams["vnp_BankCode"] || "";
@@ -195,7 +275,7 @@ const vnpayReturn = async (req, res) => {
       });
     }
 
-    if (transaction.status !== "PENDING") {
+    if (transaction.status !== "PENDING" && transaction.status !== "EXPIRED") {
       // Đã xử lý trước đó (idempotent)
       return res.status(200).json({
         success: transaction.status === "SUCCESS",
@@ -208,10 +288,10 @@ const vnpayReturn = async (req, res) => {
       });
     }
 
-    if (responseCode === "00") {
+    if (isPaymentSuccess) {
       // Thanh toán thành công: Cập nhật nguyên tử để chống Race Condition khi có request callback đồng thời
       const updatedTx = await Transaction.findOneAndUpdate(
-        { orderId, status: "PENDING" },
+        { orderId, status: { $in: ["PENDING", "EXPIRED"] } },
         {
           $set: {
             status: "SUCCESS",
@@ -233,51 +313,7 @@ const vnpayReturn = async (req, res) => {
         });
       }
 
-      // Nâng cấp / Gia hạn user lên Pro theo số ngày của gói đã mua (cộng dồn nếu đang còn hạn)
-      const proDays = Number(updatedTx.days) || parseInt(process.env.VNP_PRO_DAYS || "30", 10);
-      const userDoc = await User.findById(updatedTx.userId);
-      const isRenewal = Boolean(
-        userDoc?.isPro && userDoc?.proExpiresAt && new Date(userDoc.proExpiresAt) > new Date()
-      );
-      const baseDate = isRenewal ? new Date(userDoc.proExpiresAt) : new Date();
-
-      const proExpiresAt = new Date(baseDate.getTime() + proDays * 24 * 60 * 60 * 1000);
-
-      await User.findByIdAndUpdate(updatedTx.userId, {
-        isPro: true,
-        proExpiresAt,
-        title: "VIP",
-      });
-
-      // Phát realtime update tới client qua Socket.IO
-      const io = getIo?.();
-      const vipPayload = {
-        isPro: true,
-        isVip: true,
-        proExpiresAt,
-        vipExpiresAt: proExpiresAt,
-        title: "VIP",
-      };
-      if (io) {
-        io.to(`user:${updatedTx.userId}`).emit("user:pro-updated", vipPayload);
-        io.to(`user:${updatedTx.userId}`).emit("user:updated", vipPayload);
-      }
-
-      // Lưu thông báo hệ thống
-      const dateFormatted = new Date(proExpiresAt).toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-      createAndSendNotification({
-        recipientId: updatedTx.userId,
-        type: "PAYMENT_SUCCESS",
-        title: isRenewal ? "Gia Hạn VIP Thành Công!" : "Nâng Cấp VIP Thành Công!",
-        message: isRenewal
-          ? `Bạn đã gia hạn thành công gói đặc quyền VIP (+${proDays} ngày). Hạn sử dụng được cộng dồn đến ${dateFormatted}.`
-          : `Chúc mừng! Bạn đã nâng cấp thành công gói VIP ${proDays} ngày với đầy đủ đặc quyền học tập cao cấp.`,
-        link: "/profile",
-      }).catch((err) => console.error("[Payment] Notification error:", err));
+      const { proDays, isRenewal, proExpiresAt } = await grantProFromTransaction(updatedTx);
 
       return res.status(200).json({
         success: true,
@@ -340,12 +376,19 @@ const vnpayIpn = async (req, res) => {
     const signData = buildSignData(sortedParams);
     const calcHash = createHmacSha512(secretKey, signData);
 
-    if (!secureHash || calcHash.toLowerCase() !== secureHash.toLowerCase()) {
+    if (
+      typeof secureHash !== "string" ||
+      !secureHash ||
+      calcHash.toLowerCase() !== secureHash.toLowerCase() ||
+      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
+    ) {
       return res.status(200).json({ RspCode: "97", Message: "Checksum failed" });
     }
 
     const orderId = vnpParams["vnp_TxnRef"];
     const responseCode = vnpParams["vnp_ResponseCode"];
+    const txStatusParam = vnpParams["vnp_TransactionStatus"];
+    const isPaymentSuccess = responseCode === "00" && (!txStatusParam || txStatusParam === "00");
     const vnpayTransactionNo = vnpParams["vnp_TransactionNo"] || "";
     const bankCode = vnpParams["vnp_BankCode"] || "";
     const paidAmount = Number(vnpParams["vnp_Amount"]);
@@ -359,13 +402,13 @@ const vnpayIpn = async (req, res) => {
       return res.status(200).json({ RspCode: "04", Message: "Amount invalid" });
     }
 
-    if (transaction.status !== "PENDING") {
+    if (transaction.status !== "PENDING" && transaction.status !== "EXPIRED") {
       return res.status(200).json({ RspCode: "02", Message: "Order already confirmed" });
     }
 
-    if (responseCode === "00") {
+    if (isPaymentSuccess) {
       const updatedTx = await Transaction.findOneAndUpdate(
-        { orderId, status: "PENDING" },
+        { orderId, status: { $in: ["PENDING", "EXPIRED"] } },
         {
           $set: {
             status: "SUCCESS",
@@ -378,50 +421,7 @@ const vnpayIpn = async (req, res) => {
       );
 
       if (updatedTx) {
-        const proDays = Number(updatedTx.days) || parseInt(process.env.VNP_PRO_DAYS || "30", 10);
-        const userDoc = await User.findById(updatedTx.userId);
-        const isRenewal = Boolean(
-          userDoc?.isPro && userDoc?.proExpiresAt && new Date(userDoc.proExpiresAt) > new Date()
-        );
-        const baseDate = isRenewal ? new Date(userDoc.proExpiresAt) : new Date();
-
-        const proExpiresAt = new Date(baseDate.getTime() + proDays * 24 * 60 * 60 * 1000);
-
-        await User.findByIdAndUpdate(updatedTx.userId, {
-          isPro: true,
-          proExpiresAt,
-          title: "VIP",
-        });
-
-        // Phát realtime update tới client qua Socket.IO
-        const io = getIo?.();
-        const vipPayload = {
-          isPro: true,
-          isVip: true,
-          proExpiresAt,
-          vipExpiresAt: proExpiresAt,
-          title: "VIP",
-        };
-        if (io) {
-          io.to(`user:${updatedTx.userId}`).emit("user:pro-updated", vipPayload);
-          io.to(`user:${updatedTx.userId}`).emit("user:updated", vipPayload);
-        }
-
-        // Lưu thông báo hệ thống
-        const dateFormatted = new Date(proExpiresAt).toLocaleDateString("vi-VN", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
-        createAndSendNotification({
-          recipientId: updatedTx.userId,
-          type: "PAYMENT_SUCCESS",
-          title: isRenewal ? "Gia Hạn VIP Thành Công!" : "Nâng Cấp VIP Thành Công!",
-          message: isRenewal
-            ? `Bạn đã gia hạn thành công gói đặc quyền VIP (+${proDays} ngày). Hạn sử dụng được cộng dồn đến ${dateFormatted}.`
-            : `Chúc mừng! Bạn đã nâng cấp thành công gói VIP ${proDays} ngày với đầy đủ đặc quyền học tập cao cấp.`,
-          link: "/profile",
-        }).catch((err) => console.error("[Payment] Notification error:", err));
+        await grantProFromTransaction(updatedTx);
       }
 
       return res.status(200).json({ RspCode: "00", Message: "Confirm Success" });

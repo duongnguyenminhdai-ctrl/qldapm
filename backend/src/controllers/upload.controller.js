@@ -1,10 +1,33 @@
 const { uploadBufferToCloudinary } = require("../middlewares/uploadMiddleware");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
+const { extractCloudinaryInfo } = require("../utils/roomCleanup");
 const RoomFile = require("../models/RoomFile");
 const Room = require("../models/Room");
 const User = require("../models/User");
 const { getIo } = require("../config/socketInstance");
-const { sendNotificationToMultiple } = require("../services/notification.service");
+
+/**
+ * Kiểm tra user đã tham gia phòng hoặc là chủ phòng/admin trước khi xem hoặc chia sẻ tài liệu phòng.
+ */
+const ensureRoomMember = async (roomCode, user) => {
+  const userId = user?.id || user?._id;
+  if (!userId) return { allowed: false, status: 401, message: "Vui lòng đăng nhập." };
+
+  const room = await Room.findOne({ roomCode, isActive: true }).select("hostId participants");
+  if (!room) {
+    return { allowed: false, status: 404, message: "Phòng học không tồn tại hoặc đã đóng." };
+  }
+
+  const isHost = String(room.hostId) === String(userId);
+  const isParticipant =
+    Array.isArray(room.participants) &&
+    room.participants.some((p) => String(p.userId?._id || p.userId || "") === String(userId));
+
+  if (!isHost && !isParticipant && user?.role !== "ADMIN") {
+    return { allowed: false, status: 403, message: "Bạn không phải thành viên của phòng học này." };
+  }
+  return { allowed: true, room };
+};
 
 /**
  * POST /api/upload
@@ -58,6 +81,14 @@ const getRoomFiles = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Mã phòng không hợp lệ.",
+      });
+    }
+
+    const membership = await ensureRoomMember(roomCode, req.user);
+    if (!membership.allowed) {
+      return res.status(membership.status).json({
+        success: false,
+        message: membership.message,
       });
     }
 
@@ -176,23 +207,40 @@ const saveRoomFile = async (req, res) => {
       });
     }
 
+    const cleanFileUrl = String(fileUrl).trim();
+    if (!/^https?:\/\//i.test(cleanFileUrl)) {
+      return res.status(400).json({
+        success: false,
+        message: "Đường dẫn tài liệu không hợp lệ.",
+      });
+    }
+
+    const membership = await ensureRoomMember(roomCode, req.user);
+    if (!membership.allowed) {
+      return res.status(membership.status).json({
+        success: false,
+        message: membership.message,
+      });
+    }
+
     const currentUserId = req.user.id || req.user._id;
     const userDoc = await User.findById(currentUserId).select("name avatar");
     const validSenderId = req.user._id || req.user.id;
     const sender = req.user;
     const safeFileName = fixUtf8FileName(fileName);
+    const ownedCloud = extractCloudinaryInfo(cleanFileUrl);
 
     const newRoomFile = await RoomFile.create({
       roomCode,
       senderId: currentUserId,
       senderName: userDoc?.name || "Thành viên",
       senderAvatar: userDoc?.avatar || "",
-      fileUrl,
+      fileUrl: cleanFileUrl,
       fileName: safeFileName,
       fileType: fileType || "document",
       fileSize: fileSize || 0,
-      publicId: req.body.publicId || "",
-      resourceType: req.body.resourceType || (fileType === "image" ? "image" : "raw"),
+      publicId: ownedCloud?.publicId || "",
+      resourceType: ownedCloud?.resourceType || (fileType === "image" ? "image" : "raw"),
     });
 
     const populated = await RoomFile.findById(newRoomFile._id).populate(

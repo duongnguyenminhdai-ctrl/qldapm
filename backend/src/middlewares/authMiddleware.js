@@ -1,11 +1,28 @@
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Khóa bí mật JWT với cảnh báo bảo mật nếu thiếu
-const JWT_SECRET = process.env.JWT_SECRET || "virtual-study-room-secure-jwt-secret-key-32chars";
+let ephemeralDevSecret = null;
 
-const generateToken = (userId) => {
-  return jwt.sign({ id: String(userId) }, JWT_SECRET, {
+const getJwtSecret = () => {
+  const configured = process.env.JWT_SECRET && process.env.JWT_SECRET.trim();
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Biến môi trường JWT_SECRET bắt buộc phải được cấu hình trong production.");
+  }
+
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32).toString("hex");
+    console.warn(
+      "⚠️ [CẢNH BÁO BẢO MẬT] JWT_SECRET chưa được cấu hình! Đã tạo khóa tạm thời ngẫu nhiên cho tiến trình hiện tại."
+    );
+  }
+  return ephemeralDevSecret;
+};
+
+const generateToken = (userId, tokenVersion = 0) => {
+  return jwt.sign({ id: String(userId), tv: Number(tokenVersion) || 0 }, getJwtSecret(), {
     algorithm: "HS256",
     expiresIn: "30d",
   });
@@ -20,7 +37,9 @@ const getUserCachedStatus = async (userId) => {
   if (cached && now < cached.expiresAt) {
     return cached.data;
   }
-  const user = await User.findById(userId).select("status role isBanned isPro proExpiresAt").lean();
+  const user = await User.findById(userId)
+    .select("status role isBanned isPro proExpiresAt tokenVersion")
+    .lean();
   if (user) {
     userStatusCache.set(String(userId), {
       data: user,
@@ -58,8 +77,6 @@ const protect = async (req, res, next) => {
 
   if (authHeader && authHeader.startsWith("Bearer ")) {
     token = authHeader.split(" ")[1];
-  } else if (req.query?.token) {
-    token = req.query.token;
   }
 
   if (!token) {
@@ -71,7 +88,7 @@ const protect = async (req, res, next) => {
 
   try {
     // Ép kiểm tra thuật toán HS256 để chống tấn công None Algorithm hoặc public-key confusion
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
     req.user = decoded;
     if (decoded.id && !req.user._id) {
       req.user._id = decoded.id;
@@ -87,6 +104,14 @@ const protect = async (req, res, next) => {
         success: false,
         code: "USER_NOT_FOUND",
         message: "Người dùng không tồn tại hoặc phiên đăng nhập đã hết hạn.",
+      });
+    }
+
+    if ((Number(decoded.tv) || 0) !== (Number(currentUser.tokenVersion) || 0)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_REVOKED",
+        message: "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.",
       });
     }
 
@@ -117,6 +142,13 @@ const protect = async (req, res, next) => {
         if (decoded && decoded.id && isWithinGracePeriod) {
           const user = await User.findById(decoded.id);
           if (user) {
+            if ((Number(decoded.tv) || 0) !== (Number(user.tokenVersion) || 0)) {
+              return res.status(401).json({
+                success: false,
+                code: "SESSION_REVOKED",
+                message: "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.",
+              });
+            }
             if (user.status === "BLOCKED" || user.isBanned) {
               return res.status(403).json({
                 success: false,
@@ -124,8 +156,17 @@ const protect = async (req, res, next) => {
                 message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
               });
             }
-            req.user = { id: String(user._id), _id: String(user._id), role: user.role, status: user.status };
-            const newToken = generateToken(user._id);
+            req.user = {
+              id: String(user._id),
+              _id: String(user._id),
+              role: user.role,
+              status: user.status,
+              isPro: Boolean(
+                user.role === "ADMIN" ||
+                (user.isPro && (!user.proExpiresAt || new Date() <= new Date(user.proExpiresAt)))
+              ),
+            };
+            const newToken = generateToken(user._id, user.tokenVersion || 0);
             res.setHeader("Access-Control-Expose-Headers", "x-refreshed-token");
             res.setHeader("x-refreshed-token", newToken);
             return next();
@@ -267,10 +308,28 @@ const optionalProtect = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
-    req.user = decoded;
-    if (decoded.id && !req.user._id) req.user._id = decoded.id;
-    if (decoded._id && !req.user.id) req.user.id = decoded._id;
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
+    const currentUser = decoded?.id ? await getUserCachedStatus(decoded.id) : null;
+    if (
+      !currentUser ||
+      currentUser.status === "BLOCKED" ||
+      currentUser.isBanned ||
+      (Number(decoded.tv) || 0) !== (Number(currentUser.tokenVersion) || 0)
+    ) {
+      req.user = null;
+      return next();
+    }
+    req.user = {
+      ...decoded,
+      id: String(decoded.id),
+      _id: String(decoded.id),
+      role: currentUser.role,
+      status: currentUser.status,
+      isPro: Boolean(
+        currentUser.role === "ADMIN" ||
+        (currentUser.isPro && (!currentUser.proExpiresAt || new Date() <= new Date(currentUser.proExpiresAt)))
+      ),
+    };
     return next();
   } catch (error) {
     req.user = null;
@@ -284,4 +343,7 @@ module.exports = {
   requirePro,
   optionalProtect,
   invalidateUserStatusCache,
+  getJwtSecret,
+  generateToken,
+  getUserCachedStatus,
 };

@@ -45,17 +45,13 @@ const ALLOWED_EXTENSIONS = [
 ];
 
 const fileFilter = (req, file, cb) => {
-  const ext = path.extname(file.originalname).toLowerCase();
-  if (
-    ALLOWED_EXTENSIONS.includes(ext) ||
-    file.mimetype.startsWith("image/") ||
-    file.mimetype.startsWith("audio/")
-  ) {
+  const ext = path.extname(file.originalname || "").toLowerCase();
+  if (ALLOWED_EXTENSIONS.includes(ext)) {
     cb(null, true);
   } else {
     cb(
       new Error(
-        `Định dạng file không được hỗ trợ (${ext}). Cho phép: ảnh, âm thanh, pdf, docx, txt, zip, code.`
+        `Định dạng file không được hỗ trợ (${ext || "không rõ"}). Cho phép: ảnh, âm thanh, pdf, docx, txt, zip, code.`
       ),
       false
     );

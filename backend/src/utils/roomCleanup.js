@@ -7,16 +7,30 @@ const cloudinary = require("../config/cloudinary");
  */
 function extractCloudinaryInfo(url) {
   if (!url || typeof url !== "string") return null;
-  const match = url.match(/\/(image|raw|video)\/upload\/(?:v\d+\/)?(.+)$/i);
-  if (!match) return null;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.hostname !== "res.cloudinary.com") return null;
 
-  const resourceType = match[1].toLowerCase();
-  let publicId = match[2];
-  if (resourceType === "image") {
-    publicId = publicId.replace(/\.[^/.]+$/, "");
+    const configuredCloud = process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME.trim();
+    if (configuredCloud && !parsed.pathname.toLowerCase().startsWith(`/${configuredCloud.toLowerCase()}/`)) {
+      return null;
+    }
+
+    const match = parsed.pathname.match(/\/(image|raw|video)\/upload\/(?:v\d+\/)?(.+)$/i);
+    if (!match) return null;
+
+    const resourceType = match[1].toLowerCase();
+    let publicId = decodeURIComponent(match[2]);
+    if (resourceType === "image") {
+      publicId = publicId.replace(/\.[^/.]+$/, "");
+    }
+    if (!publicId.startsWith("virtual_study_room/")) {
+      return null;
+    }
+    return { resourceType, publicId };
+  } catch (_) {
+    return null;
   }
-  publicId = decodeURIComponent(publicId);
-  return { resourceType, publicId };
 }
 
 /**

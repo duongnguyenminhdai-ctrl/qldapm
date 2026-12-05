@@ -274,6 +274,16 @@ exports.sendMessage = async (req, res, next) => {
     const trimmedFileUrl = typeof fileUrl === "string" ? fileUrl.trim() : "";
     const trimmedAudioUrl = typeof audioUrl === "string" ? audioUrl.trim() : "";
 
+    const hasUnsafeMediaUrl = [trimmedImage, trimmedFileUrl, trimmedAudioUrl].some(
+      (u) => u && !/^https?:\/\//i.test(u)
+    );
+    if (hasUnsafeMediaUrl) {
+      return res.status(400).json({
+        success: false,
+        message: "Đường dẫn tệp/hình ảnh đính kèm không hợp lệ.",
+      });
+    }
+
     const messageType =
       type === "audio" || trimmedAudioUrl
         ? "audio"
@@ -438,31 +448,34 @@ exports.revokeMessage = async (req, res, next) => {
       });
     }
 
-    // Dọn dẹp tài nguyên Cloudinary nếu có đính kèm file hoặc ảnh
-    const fileToDelete = message.fileUrl || message.image;
-    if (fileToDelete) {
+    // Dọn dẹp tài nguyên Cloudinary nếu có đính kèm file, ảnh hoặc tin nhắn thoại
+    const mediaUrlsToDelete = [message.fileUrl, message.image, message.audioUrl].filter(Boolean);
+    if (mediaUrlsToDelete.length > 0) {
       try {
         const { extractCloudinaryInfo } = require("../utils/roomCleanup");
         const cloudinary = require("../config/cloudinary");
-        const fileInfo = extractCloudinaryInfo(fileToDelete);
-        if (fileInfo?.publicId && cloudinary?.uploader) {
-          await cloudinary.uploader.destroy(fileInfo.publicId, {
-            resource_type: fileInfo.resourceType || "auto",
-            invalidate: true,
-          });
+        for (const mediaUrl of mediaUrlsToDelete) {
+          const fileInfo = extractCloudinaryInfo(mediaUrl);
+          if (fileInfo?.publicId && cloudinary?.uploader) {
+            await cloudinary.uploader.destroy(fileInfo.publicId, {
+              resource_type: fileInfo.resourceType || "auto",
+              invalidate: true,
+            });
+          }
         }
       } catch (cloudErr) {
         console.warn("[revokeMessage] Lỗi xóa file Cloudinary:", cloudErr.message);
       }
     }
 
-    // Đánh dấu đã thu hồi và xóa sạch nội dung/tệp đính kèm
+    // Đánh dấu đã thu hồi và xóa sạch nội dung/tệp đính kèm (kể cả audioUrl)
     message.isRevoked = true;
     message.revokedAt = new Date();
     message.isRecalled = true;
     message.recalledAt = new Date();
     message.text = "";
     message.image = "";
+    message.audioUrl = "";
     message.fileUrl = "";
     message.fileName = "";
     message.fileType = "";

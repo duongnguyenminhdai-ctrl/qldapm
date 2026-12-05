@@ -4,8 +4,11 @@ const mongoose = require("mongoose");
 const Room = require("../models/Room");
 const User = require("../models/User");
 const RoomFile = require("../models/RoomFile");
+const Message = require("../models/Message");
+const Conversation = require("../models/Conversation");
 const Notification = require("../models/Notification");
 const jwt = require("jsonwebtoken");
+const { RoomServiceClient } = require("livekit-server-sdk");
 const {
   getRoomDrawings,
   getRoomImages,
@@ -18,6 +21,52 @@ const { createAndSendNotification, sendNotificationToMultiple } = require("../se
 const { calculateStreakUpdate, getVietnamDateString } = require("../utils/streakHelper");
 const { transcribeAudioWithGemini } = require("../services/aiTutor.service");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
+const { getJwtSecret, getUserCachedStatus } = require("../middlewares/authMiddleware");
+
+// Theo dõi mốc ghi nhận thời gian học gần nhất theo từng userId để chống nhân bản giờ học đa thiết bị & race condition
+const lastStudyCreditAtByUser = new Map();
+const studyRecordInFlight = new Set();
+// Rate limit AI transcription theo userId trên Socket.io (tối đa 25 chunk/phút)
+const socketAiRateMap = new Map();
+
+const checkSocketAiRateLimit = (userId) => {
+  const key = String(userId || "");
+  if (!key) return false;
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const record = socketAiRateMap.get(key) || { count: 0, resetTime: now + windowMs };
+  if (now > record.resetTime) {
+    record.count = 1;
+    record.resetTime = now + windowMs;
+  } else {
+    record.count += 1;
+  }
+  socketAiRateMap.set(key, record);
+  return record.count <= 25;
+};
+
+const removeParticipantFromLiveKit = async (roomCode, targetUserId) => {
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  const rawUrl = process.env.LIVEKIT_URL;
+  if (!apiKey || !apiSecret || !rawUrl || !roomCode || !targetUserId) return;
+
+  try {
+    const hostUrl = rawUrl.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://");
+    const roomService = new RoomServiceClient(hostUrl, apiKey, apiSecret);
+    const uid = String(targetUserId);
+    const participants = await roomService.listParticipants(roomCode);
+    const matchingIdentities = (participants || [])
+      .map((p) => p?.identity)
+      .filter((id) => id && (id === uid || id.startsWith(`${uid}_dev_`)));
+
+    for (const identity of matchingIdentities.length > 0 ? matchingIdentities : [uid]) {
+      await roomService.removeParticipant(roomCode, identity).catch(() => {});
+    }
+  } catch (lkErr) {
+    console.warn("[LiveKit] Không thể thu hồi phiên LiveKit khi kick/ban:", lkErr.message);
+  }
+};
 
 // Quản lý trạng thái realtime trong bộ nhớ (Pomodoro + Lịch sử tin nhắn gần nhất)
 const roomStates = new Map();
@@ -187,68 +236,101 @@ function addRoomNotification(roomCode, notif, io) {
  * Helper: Ghi nhận thời gian học thực tế vào tài khoản người dùng, tích lũy dailyStudyMinutes và thưởng thẻ bài khi đủ 180 phút
  */
 async function recordStudyTime(userId, joinTimestamp, ioInstance = null) {
-  if (!userId || !joinTimestamp) return;
-  const studySec = Math.round((Date.now() - joinTimestamp) / 1000);
-  if (studySec >= 5) {
-    try {
-      const user = await User.findById(userId);
-      if (user) {
-        user.totalStudySeconds = (user.totalStudySeconds || 0) + studySec;
-        user.lastSeen = new Date();
-        user.lastStudyDate = new Date();
+  const uidStr = String(userId || "");
+  if (!uidStr || !joinTimestamp) return;
+  if (studyRecordInFlight.has(uidStr)) return;
 
-        const todayStr = getVietnamDateString();
-        if (user.dailyStudyDate !== todayStr) {
-          user.dailyStudyDate = todayStr;
-          user.dailyStudyMinutes = 0;
-        }
+  const nowMs = Date.now();
+  const effectiveStart = Math.max(
+    Number(joinTimestamp) || 0,
+    lastStudyCreditAtByUser.get(uidStr) || 0
+  );
+  const studySec = Math.round((nowMs - effectiveStart) / 1000);
+  if (studySec < 5 || studySec > 24 * 60 * 60) return;
 
-        const addedMinutes = Math.floor(studySec / 60);
-        if (addedMinutes > 0) {
-          user.dailyStudyMinutes = (user.dailyStudyMinutes || 0) + addedMinutes;
-        }
+  lastStudyCreditAtByUser.set(uidStr, nowMs);
+  studyRecordInFlight.add(uidStr);
 
-        // Kiểm tra điều kiện thưởng 1 lượt mở thẻ: tích lũy đủ 180 phút trong ngày và chưa nhận hôm nay
-        if (user.dailyStudyMinutes >= 180 && user.lastCardRewardDate !== todayStr) {
-          user.cardDraws = (user.cardDraws || 0) + 1;
-          user.lastCardRewardDate = todayStr;
+  try {
+    const user = await User.findById(uidStr);
+    if (!user) return;
 
-          // Tạo thông báo hệ thống và gửi realtime
-          await createAndSendNotification({
-            recipientId: user._id,
-            type: "CARD_REWARD",
-            title: "Thẻ Bài Học Giả",
-            message: "Bạn có thể nhận card! Đạt mốc 180 phút học tập hôm nay.",
-            link: "/?openCardModal=true",
-          });
+    const todayStr = getVietnamDateString();
+    const isNewDay = user.dailyStudyDate !== todayStr;
+    const baseDailyMinutes = isNewDay ? 0 : user.dailyStudyMinutes || 0;
+    const addedMinutes = Math.floor(studySec / 60);
+    const nextDailyMinutes = baseDailyMinutes + addedMinutes;
 
-          const { getIo } = require("../config/socketInstance");
-          const activeIo = ioInstance || getIo();
-          if (activeIo) {
-            activeIo.to(`user:${user._id}`).emit("card:reward-available", {
-              cardDraws: user.cardDraws,
-              message: "Bạn có thể nhận card!",
-            });
-            activeIo.to(`user:${user._id}`).emit("card:updated", {
-              cardDraws: user.cardDraws,
-              dailyStudyMinutes: user.dailyStudyMinutes,
-            });
-          }
-        }
+    const updateSet = {
+      lastSeen: new Date(),
+      lastStudyDate: new Date(),
+      dailyStudyDate: todayStr,
+      dailyStudyMinutes: nextDailyMinutes,
+    };
 
-        const streakUpdate = calculateStreakUpdate(user);
-        if (streakUpdate.shouldUpdate) {
-          user.streak = streakUpdate.streak;
-          user.maxStreak = streakUpdate.maxStreak;
-          user.lastActiveDate = streakUpdate.lastActiveDate;
-        }
-
-        await user.save();
-        console.log(`[Socket] Cong ${studySec}s (${addedMinutes}p) thoi gian hoc cho user [${userId}] (daily: ${user.dailyStudyMinutes}p, cardDraws: ${user.cardDraws})`);
-      }
-    } catch (err) {
-      console.warn("[Socket] Loi cap nhat totalStudySeconds, streak & card reward:", err.message);
+    const streakUpdate = calculateStreakUpdate(user);
+    if (streakUpdate.shouldUpdate) {
+      updateSet.streak = streakUpdate.streak;
+      updateSet.maxStreak = streakUpdate.maxStreak;
+      updateSet.lastActiveDate = streakUpdate.lastActiveDate;
     }
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $inc: { totalStudySeconds: studySec },
+        $set: updateSet,
+      }
+    );
+
+    // Thưởng nguyên tử tối đa 1 lượt mở thẻ/ngày khi đạt >= 180 phút
+    let updatedDraws = user.cardDraws || 0;
+    if (nextDailyMinutes >= 180 && user.lastCardRewardDate !== todayStr) {
+      const rewardedUser = await User.findOneAndUpdate(
+        {
+          _id: user._id,
+          lastCardRewardDate: { $ne: todayStr },
+          dailyStudyMinutes: { $gte: 180 },
+        },
+        {
+          $inc: { cardDraws: 1 },
+          $set: { lastCardRewardDate: todayStr },
+        },
+        { new: true }
+      );
+
+      if (rewardedUser) {
+        updatedDraws = rewardedUser.cardDraws || updatedDraws + 1;
+        await createAndSendNotification({
+          recipientId: user._id,
+          type: "CARD_REWARD",
+          title: "Thẻ Bài Học Giả",
+          message: "Bạn có thể nhận card! Đạt mốc 180 phút học tập hôm nay.",
+          link: "/?openCardModal=true",
+        });
+
+        const { getIo } = require("../config/socketInstance");
+        const activeIo = ioInstance || getIo();
+        if (activeIo) {
+          activeIo.to(`user:${user._id}`).emit("card:reward-available", {
+            cardDraws: updatedDraws,
+            message: "Bạn có thể nhận card!",
+          });
+          activeIo.to(`user:${user._id}`).emit("card:updated", {
+            cardDraws: updatedDraws,
+            dailyStudyMinutes: nextDailyMinutes,
+          });
+        }
+      }
+    }
+
+    console.log(
+      `[Socket] Cong ${studySec}s (${addedMinutes}p) thoi gian hoc cho user [${uidStr}] (daily: ${nextDailyMinutes}p, cardDraws: ${updatedDraws})`
+    );
+  } catch (err) {
+    console.warn("[Socket] Loi cap nhat totalStudySeconds, streak & card reward:", err.message);
+  } finally {
+    studyRecordInFlight.delete(uidStr);
   }
 }
 
@@ -863,7 +945,7 @@ function handleChessPlayerAbandonment(roomCode, departingUserId, ioInstance, dep
  */
 const initSocket = (io) => {
   // Middleware xác thực JWT token ngay trong handshake kết nối Socket.io
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token =
         socket.handshake.auth?.token ||
@@ -872,10 +954,20 @@ const initSocket = (io) => {
 
       if (token) {
         try {
-          const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+          const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
           if (decoded && decoded.id) {
+            const cachedUser = await getUserCachedStatus(decoded.id);
+            if (
+              !cachedUser ||
+              cachedUser.status === "BLOCKED" ||
+              cachedUser.isBanned ||
+              (Number(decoded.tv) || 0) !== (Number(cachedUser.tokenVersion) || 0)
+            ) {
+              return next(new Error("Phiên đăng nhập không hợp lệ hoặc tài khoản đã bị khóa."));
+            }
             socket.authUserId = String(decoded.id);
             socket.authUser = decoded;
+            socket.authRole = cachedUser.role || "USER";
           } else {
             return next(new Error("Token xác thực không hợp lệ."));
           }
@@ -884,8 +976,8 @@ const initSocket = (io) => {
         }
       }
       return next();
-    } catch (_) {
-      return next();
+    } catch (err) {
+      return next(err);
     }
   });
 
@@ -915,33 +1007,63 @@ const initSocket = (io) => {
   io.on("connection", (socket) => {
     console.log(`[Socket] Client ket noi: ${socket.id} (authUserId: ${socket.authUserId || "anonymous"})`);
 
+    // Helper dùng chung kiểm tra danh tính socket đã xác thực JWT và không bị khóa
+    const verifySocketAuth = async (explicitToken = null) => {
+      let uid = socket.authUserId ? String(socket.authUserId) : "";
+      if (!uid && explicitToken) {
+        try {
+          const decoded = jwt.verify(explicitToken, getJwtSecret(), { algorithms: ["HS256"] });
+          if (decoded?.id) {
+            const cached = await getUserCachedStatus(decoded.id);
+            if (
+              cached &&
+              cached.status !== "BLOCKED" &&
+              !cached.isBanned &&
+              (Number(decoded.tv) || 0) === (Number(cached.tokenVersion) || 0)
+            ) {
+              uid = String(decoded.id);
+              socket.authUserId = uid;
+              socket.authUser = decoded;
+              socket.authRole = cached.role || "USER";
+            }
+          }
+        } catch (_) {
+          return null;
+        }
+      }
+      if (!uid) return null;
+      const cached = await getUserCachedStatus(uid);
+      if (!cached || cached.status === "BLOCKED" || cached.isBanned) {
+        return null;
+      }
+      return uid;
+    };
+
+    const isAuthorizedForRoom = (roomCode) => {
+      if (!socket.authUserId || !roomCode) return false;
+      const normalized = String(roomCode).trim().toUpperCase();
+      return Boolean(socket.roomCode === normalized || socket.rooms?.has(normalized));
+    };
+
     /**
      * Sự kiện: user:authenticate
      * Client emit khi có user đăng nhập để tham gia room cá nhân và cập nhật presence
-     * Bảo mật: Kiểm tra danh tính thật, chống nghe lén kênh riêng tư user:userId
+     * Bảo mật: Bắt buộc token JWT hợp lệ, tuyệt đối không nhận userId ẩn danh
      */
-    socket.on("user:authenticate", async ({ userId, token }) => {
-      let effectiveUserId = socket.authUserId;
-      if (!effectiveUserId && token) {
-        try {
-          const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
-          if (decoded?.id) {
-            effectiveUserId = String(decoded.id);
-            socket.authUserId = effectiveUserId;
-          }
-        } catch (_) {}
+    socket.on("user:authenticate", async ({ userId, token } = {}) => {
+      const effectiveUserId = await verifySocketAuth(token);
+      if (!effectiveUserId) {
+        console.warn(`[Socket Security] Từ chối user:authenticate ẩn danh/không hợp lệ! Socket: ${socket.id}`);
+        return;
       }
 
-      // Nếu không có token hợp lệ hoặc cố ý gửi userId khác với token của mình -> chặn lại
-      if (effectiveUserId && userId && String(effectiveUserId) !== String(userId)) {
+      if (userId && String(effectiveUserId) !== String(userId)) {
         console.warn(`[Socket Security] Phát hiện mạo danh user:authenticate! Socket: ${socket.id}, Auth: ${effectiveUserId}, Payload: ${userId}`);
         return;
       }
 
-      const verifiedUserId = effectiveUserId || userId;
-      if (!verifiedUserId) return;
-
-      socket.authUserId = String(verifiedUserId);
+      const verifiedUserId = String(effectiveUserId);
+      socket.authUserId = verifiedUserId;
       socket.join(`user:${verifiedUserId}`);
 
       try {
@@ -968,16 +1090,18 @@ const initSocket = (io) => {
 
     /**
      * Sự kiện: accept_friend_request
-     * Client emit { senderId, receiverId } hoặc { fromUserId }
+     * Client emit { senderId } hoặc { fromUserId }
      */
     socket.on("accept_friend_request", async (data, callback) => {
       try {
+        const currentUserId = await verifySocketAuth();
+        if (!currentUserId) {
+          if (typeof callback === "function") callback({ success: false, message: "Unauthorized" });
+          return;
+        }
         const fromUserId = data?.senderId || data?.fromUserId;
-        const currentUserId = String(
-          socket.authUserId || socket.userId || data?.receiverId || ""
-        );
-        if (!fromUserId || !currentUserId) {
-          if (typeof callback === "function") callback({ success: false, message: "Thiếu ID người dùng" });
+        if (!fromUserId || !mongoose.Types.ObjectId.isValid(fromUserId)) {
+          if (typeof callback === "function") callback({ success: false, message: "Thiếu hoặc sai ID người dùng" });
           return;
         }
 
@@ -993,18 +1117,29 @@ const initSocket = (io) => {
           return;
         }
 
-        currentUser.friendRequests = (currentUser.friendRequests || []).filter(
-          (r) => String(r.from) !== String(fromUserId)
-        );
-        if (!currentUser.friends.includes(fromUserId)) {
-          currentUser.friends.push(fromUserId);
+        const hasRequest =
+          currentUser.friendRequests &&
+          currentUser.friendRequests.some((r) => String(r.from?._id || r.from) === String(fromUserId));
+        if (!hasRequest) {
+          if (typeof callback === "function") callback({ success: false, message: "Lời mời kết bạn không tồn tại hoặc đã hết hiệu lực" });
+          return;
         }
-        await currentUser.save();
 
-        if (!fromUser.friends.includes(currentUserId)) {
-          fromUser.friends.push(currentUserId);
-          await fromUser.save();
-        }
+        await User.updateOne(
+          { _id: currentUserId },
+          {
+            $pull: { friendRequests: { from: fromUserId } },
+            $addToSet: { friends: fromUserId },
+          }
+        );
+
+        await User.updateOne(
+          { _id: fromUserId },
+          {
+            $pull: { friendRequests: { from: currentUserId } },
+            $addToSet: { friends: currentUserId },
+          }
+        );
 
         let notifDoc = null;
         try {
@@ -1075,18 +1210,22 @@ const initSocket = (io) => {
 
     /**
      * Sự kiện: conversation:join
-     * Client join room conversation để nhận realtime messages
+     * Client join room conversation để nhận realtime messages (bắt buộc thuộc participants)
      */
-    socket.on("conversation:join", ({ conversationId }) => {
-      if (conversationId) {
+    socket.on("conversation:join", async ({ conversationId } = {}) => {
+      try {
+        const uId = await verifySocketAuth();
+        if (!uId || !conversationId || !mongoose.Types.ObjectId.isValid(conversationId)) return;
+        const allowed = await Conversation.exists({ _id: conversationId, participants: uId });
+        if (!allowed) return;
         socket.join(`conversation:${conversationId}`);
-      }
+      } catch (_) {}
     });
 
     /**
      * Sự kiện: conversation:leave
      */
-    socket.on("conversation:leave", ({ conversationId }) => {
+    socket.on("conversation:leave", ({ conversationId } = {}) => {
       if (conversationId) {
         socket.leave(`conversation:${conversationId}`);
       }
@@ -1098,18 +1237,25 @@ const initSocket = (io) => {
      */
     socket.on("react_message", async (data, callback) => {
       try {
+        const userId = await verifySocketAuth();
         const { messageId, conversationId, emoji } = data || {};
-        const userId = String(socket.authUserId || socket.userId || data?.userId || "");
-        if (!messageId || !emoji || !userId) {
-          if (typeof callback === "function") callback({ success: false, message: "Thiếu dữ liệu reaction" });
+        if (!userId || !messageId || !emoji || !mongoose.Types.ObjectId.isValid(messageId)) {
+          if (typeof callback === "function") callback({ success: false, message: "Thiếu hoặc sai dữ liệu reaction" });
           return;
         }
 
-        const Message = require("../models/Message");
-        const Conversation = require("../models/Conversation");
         const msg = await Message.findById(messageId);
         if (!msg) {
           if (typeof callback === "function") callback({ success: false, message: "Không tìm thấy tin nhắn" });
+          return;
+        }
+
+        const isParticipant = await Conversation.exists({
+          _id: msg.conversationId,
+          participants: userId,
+        });
+        if (!isParticipant) {
+          if (typeof callback === "function") callback({ success: false, message: "Không có quyền truy cập hội thoại này" });
           return;
         }
 
@@ -1173,18 +1319,40 @@ const initSocket = (io) => {
      */
     socket.on("send_message", async (data, callback) => {
       try {
-        const { conversationId, type, audioUrl, duration, text, content, senderId, receiverId } = data || {};
-        const userId = String(socket.authUserId || socket.userId || senderId || "");
+        const userId = await verifySocketAuth();
+        if (!userId) {
+          if (typeof callback === "function") callback({ success: false, message: "Unauthorized" });
+          return;
+        }
+        const { conversationId, type, audioUrl, duration, text, content, receiverId } = data || {};
         if (!conversationId && !receiverId) {
           if (typeof callback === "function") callback({ success: false, message: "Thiếu conversationId hoặc receiverId" });
           return;
         }
 
-        const Message = require("../models/Message");
-        const Conversation = require("../models/Conversation");
+        let conv = null;
         let convId = conversationId;
-        if (!convId && receiverId && userId) {
-          let conv = await Conversation.findOne({
+        if (convId) {
+          if (!mongoose.Types.ObjectId.isValid(convId)) {
+            if (typeof callback === "function") callback({ success: false, message: "conversationId không hợp lệ" });
+            return;
+          }
+          conv = await Conversation.findOne({ _id: convId, participants: userId });
+          if (!conv) {
+            if (typeof callback === "function") callback({ success: false, message: "Bạn không thuộc hội thoại này" });
+            return;
+          }
+        } else if (receiverId) {
+          if (!mongoose.Types.ObjectId.isValid(receiverId) || String(receiverId) === userId) {
+            if (typeof callback === "function") callback({ success: false, message: "receiverId không hợp lệ" });
+            return;
+          }
+          const receiverExists = await User.exists({ _id: receiverId });
+          if (!receiverExists) {
+            if (typeof callback === "function") callback({ success: false, message: "Không tìm thấy người nhận" });
+            return;
+          }
+          conv = await Conversation.findOne({
             isGroup: false,
             participants: { $all: [userId, receiverId], $size: 2 },
           });
@@ -1201,6 +1369,11 @@ const initSocket = (io) => {
         const messageText = typeof (content || text) === "string" ? (content || text).trim() : "";
         const finalAudioUrl = typeof audioUrl === "string" ? audioUrl.trim() : "";
 
+        if (finalAudioUrl && !/^https?:\/\//i.test(finalAudioUrl)) {
+          if (typeof callback === "function") callback({ success: false, message: "Đường dẫn audioUrl không hợp lệ" });
+          return;
+        }
+
         const newMsg = await Message.create({
           conversationId: convId,
           sender: userId,
@@ -1210,7 +1383,9 @@ const initSocket = (io) => {
           duration: Number(duration) || 0,
         });
 
-        const conv = await Conversation.findById(convId);
+        if (!conv) {
+          conv = await Conversation.findById(convId);
+        }
         if (conv) {
           conv.lastMessage = {
             text: msgType === "audio" ? "🎤 [Tin nhắn thoại]" : messageText,
@@ -1286,11 +1461,21 @@ const initSocket = (io) => {
 
         if (!effectiveUserId && passedToken) {
           try {
-            const decoded = jwt.verify(passedToken, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+            const decoded = jwt.verify(passedToken, getJwtSecret(), { algorithms: ["HS256"] });
             if (decoded?.id || decoded?._id) {
-              effectiveUserId = String(decoded.id || decoded._id);
-              socket.authUserId = effectiveUserId;
-              socket.authUser = decoded;
+              const candId = String(decoded.id || decoded._id);
+              const cached = await getUserCachedStatus(candId);
+              if (
+                cached &&
+                cached.status !== "BLOCKED" &&
+                !cached.isBanned &&
+                (Number(decoded.tv) || 0) === (Number(cached.tokenVersion) || 0)
+              ) {
+                effectiveUserId = candId;
+                socket.authUserId = effectiveUserId;
+                socket.authUser = decoded;
+                socket.authRole = cached.role || "USER";
+              }
             }
           } catch (_) {}
         }
@@ -1306,7 +1491,7 @@ const initSocket = (io) => {
 
         // Lấy thông tin người dùng thực sự từ Database (TUYỆT ĐỐI không tin cậy payload `user` từ client)
         const verifiedUserDoc = await User.findById(effectiveUserId).select(
-          "name email avatar role status isBanned isPro equippedTitle title"
+          "name email avatar role status isBanned isPro proExpiresAt equippedTitle title"
         );
 
         if (!verifiedUserDoc || verifiedUserDoc.status === "BLOCKED" || verifiedUserDoc.isBanned) {
@@ -1321,7 +1506,7 @@ const initSocket = (io) => {
 
         // Kiểm tra phòng và kiểm tra lệnh cấm (ban)
         const checkRoom = await Room.findOne({ roomCode: normalizedCode });
-        if (!checkRoom) {
+        if (!checkRoom || !checkRoom.isActive || checkRoom.status === "closed") {
           if (typeof cb === "function") {
             cb({ success: false, message: "Phòng không tồn tại hoặc đã đóng." });
           }
@@ -1611,7 +1796,34 @@ const initSocket = (io) => {
           }
         }
 
+        // Kiểm tra giới hạn sĩ số phòng (maxMembers) cho người tham gia mới qua socket
+        const alreadyInParticipants = (checkRoom.participants || []).some(
+          (p) => String(p.userId?._id || p.userId || "") === uIdStr
+        );
+        if (!isHostUser && !alreadyInParticipants) {
+          const uniqueMemberCount = new Set(
+            (checkRoom.participants || [])
+              .map((p) => String(p.userId?._id || p.userId || ""))
+              .filter(Boolean)
+          ).size;
+          if (uniqueMemberCount >= (checkRoom.maxMembers || 20)) {
+            if (typeof cb === "function") {
+              cb({
+                success: false,
+                isFull: true,
+                message: `Phòng học đã đạt giới hạn tối đa (${checkRoom.maxMembers || 20} thành viên).`,
+              });
+            }
+            return;
+          }
+        }
+
         socket.join(normalizedCode);
+
+        const isEffectivePro = Boolean(
+          verifiedUserDoc.role === "ADMIN" ||
+          (verifiedUserDoc.isPro && (!verifiedUserDoc.proExpiresAt || new Date() <= new Date(verifiedUserDoc.proExpiresAt)))
+        );
 
         // Lưu thông tin vào socket instance (Được bảo vệ 100%: Dùng định danh đã verify từ Database, KHÔNG nhận từ client)
         socket.roomCode = normalizedCode;
@@ -1623,7 +1835,7 @@ const initSocket = (io) => {
           avatar: verifiedUserDoc.avatar,
           role: verifiedUserDoc.role || "USER",
           status: verifiedUserDoc.status || "ACTIVE",
-          isPro: Boolean(verifiedUserDoc.isPro),
+          isPro: isEffectivePro,
           equippedTitle: verifiedUserDoc.equippedTitle || verifiedUserDoc.title || "Học viên",
           title: verifiedUserDoc.title || "Học viên",
           isTitleVisible:
@@ -1857,7 +2069,7 @@ const initSocket = (io) => {
     socket.on("room:request-members-sync", async ({ roomCode } = {}) => {
       try {
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
+        if (!code || !isAuthorizedForRoom(code)) return;
 
         const currentRoom = await Room.findOne({ roomCode: code })
           .populate("hostId", "name email avatar isPro title equippedTitle")
@@ -1888,14 +2100,19 @@ const initSocket = (io) => {
     socket.on("room:request-join", async (data, callback) => {
       try {
         const code = (data?.roomCode || data?.roomId || "").trim().toUpperCase();
-        const user = data?.user || socket.userData;
-        const uId = String(user?.id || user?._id || socket.userId || "");
+        const uId = await verifySocketAuth(data?.token);
         const cb = typeof callback === "function" ? callback : null;
 
-        if (!code || !uId) {
-          if (cb) cb({ success: false, message: "Thiếu thông tin phòng hoặc người dùng." });
+        if (!uId) {
+          if (cb) cb({ success: false, message: "Unauthorized" });
           return;
         }
+        if (!code) {
+          if (cb) cb({ success: false, message: "Thiếu thông tin phòng." });
+          return;
+        }
+        const userDoc = await User.findById(uId).select("name email avatar");
+        const user = userDoc || socket.userData || {};
 
         const room = await Room.findOne({ roomCode: code, isActive: true });
         if (!room) {
@@ -2013,10 +2230,13 @@ const initSocket = (io) => {
     socket.on("room:handle-join-request", async ({ roomCode, targetUserId, action }, callback) => {
       try {
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-        const callerId = String(socket.authUserId || socket.userData?.id || socket.userData?._id || socket.userId || "");
+        const callerId = await verifySocketAuth();
         const cb = typeof callback === "function" ? callback : null;
 
-        if (!code) return;
+        if (!code || !callerId) {
+          if (cb) cb({ success: false, message: "Unauthorized" });
+          return;
+        }
         const room = await Room.findOne({ roomCode: code, isActive: true });
         if (!room) {
           if (cb) cb({ success: false, message: "Phòng học không tồn tại." });
@@ -2112,10 +2332,10 @@ const initSocket = (io) => {
      * Sự kiện: room:cancel-join-request
      * Người dùng tự hủy yêu cầu chờ vào phòng
      */
-    socket.on("room:cancel-join-request", async ({ roomCode, userId } = {}) => {
+    socket.on("room:cancel-join-request", async ({ roomCode } = {}) => {
       try {
+        const uId = await verifySocketAuth();
         const code = (roomCode || socket.waitingRoomCode || "").trim().toUpperCase();
-        const uId = String(userId || socket.waitingUserId || socket.userId || "");
         if (!code || !uId) return;
 
         const state = roomStates.get(code);
@@ -2142,10 +2362,10 @@ const initSocket = (io) => {
      * Sự kiện: room:toggle-title-visibility
      * Bật/tắt hiển thị danh hiệu của chính user cho mọi người trong phòng
      */
-    socket.on("room:toggle-title-visibility", ({ roomCode, isVisible, userId }) => {
+    socket.on("room:toggle-title-visibility", ({ roomCode, isVisible }) => {
       const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-      const uId = String(socket.authUserId || socket.userData?.id || socket.userData?._id || socket.userId || "");
-      if (!code || !uId) return;
+      const uId = String(socket.authUserId || "");
+      if (!code || !uId || !isAuthorizedForRoom(code)) return;
 
       const state = getOrCreateRoomState(code);
       state.titleVisibility.set(uId, Boolean(isVisible));
@@ -2165,9 +2385,9 @@ const initSocket = (io) => {
     socket.on("room:toggle-hand", (data) => {
       const roomCode = (data?.roomId || data?.roomCode || socket.roomCode || "").trim().toUpperCase();
       const isHandRaised = Boolean(data?.isHandRaised);
-      const uId = String(socket.authUserId || socket.userData?.id || socket.userData?._id || socket.userId || socket.id || "");
+      const uId = String(socket.authUserId || "");
       const userName = socket.userData?.name || "Thành viên";
-      if (!roomCode || !uId) return;
+      if (!roomCode || !uId || !isAuthorizedForRoom(roomCode)) return;
 
       const state = getOrCreateRoomState(roomCode);
       const currentlyRaised = Boolean(state.raisedHands.get(uId)?.isHandRaised);
@@ -2213,8 +2433,8 @@ const initSocket = (io) => {
     socket.on("room:send-reaction", (data) => {
       const roomCode = (data?.roomId || data?.roomCode || socket.roomCode || "").trim().toUpperCase();
       const emoji = data?.emoji;
-      const senderName = data?.senderName || socket.userData?.name || "Thành viên";
-      if (!roomCode || !emoji) return;
+      const senderName = socket.userData?.name || "Thành viên";
+      if (!roomCode || !emoji || !isAuthorizedForRoom(roomCode)) return;
 
       // Rate limit chống spam trên server: tối thiểu 400ms giữa các lần bắn reaction cho mỗi socket
       const now = Date.now();
@@ -2240,6 +2460,7 @@ const initSocket = (io) => {
     socket.on("chat:send-message", async (data) => {
       try {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
+        if (!roomCode || !isAuthorizedForRoom(roomCode)) return;
         const text = (data?.text || "").trim();
         const file = data?.file || (data?.fileUrl ? {
           fileUrl: data.fileUrl,
@@ -2248,11 +2469,14 @@ const initSocket = (io) => {
           fileSize: data.fileSize || 0,
         } : null);
 
+        if (file && file.fileUrl && !/^https?:\/\//i.test(String(file.fileUrl).trim())) {
+          return;
+        }
         if (file && file.fileName) {
           file.fileName = fixUtf8FileName(file.fileName);
         }
 
-        if (!roomCode || (!text && !file)) return;
+        if (!text && !file) return;
 
         const roomState = getOrCreateRoomState(roomCode);
         const user = socket.userData;
@@ -2300,6 +2524,7 @@ const initSocket = (io) => {
           try {
             const senderUserId = user?.id || user?._id || null;
             if (senderUserId) {
+              const ownedCloud = extractCloudinaryInfo(file.fileUrl);
               const savedFile = await RoomFile.create({
                 roomCode,
                 messageId: newMsg.id,
@@ -2310,8 +2535,8 @@ const initSocket = (io) => {
                 fileName: file.fileName || "Tài liệu",
                 fileType: file.fileType || "document",
                 fileSize: file.fileSize || 0,
-                publicId: file.publicId || "",
-                resourceType: file.resourceType || (file.fileType === "image" ? "image" : "raw"),
+                publicId: ownedCloud?.publicId || "",
+                resourceType: ownedCloud?.resourceType || (file.fileType === "image" ? "image" : "raw"),
               });
               io.to(roomCode).emit("room:file-shared", savedFile);
 
@@ -2371,26 +2596,27 @@ const initSocket = (io) => {
 
         // TRƯỜNG HỢP 1: Thu hồi tin nhắn trong Hội thoại cá nhân / nhóm (Conversation)
         if (conversationId || (!roomCode && messageId)) {
-          const currentUserId = String(
-            socket.userData?.id || socket.userData?._id || socket.userId || socket.authUserId || ""
-          );
+          const currentUserId = await verifySocketAuth();
+          if (!currentUserId || !mongoose.Types.ObjectId.isValid(messageId)) {
+            return cb({ success: false, message: "Unauthorized hoặc mã tin nhắn không hợp lệ." });
+          }
 
           const message = await Message.findById(messageId);
           if (!message) {
             return cb({ success: false, message: "Không tìm thấy tin nhắn." });
           }
 
-          if (!currentUserId || String(message.sender) !== String(currentUserId)) {
+          if (String(message.sender) !== String(currentUserId)) {
             return cb({
               success: false,
               message: "Bạn chỉ có thể thu hồi tin nhắn do chính bạn gửi.",
             });
           }
 
-          const fileToDelete = message.fileUrl || message.image;
-          if (fileToDelete) {
+          const mediaToDelete = [message.fileUrl, message.image, message.audioUrl].filter(Boolean);
+          for (const mediaUrl of mediaToDelete) {
             try {
-              const fileInfo = extractCloudinaryInfo(fileToDelete);
+              const fileInfo = extractCloudinaryInfo(mediaUrl);
               if (fileInfo?.publicId && cloudinary?.uploader) {
                 await cloudinary.uploader.destroy(fileInfo.publicId, {
                   resource_type: fileInfo.resourceType || "auto",
@@ -2408,6 +2634,7 @@ const initSocket = (io) => {
           message.recalledAt = new Date();
           message.text = "";
           message.image = "";
+          message.audioUrl = "";
           message.fileUrl = "";
           message.fileName = "";
           message.fileType = "";
@@ -2466,8 +2693,8 @@ const initSocket = (io) => {
         }
 
         // TRƯỜNG HỢP 2: Thu hồi tin nhắn trong phòng học trực tuyến (Room Chat)
-        if (!roomCode) {
-          return cb({ success: false, message: "Thiếu thông tin phòng học." });
+        if (!roomCode || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Không có quyền thao tác trong phòng học này." });
         }
 
         const roomState = getOrCreateRoomState(roomCode);
@@ -2480,9 +2707,7 @@ const initSocket = (io) => {
           return cb({ success: false, message: "Tin nhắn này đã được thu hồi trước đó." });
         }
 
-        const currentUserId = String(
-          socket.userData?.id || socket.userData?._id || socket.userId || socket.id || ""
-        );
+        const currentUserId = String(socket.authUserId || "");
         const senderUserId = String(
           msg.sender?.id || msg.sender?._id || msg.poll?.createdBy?.id || ""
         );
@@ -2645,14 +2870,14 @@ const initSocket = (io) => {
      * Sự kiện: room:transcript-segment
      * Nhận đoạn chép lời từ client và broadcast tới tất cả thành viên trong phòng (cho người bật chép lời)
      */
-    socket.on("room:transcript-segment", ({ roomCode, text, speakerName, userId, id }) => {
+    socket.on("room:transcript-segment", ({ roomCode, text, id } = {}) => {
       try {
         if (!roomCode || !text || !text.trim()) return;
         const normalizedCode = (roomCode || "").trim().toUpperCase();
-        const targetUserId = String(
-          userId || socket.userId || socket.userData?.id || socket.userData?._id || ""
-        );
-        const resolvedSpeakerName = speakerName || socket.userData?.name || "Thành viên";
+        if (!isAuthorizedForRoom(normalizedCode)) return;
+        const targetUserId = String(socket.authUserId || "");
+        if (!targetUserId) return;
+        const resolvedSpeakerName = socket.userData?.name || "Thành viên";
 
         const state = getOrCreateRoomState(normalizedCode);
         if (!state.userTranscripts.has(targetUserId)) {
@@ -2667,7 +2892,7 @@ const initSocket = (io) => {
         const segment = {
           id: id || `ts_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
           roomCode: normalizedCode,
-          text: text.trim(),
+          text: text.trim().slice(0, 4000),
           speakerName: resolvedSpeakerName,
           speakerId: targetUserId,
           userId: targetUserId,
@@ -2688,21 +2913,21 @@ const initSocket = (io) => {
      * Sự kiện: room:transcript-interim
      * Broadcast đoạn thoại đang nói dở (interim text) để hiển thị nhấp nháy thời gian thực
      */
-    socket.on("room:transcript-interim", ({ roomCode, text, speakerName, userId }) => {
+    socket.on("room:transcript-interim", ({ roomCode, text } = {}) => {
       try {
         if (!roomCode) return;
         const normalizedCode = (roomCode || "").trim().toUpperCase();
-        const targetUserId = String(
-          userId || socket.userId || socket.userData?.id || socket.userData?._id || ""
-        );
-        const resolvedSpeakerName = speakerName || socket.userData?.name || "Thành viên";
+        if (!isAuthorizedForRoom(normalizedCode)) return;
+        const targetUserId = String(socket.authUserId || "");
+        if (!targetUserId) return;
+        const resolvedSpeakerName = socket.userData?.name || "Thành viên";
 
         socket.to(normalizedCode).emit("room:receive-transcript-interim", {
           roomCode: normalizedCode,
           speakerId: targetUserId,
           userId: targetUserId,
           speakerName: resolvedSpeakerName,
-          text: (text || "").trim(),
+          text: (text || "").trim().slice(0, 1000),
         });
       } catch (_) {}
     });
@@ -2711,14 +2936,25 @@ const initSocket = (io) => {
      * Sự kiện: room:speech-audio-chunk
      * Nhận đoạn âm thanh từ client và chép lời bằng Google Gemini Flash Multimodal AI
      */
-    socket.on("room:speech-audio-chunk", async ({ roomCode, audioBase64, mimeType, speakerName, userId, id }) => {
+    socket.on("room:speech-audio-chunk", async ({ roomCode, audioBase64, mimeType, id } = {}) => {
       try {
-        if (!roomCode || !audioBase64) return;
+        if (!roomCode || typeof audioBase64 !== "string" || !audioBase64) return;
+        if (audioBase64.length > 2500000) return;
+
         const normalizedCode = (roomCode || "").trim().toUpperCase();
-        const targetUserId = String(
-          userId || socket.userId || socket.userData?.id || socket.userData?._id || ""
-        );
-        const resolvedSpeakerName = speakerName || socket.userData?.name || "Thành viên";
+        if (!isAuthorizedForRoom(normalizedCode)) return;
+
+        const targetUserId = String(socket.authUserId || "");
+        if (!targetUserId) return;
+
+        const state = getOrCreateRoomState(normalizedCode);
+        const hasProListener = Boolean(state.transcriptionListeners && state.transcriptionListeners.size > 0);
+        const callerIsPro = Boolean(socket.userData?.isPro || socket.userData?.role === "ADMIN");
+        if (!callerIsPro && !hasProListener) return;
+
+        if (!checkSocketAiRateLimit(targetUserId)) return;
+
+        const resolvedSpeakerName = socket.userData?.name || "Thành viên";
 
         const text = await transcribeAudioWithGemini({
           audioBase64,
@@ -2744,7 +2980,6 @@ const initSocket = (io) => {
             createdAt: new Date(),
           };
 
-          const state = getOrCreateRoomState(normalizedCode);
           if (!state.userTranscripts.has(targetUserId)) {
             state.userTranscripts.set(targetUserId, []);
           }
@@ -2762,15 +2997,18 @@ const initSocket = (io) => {
      * Sự kiện: room:transcription-toggle
      * Bật/tắt trạng thái có người đang theo dõi chép lời trong phòng
      */
-    socket.on("room:transcription-toggle", ({ roomCode, isEnabled }) => {
+    socket.on("room:transcription-toggle", ({ roomCode, isEnabled } = {}) => {
       try {
         const normalizedCode = (roomCode || "").trim().toUpperCase();
-        if (!normalizedCode) return;
+        if (!normalizedCode || !isAuthorizedForRoom(normalizedCode)) return;
         const state = getOrCreateRoomState(normalizedCode);
         if (!state.transcriptionListeners) {
           state.transcriptionListeners = new Set();
         }
         if (isEnabled) {
+          if (!socket.userData?.isPro && socket.userData?.role !== "ADMIN") {
+            return;
+          }
           state.transcriptionListeners.add(socket.id);
         } else {
           state.transcriptionListeners.delete(socket.id);
@@ -2788,22 +3026,22 @@ const initSocket = (io) => {
      * Sự kiện: room:transcript-sync
      * Nhận đồng bộ toàn bộ mảng lịch sử chép lời từ client cho riêng user đó
      */
-    socket.on("room:transcript-sync", ({ roomCode, fullHistory, userId }) => {
+    socket.on("room:transcript-sync", ({ roomCode, fullHistory } = {}) => {
       try {
         if (!roomCode || !Array.isArray(fullHistory)) return;
         const normalizedCode = (roomCode || "").trim().toUpperCase();
-        const targetUserId = String(
-          userId || socket.userId || socket.userData?.id || socket.userData?._id || ""
-        );
+        if (!isAuthorizedForRoom(normalizedCode)) return;
+        if (!socket.userData?.isPro && socket.userData?.role !== "ADMIN") return;
+        const targetUserId = String(socket.authUserId || "");
         if (!targetUserId) return;
 
         const state = getOrCreateRoomState(normalizedCode);
         state.userTranscripts.set(
           targetUserId,
-          fullHistory.map((item) => ({
-            text: item.text || "",
-            speakerName: item.speakerName || "Bạn",
-            time: item.time || new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+          fullHistory.slice(0, 1000).map((item) => ({
+            text: String(item?.text || "").slice(0, 4000),
+            speakerName: String(item?.speakerName || "Bạn").slice(0, 100),
+            time: item?.time || new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
             createdAt: new Date(),
           }))
         );
@@ -2817,7 +3055,7 @@ const initSocket = (io) => {
      */
     socket.on("pomodoro:start", (data) => {
       const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-      if (roomCode) startPomodoro(roomCode, io);
+      if (roomCode && isAuthorizedForRoom(roomCode)) startPomodoro(roomCode, io);
     });
 
     /**
@@ -2825,7 +3063,7 @@ const initSocket = (io) => {
      */
     socket.on("pomodoro:pause", (data) => {
       const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-      if (roomCode) pausePomodoro(roomCode, io);
+      if (roomCode && isAuthorizedForRoom(roomCode)) pausePomodoro(roomCode, io);
     });
 
     /**
@@ -2833,7 +3071,7 @@ const initSocket = (io) => {
      */
     socket.on("pomodoro:reset", (data) => {
       const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-      if (roomCode) resetPomodoro(roomCode, io);
+      if (roomCode && isAuthorizedForRoom(roomCode)) resetPomodoro(roomCode, io);
     });
 
     /**
@@ -2843,7 +3081,7 @@ const initSocket = (io) => {
     socket.on("pomodoro:set-duration", (data) => {
       const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
       const minutes = data?.minutes;
-      if (roomCode && minutes) setPomodoroDuration(roomCode, minutes, io);
+      if (roomCode && minutes && isAuthorizedForRoom(roomCode)) setPomodoroDuration(roomCode, minutes, io);
     });
 
     // Đăng ký các sự kiện vẽ bảng trắng Whiteboard
@@ -2860,23 +3098,7 @@ const initSocket = (io) => {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
         const targetUserId = data?.targetUserId;
         const reason = data?.reason || "Chủ phòng đã mời bạn ra khỏi phòng";
-        let hostUserId = socket.userData?.id || socket.userData?._id || socket.authUserId;
-
-        // Xác thực token JWT nếu được client truyền kèm
-        if (data?.token) {
-          try {
-            const decoded = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
-            if (decoded?.id) {
-              hostUserId = String(decoded.id);
-              socket.authUserId = hostUserId;
-              if (!socket.userData) {
-                socket.userData = { id: hostUserId };
-              }
-            }
-          } catch (jwtErr) {
-            console.warn("[Socket] Token kick khong hop le:", jwtErr.message);
-          }
-        }
+        const hostUserId = await verifySocketAuth(data?.token);
 
         if (!roomCode || !targetUserId) {
           return cb({ success: false, message: "Thiếu thông tin roomCode hoặc targetUserId" });
@@ -2949,7 +3171,7 @@ const initSocket = (io) => {
           hostName: socket.userData?.name || "Chủ phòng",
         });
 
-        // Xóa socket của targetUser khỏi roomCode
+        // Xóa socket của targetUser khỏi roomCode và thu hồi phiên LiveKit
         const socketsInRoom = await io.in(roomCode).fetchSockets();
         for (const s of socketsInRoom) {
           const sUserId = s.userData?.id || s.userData?._id || s.authUserId;
@@ -2958,6 +3180,7 @@ const initSocket = (io) => {
             s.roomCode = null;
           }
         }
+        await removeParticipantFromLiveKit(roomCode, targetUserId);
 
         // Đồng bộ lại danh sách thành viên mới nhất
         const updatedRoom = await Room.findOne({ roomCode })
@@ -2995,23 +3218,7 @@ const initSocket = (io) => {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
         const targetUserId = data?.targetUserId;
         const reason = data?.reason || "Chủ phòng đã cấm bạn vào phòng này";
-        let hostUserId = socket.userData?.id || socket.userData?._id || socket.authUserId;
-
-        // Xác thực token JWT nếu được client truyền kèm
-        if (data?.token) {
-          try {
-            const decoded = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
-            if (decoded?.id) {
-              hostUserId = String(decoded.id);
-              socket.authUserId = hostUserId;
-              if (!socket.userData) {
-                socket.userData = { id: hostUserId };
-              }
-            }
-          } catch (jwtErr) {
-            console.warn("[Socket] Token ban khong hop le:", jwtErr.message);
-          }
-        }
+        const hostUserId = await verifySocketAuth(data?.token);
 
         if (!roomCode || !targetUserId) {
           return cb({ success: false, message: "Thiếu thông tin roomCode hoặc targetUserId" });
@@ -3087,7 +3294,7 @@ const initSocket = (io) => {
           hostName: socket.userData?.name || "Chủ phòng",
         });
 
-        // Xóa socket của targetUser khỏi roomCode
+        // Xóa socket của targetUser khỏi roomCode và thu hồi phiên LiveKit
         const socketsInRoom = await io.in(roomCode).fetchSockets();
         for (const s of socketsInRoom) {
           const sUserId = s.userData?.id || s.userData?._id || s.authUserId;
@@ -3096,6 +3303,7 @@ const initSocket = (io) => {
             s.roomCode = null;
           }
         }
+        await removeParticipantFromLiveKit(roomCode, targetUserId);
 
         // Đồng bộ lại danh sách thành viên mới nhất
         const updatedRoom = await Room.findOne({ roomCode })
@@ -3345,10 +3553,10 @@ const initSocket = (io) => {
     socket.on("room:update-focus-status", (data) => {
       try {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-        const uId = String(socket.authUserId || socket.userData?.id || socket.userData?._id || socket.userId || "");
+        const uId = String(socket.authUserId || "");
         const status = data?.status; // { icon, label } hoặc null
 
-        if (!roomCode || !uId) return;
+        if (!roomCode || !uId || !isAuthorizedForRoom(roomCode)) return;
 
         const roomState = getOrCreateRoomState(roomCode);
         if (status && status.label) {
@@ -3381,9 +3589,12 @@ const initSocket = (io) => {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
         const item = data?.item;
 
-        if (!roomCode || !item || !item.id) {
-          return cb({ success: false, message: "Thiếu dữ liệu ghim." });
+        if (!roomCode || !item || !item.id || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Thiếu dữ liệu ghim hoặc không có quyền trong phòng." });
         }
+
+        const rawPinnedFileUrl = String(item.fileUrl || item.file?.fileUrl || "").trim();
+        const safePinnedFileUrl = /^https?:\/\//i.test(rawPinnedFileUrl) ? rawPinnedFileUrl : "";
 
         const roomState = getOrCreateRoomState(roomCode);
         const pinnedObj = {
@@ -3391,7 +3602,7 @@ const initSocket = (io) => {
           type: item.type || "message", // 'message' | 'file'
           senderName: item.senderName || item.author || "Thành viên",
           text: item.text || "",
-          fileUrl: item.fileUrl || item.file?.fileUrl || "",
+          fileUrl: safePinnedFileUrl,
           fileName: item.fileName || item.file?.fileName || "",
           fileType: item.fileType || item.file?.fileType || "",
           pinnedBy: socket.userData?.name || "Thành viên",
@@ -3429,7 +3640,9 @@ const initSocket = (io) => {
       const cb = typeof callback === "function" ? callback : () => {};
       try {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!roomCode) return cb({ success: false, message: "Thiếu mã phòng." });
+        if (!roomCode || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Không có quyền thao tác trong phòng này." });
+        }
 
         const roomState = getOrCreateRoomState(roomCode);
         roomState.pinnedItem = null;
@@ -3456,8 +3669,8 @@ const initSocket = (io) => {
         const allowMultiple = Boolean(data?.allowMultiple);
         const allowAddOptions = Boolean(data?.allowAddOptions);
 
-        if (!roomCode || !question) {
-          return cb({ success: false, message: "Vui lòng nhập câu hỏi bình chọn." });
+        if (!roomCode || !question || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Vui lòng nhập câu hỏi bình chọn hợp lệ trong phòng." });
         }
 
         const validOptions = rawOptions
@@ -3557,15 +3770,13 @@ const initSocket = (io) => {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
         const pollId = data?.pollId;
         const optionIndex = Number(data?.optionIndex);
-        const voterUserId = String(
-          socket.authUserId || socket.userData?.id || socket.userData?._id || socket.userId || socket.id || ""
-        );
-        const voterName = socket.userData?.name || data?.userName || "Thành viên";
-        const voterAvatar = socket.userData?.avatar || data?.userAvatar || "";
+        const voterUserId = String(socket.authUserId || "");
+        const voterName = socket.userData?.name || "Thành viên";
+        const voterAvatar = socket.userData?.avatar || "";
         const voterProfile = { userId: voterUserId, name: voterName, avatar: voterAvatar };
 
-        if (!roomCode || !pollId || isNaN(optionIndex) || !voterUserId) {
-          return cb({ success: false, message: "Thiếu dữ liệu bình chọn." });
+        if (!roomCode || !pollId || isNaN(optionIndex) || !voterUserId || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Thiếu dữ liệu bình chọn hoặc không có quyền trong phòng." });
         }
 
         const roomState = getOrCreateRoomState(roomCode);
@@ -3650,10 +3861,10 @@ const initSocket = (io) => {
       try {
         const roomCode = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
         const pollId = data?.pollId;
-        const currentUid = String(socket.userData?.id || socket.userData?._id || socket.userId || socket.id || "");
+        const currentUid = String(socket.authUserId || "");
 
-        if (!roomCode || !pollId) {
-          return cb({ success: false, message: "Thiếu dữ liệu yêu cầu." });
+        if (!roomCode || !pollId || !currentUid || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Thiếu dữ liệu yêu cầu hoặc không có quyền trong phòng." });
         }
 
         const roomState = getOrCreateRoomState(roomCode);
@@ -3719,8 +3930,8 @@ const initSocket = (io) => {
         const pollId = data?.pollId;
         const optionText = String(data?.optionText || "").trim();
 
-        if (!roomCode || !pollId || !optionText) {
-          return cb({ success: false, message: "Vui lòng nhập phương án mới." });
+        if (!roomCode || !pollId || !optionText || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Vui lòng nhập phương án mới trong phòng." });
         }
 
         const roomState = getOrCreateRoomState(roomCode);
@@ -3791,8 +4002,8 @@ const initSocket = (io) => {
         const pollId = data?.pollId || data?.id;
         const messageId = data?.messageId;
 
-        if (!roomCode || (!pollId && !messageId)) {
-          return cb({ success: false, message: "Thiếu thông tin cuộc bình chọn cần thu hồi." });
+        if (!roomCode || (!pollId && !messageId) || !isAuthorizedForRoom(roomCode)) {
+          return cb({ success: false, message: "Thiếu thông tin cuộc bình chọn hoặc không có quyền trong phòng." });
         }
 
         const roomState = getOrCreateRoomState(roomCode);
@@ -4259,33 +4470,11 @@ const initSocket = (io) => {
     const handleConfirmSwitchDevice = async (payload = {}, callback) => {
       try {
         const cb = typeof callback === "function" ? callback : null;
-        let effectiveUserId =
-          socket.authUserId ||
-          socket.authUser?.id ||
-          socket.authUser?._id ||
-          socket.user?._id ||
-          socket.user?.id ||
-          socket.userData?.id ||
-          socket.userData?._id ||
-          socket.userId;
-
         const passedToken =
           payload.token ||
           socket.handshake.auth?.token ||
           socket.handshake.query?.token;
-
-        if (!effectiveUserId && passedToken) {
-          try {
-            const decoded = jwt.verify(passedToken, process.env.JWT_SECRET, {
-              algorithms: ["HS256"],
-            });
-            if (decoded?.id || decoded?._id) {
-              effectiveUserId = String(decoded.id || decoded._id);
-              socket.authUserId = effectiveUserId;
-              socket.authUser = decoded;
-            }
-          } catch (_) {}
-        }
+        const effectiveUserId = await verifySocketAuth(passedToken);
 
         if (!effectiveUserId) {
           if (cb) cb({ success: false, message: "Unauthorized: Không xác định được người dùng." });
@@ -4364,33 +4553,11 @@ const initSocket = (io) => {
     const handleConfirmJoinMultiDevice = async (payload = {}, callback) => {
       try {
         const cb = typeof callback === "function" ? callback : null;
-        let effectiveUserId =
-          socket.authUserId ||
-          socket.authUser?.id ||
-          socket.authUser?._id ||
-          socket.user?._id ||
-          socket.user?.id ||
-          socket.userData?.id ||
-          socket.userData?._id ||
-          socket.userId;
-
         const passedToken =
           payload.token ||
           socket.handshake.auth?.token ||
           socket.handshake.query?.token;
-
-        if (!effectiveUserId && passedToken) {
-          try {
-            const decoded = jwt.verify(passedToken, process.env.JWT_SECRET, {
-              algorithms: ["HS256"],
-            });
-            if (decoded?.id || decoded?._id) {
-              effectiveUserId = String(decoded.id || decoded._id);
-              socket.authUserId = effectiveUserId;
-              socket.authUser = decoded;
-            }
-          } catch (_) {}
-        }
+        const effectiveUserId = await verifySocketAuth(passedToken);
 
         if (!effectiveUserId) {
           if (cb) cb({ success: false, message: "Unauthorized" });
@@ -4433,7 +4600,7 @@ const initSocket = (io) => {
     const handleTerminateRoom = async (data, callback) => {
       try {
         let roomCode = socket.roomCode;
-        let userId = socket.userData?.id || socket.userData?._id || socket.userId;
+        const userId = await verifySocketAuth();
         const userName = socket.userData?.name || "Chủ phòng";
 
         if (typeof data === "object" && data !== null) {
@@ -4443,7 +4610,7 @@ const initSocket = (io) => {
           roomCode = data;
         }
 
-        if (!roomCode) return;
+        if (!roomCode || !userId) return;
         const normalizedCode = roomCode.trim().toUpperCase();
 
         const roomDoc = await Room.findOne({ roomCode: normalizedCode });
@@ -4453,7 +4620,7 @@ const initSocket = (io) => {
         }
 
         const isHost = String(roomDoc.hostId) === String(userId);
-        if (!isHost && socket.userData?.role !== "ADMIN") {
+        if (!isHost && socket.authRole !== "ADMIN" && socket.userData?.role !== "ADMIN") {
           if (typeof callback === "function") {
             callback({ success: false, message: "Chỉ chủ phòng mới có quyền kết thúc phòng cho mọi người." });
           }
@@ -4476,7 +4643,7 @@ const initSocket = (io) => {
      */
     const handleStayAlone = ({ roomCode } = {}) => {
       const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-      if (!code) return;
+      if (!code || !isAuthorizedForRoom(code)) return;
       console.log(`[Socket] Học viên trong phòng ${code} bấm 'Ở lại tiếp tục học' -> Reset bộ đếm 10 phút.`);
       if (aloneRoomTimers.has(code)) {
         clearTimeout(aloneRoomTimers.get(code).timer);
@@ -4514,8 +4681,7 @@ const initSocket = (io) => {
     const handleChessStart = async ({ roomCode } = {}) => {
       try {
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
-        socket.join(code);
+        if (!code || !isAuthorizedForRoom(code)) return;
         const state = getOrCreateRoomState(code);
         if (!state.chessTimers) state.chessTimers = { timerId: null, closingTimerId: null, rollTimerId: null };
 
@@ -4661,16 +4827,9 @@ const initSocket = (io) => {
     const handleChessPlayerReady = async (data = {}) => {
       try {
         const code = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
-        socket.join(code);
+        if (!code || !isAuthorizedForRoom(code)) return;
         const state = getOrCreateRoomState(code);
-        const userId = String(
-          data?.userId ||
-          socket.userId ||
-          socket.userData?.id ||
-          socket.userData?._id ||
-          ""
-        );
+        const userId = String(socket.authUserId || "");
         if (!userId) return;
 
         if (!Array.isArray(state.chess.readyPlayers)) {
@@ -4705,9 +4864,16 @@ const initSocket = (io) => {
     const handleChessMove = (data) => {
       try {
         const code = (data?.roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
-        socket.join(code);
+        if (!code || !isAuthorizedForRoom(code)) return;
         const state = getOrCreateRoomState(code);
+        const actorId = String(socket.authUserId || "");
+        if (
+          (state.chess?.whitePlayerId || state.chess?.blackPlayerId) &&
+          actorId !== String(state.chess.whitePlayerId || "") &&
+          actorId !== String(state.chess.blackPlayerId || "")
+        ) {
+          return;
+        }
         if (!state.chessTimers) state.chessTimers = { timerId: null, closingTimerId: null };
 
         const cleanMove = data?.move
@@ -4811,9 +4977,16 @@ const initSocket = (io) => {
     const handleChessGameOver = ({ roomCode, result, winner, reason, message } = {}) => {
       try {
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
-        socket.join(code);
+        if (!code || !isAuthorizedForRoom(code)) return;
         const state = getOrCreateRoomState(code);
+        const actorId = String(socket.authUserId || "");
+        if (
+          (state.chess?.whitePlayerId || state.chess?.blackPlayerId) &&
+          actorId !== String(state.chess.whitePlayerId || "") &&
+          actorId !== String(state.chess.blackPlayerId || "")
+        ) {
+          return;
+        }
         if (!state.chessTimers) state.chessTimers = { timerId: null, closingTimerId: null, rollTimerId: null };
 
         if (state.chessTimers.rollTimerId) {
@@ -4862,9 +5035,16 @@ const initSocket = (io) => {
     const handleChessResign = ({ roomCode } = {}) => {
       try {
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-        if (!code) return;
-        socket.join(code);
+        if (!code || !isAuthorizedForRoom(code)) return;
         const state = getOrCreateRoomState(code);
+        const userId = String(socket.authUserId || "");
+        if (
+          (state.chess?.whitePlayerId || state.chess?.blackPlayerId) &&
+          userId !== String(state.chess.whitePlayerId || "") &&
+          userId !== String(state.chess.blackPlayerId || "")
+        ) {
+          return;
+        }
         if (!state.chessTimers) state.chessTimers = { timerId: null, closingTimerId: null, rollTimerId: null };
 
         if (state.chessTimers.rollTimerId) {
@@ -4876,7 +5056,6 @@ const initSocket = (io) => {
           state.chessTimers.timerId = null;
         }
         state.chess.gameStatus = "finished";
-        const userId = String(socket.userId || socket.userData?.id || socket.userData?._id || "");
         const isWhite = userId === String(state.chess.whitePlayerId);
         state.chess.winner = isWhite ? "black" : "white";
         state.chess.reason = "resignation";
@@ -4901,8 +5080,7 @@ const initSocket = (io) => {
 
     const handleChessGetState = ({ roomCode } = {}, callback) => {
       const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
-      if (!code) return;
-      socket.join(code);
+      if (!code || !isAuthorizedForRoom(code)) return;
       const state = getOrCreateRoomState(code);
       const cleanState = getCleanChessState(state.chess);
       if (typeof callback === "function") {

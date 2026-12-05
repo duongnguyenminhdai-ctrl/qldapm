@@ -322,25 +322,39 @@ export function NotificationBell({ user }) {
     }
   };
 
-  // Tải trực tiếp file .txt bản chép lời từ thông báo
-  const handleDownloadTranscript = (notif, e) => {
+  // Tải trực tiếp file .txt bản chép lời bằng Authorization header + Blob (không lộ JWT trên URL)
+  const handleDownloadTranscript = async (notif, e) => {
     if (e) e.stopPropagation();
     const fileName = notif?.metadata?.transcriptFileName;
     if (!fileName) return;
 
-    const token = getAuthToken();
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    const downloadUrl = `${apiUrl}/notifications/download-transcript/${encodeURIComponent(fileName)}?token=${encodeURIComponent(token || "")}`;
+    try {
+      const token = getAuthToken();
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+      const res = await fetch(
+        `${apiUrl}/notifications/download-transcript/${encodeURIComponent(fileName)}`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const objectUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(objectUrl);
 
-    const link = document.createElement("a");
-    link.href = downloadUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    if (!notif.isRead && notif._id) {
-      handleMarkAsRead(notif._id);
+      if (!notif.isRead && notif._id) {
+        handleMarkAsRead(notif._id);
+      }
+    } catch (err) {
+      console.error("[NotificationBell] Lỗi tải bản chép lời:", err);
     }
   };
 

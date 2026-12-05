@@ -3,6 +3,12 @@ const { TITLE_MILESTONES, ALL_TITLES } = require("../constants/titles");
 const { getIo } = require("../config/socketInstance");
 const { resolveEffectiveMaxStreak } = require("../utils/streakHelper");
 
+const isUserProActive = (user) =>
+  Boolean(
+    user?.role === "ADMIN" ||
+    (user?.isPro && (!user?.proExpiresAt || new Date() <= new Date(user.proExpiresAt)))
+  );
+
 /**
  * Helper: Tự động kiểm tra và mở khóa các danh hiệu theo thành tích của User
  * @param {Object} user - Mongoose User document
@@ -30,7 +36,7 @@ async function autoUnlockTitles(user) {
   }
 
   const studyHours = (user.totalStudySeconds || 0) / 3600;
-  const isPro = Boolean(user.isPro);
+  const isPro = isUserProActive(user);
   const proMonths = user.proMonths || (isPro ? 1 : 0);
 
   let newlyUnlockedCount = 0;
@@ -116,7 +122,7 @@ const getTitles = async (req, res) => {
 
     const userStreak = user.streak || 1;
     const studyHours = (user.totalStudySeconds || 0) / 3600;
-    const isPro = Boolean(user.isPro);
+    const isPro = isUserProActive(user);
     const proMonths = user.proMonths || (isPro ? 1 : 0);
     const equippedTitle = user.equippedTitle || "Nhập môn học giả";
     const unlockedSet = new Set(user.unlockedTitleIds || []);
@@ -264,7 +270,8 @@ const equipTitle = async (req, res) => {
     await autoUnlockTitles(user);
 
     const unlockedSet = new Set(user.unlockedTitleIds || []);
-    let isQualified = unlockedSet.has(titleMeta.id);
+    const isPro = isUserProActive(user);
+    const proMonths = user.proMonths || (isPro ? 1 : 0);
     const effectiveMax = resolveEffectiveMaxStreak({
       streak: user.streak,
       maxStreak: user.maxStreak,
@@ -272,11 +279,15 @@ const equipTitle = async (req, res) => {
       equippedTitle: user.equippedTitle || user.activeTitle || user.title || "",
     });
 
+    // Danh hiệu PRO luôn đòi hỏi gói Pro còn hiệu lực tại thời điểm trang bị
+    let isQualified =
+      titleMeta.category === "PRO"
+        ? isPro && proMonths >= (titleMeta.minProMonths || 1)
+        : unlockedSet.has(titleMeta.id);
+
     // Kiểm tra trực tiếp các mốc điều kiện để bảo đảm tính chuẩn xác
     if (!isQualified) {
       const studyHours = (user.totalStudySeconds || 0) / 3600;
-      const isPro = Boolean(user.isPro);
-      const proMonths = user.proMonths || (isPro ? 1 : 0);
 
       if (titleMeta.category === "STREAK") {
         isQualified = effectiveMax >= (titleMeta.minStreak || 1);

@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
 const { getIo } = require("../config/socketInstance");
@@ -15,8 +16,14 @@ exports.sendFriendRequest = async (req, res, next) => {
     let recipient = null;
 
     if (targetId) {
+      if (!mongoose.Types.ObjectId.isValid(targetId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Mã người dùng không hợp lệ.",
+        });
+      }
       recipient = await User.findById(targetId);
-      if (!recipient) {
+      if (!recipient || recipient.status === "BLOCKED" || recipient.isBanned) {
         return res.status(404).json({
           success: false,
           message: "Không tìm thấy người dùng này.",
@@ -25,7 +32,7 @@ exports.sendFriendRequest = async (req, res, next) => {
     } else if (email && email.trim()) {
       const normalizedEmail = email.trim().toLowerCase();
       recipient = await User.findOne({ email: normalizedEmail });
-      if (!recipient) {
+      if (!recipient || recipient.status === "BLOCKED" || recipient.isBanned) {
         return res.status(404).json({
           success: false,
           message: "Không tìm thấy người dùng với email này.",
@@ -144,12 +151,24 @@ exports.sendFriendRequest = async (req, res, next) => {
       });
     }
 
-    // Thêm lời mời vào danh sách recipient
-    recipient.friendRequests.push({
-      from: currentUserId,
-      createdAt: new Date(),
-    });
-    await recipient.save();
+    // Thêm lời mời nguyên tử vào danh sách recipient để chống duplicate request khi bấm nhanh
+    const pushRes = await User.updateOne(
+      { _id: recipient._id, "friendRequests.from": { $ne: currentUserId } },
+      {
+        $push: {
+          friendRequests: {
+            from: currentUserId,
+            createdAt: new Date(),
+          },
+        },
+      }
+    );
+    if (!pushRes.modifiedCount) {
+      return res.status(400).json({
+        success: false,
+        message: "Bạn đã gửi lời mời kết bạn trước đó rồi. Đang chờ phản hồi.",
+      });
+    }
 
     // Tạo notification trong MongoDB
     try {
@@ -243,10 +262,10 @@ exports.acceptFriendRequest = async (req, res, next) => {
     const fromUserId = req.body?.fromUserId || req.body?.senderId;
     const currentUserId = req.user.id;
 
-    if (!fromUserId) {
+    if (!fromUserId || !mongoose.Types.ObjectId.isValid(fromUserId)) {
       return res.status(400).json({
         success: false,
-        message: "Thiếu ID người gửi lời mời.",
+        message: fromUserId ? "ID người gửi lời mời không hợp lệ." : "Thiếu ID người gửi lời mời.",
       });
     }
 
@@ -412,10 +431,10 @@ exports.rejectFriendRequest = async (req, res, next) => {
     const fromUserId = req.body?.fromUserId || req.body?.senderId;
     const currentUserId = req.user.id;
 
-    if (!fromUserId) {
+    if (!fromUserId || !mongoose.Types.ObjectId.isValid(fromUserId)) {
       return res.status(400).json({
         success: false,
-        message: "Thiếu ID người gửi lời mời.",
+        message: fromUserId ? "ID người gửi lời mời không hợp lệ." : "Thiếu ID người gửi lời mời.",
       });
     }
 
@@ -482,10 +501,10 @@ exports.unfriend = async (req, res, next) => {
     const friendId = req.body?.friendId || req.body?.targetUserId || req.params?.friendId;
     const currentUserId = req.user.id;
 
-    if (!friendId) {
+    if (!friendId || !mongoose.Types.ObjectId.isValid(friendId)) {
       return res.status(400).json({
         success: false,
-        message: "Thiếu ID người bạn cần hủy kết bạn.",
+        message: friendId ? "ID người bạn không hợp lệ." : "Thiếu ID người bạn cần hủy kết bạn.",
       });
     }
 

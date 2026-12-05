@@ -9,12 +9,13 @@ const { aiRateLimiter } = require("../middlewares/securityMiddleware");
 
 const router = express.Router();
 
-// Yêu cầu xác thực token và kiểm tra quyền VIP (người dùng đã mua gói tháng/pro hoặc admin)
+// Yêu cầu xác thực token, kiểm tra quyền VIP và giới hạn tần suất gọi Gemini AI (20 req/phút)
 router.use(protect);
 router.use(requirePro);
+router.use(aiRateLimiter);
 
-// POST /api/ai/tutor (áp dụng rate limiting 20 requests/phút)
-router.post("/tutor", aiRateLimiter, askAITutor);
+// POST /api/ai/tutor
+router.post("/tutor", askAITutor);
 
 // POST /api/ai/transcribe-audio (chép lời đoạn âm thanh bằng Gemini)
 router.post("/transcribe-audio", transcribeAudio);

@@ -23,14 +23,22 @@ router.patch("/:roomCode/settings", protect, updateRoomSettings);
 // Tham gia phòng bằng mã (yêu cầu đăng nhập)
 router.post("/join", protect, joinRoom);
 
+// Chuẩn hóa token từ body cho navigator.sendBeacon (không hỗ trợ Authorization header) trước khi qua protect
+const attachBeaconToken = (req, _res, next) => {
+  if (!req.headers.authorization && typeof req.body?.token === "string" && req.body.token.trim()) {
+    req.headers.authorization = `Bearer ${req.body.token.trim()}`;
+  }
+  next();
+};
+
 // Rời phòng (yêu cầu đăng nhập xác thực token để ngăn giả mạo Host hủy phòng)
-router.post("/leave", protect, leaveRoom);
-router.post("/:roomCode/leave", protect, leaveRoom);
+router.post("/leave", attachBeaconToken, protect, leaveRoom);
+router.post("/:roomCode/leave", attachBeaconToken, protect, leaveRoom);
 
 // Hỗ trợ POST / tương thích cũ nếu có client gọi POST /
 router.post("/", protect, createRoom);
 
-// Lấy thông tin phòng bằng mã phòng hoặc ID
-router.get("/:roomCode", getRoomByCode);
+// Lấy thông tin phòng bằng mã phòng hoặc ID (yêu cầu đăng nhập)
+router.get("/:roomCode", protect, getRoomByCode);
 
 module.exports = router;

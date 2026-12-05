@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const Room = require("../models/Room");
 const { getIo } = require("../config/socketInstance");
+const { getJwtSecret } = require("../middlewares/authMiddleware");
 
 // Bộ ký tự tạo mã phòng 6 ký tự in hoa dễ đọc, tránh gây nhầm lẫn (bỏ 0, O, 1, I)
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -408,14 +409,14 @@ const getRoomByCode = async (req, res, next) => {
       roomCode: codeParam,
       isActive: true,
     })
-      .populate("hostId", "name email avatar isPro title equippedTitle")
-      .populate("participants.userId", "name email avatar isPro title equippedTitle")
+      .populate("hostId", "name avatar isPro title equippedTitle")
+      .populate("participants.userId", "name avatar isPro title equippedTitle")
       .lean();
 
     if (!room && codeParam.match(/^[0-9a-fA-F]{24}$/)) {
       room = await Room.findById(codeParam)
-        .populate("hostId", "name email avatar isPro title equippedTitle")
-        .populate("participants.userId", "name email avatar isPro title equippedTitle")
+        .populate("hostId", "name avatar isPro title equippedTitle")
+        .populate("participants.userId", "name avatar isPro title equippedTitle")
         .lean();
     }
 
@@ -450,9 +451,16 @@ const getRoomByCode = async (req, res, next) => {
     let currentUserId = req.user?.id || req.user?._id;
     if (!currentUserId && req.headers.authorization?.startsWith("Bearer ")) {
       try {
-        const decoded = jwt.verify(req.headers.authorization.split(" ")[1], process.env.JWT_SECRET, { algorithms: ["HS256"] });
+        const decoded = jwt.verify(req.headers.authorization.split(" ")[1], getJwtSecret(), { algorithms: ["HS256"] });
         currentUserId = decoded.id;
       } catch (_) {}
+    }
+
+    if (!currentUserId) {
+      return res.status(401).json({
+        success: false,
+        message: "Vui lòng đăng nhập để xem thông tin phòng học.",
+      });
     }
 
     // Kiểm tra logic khóa tham gia phòng khác nếu user là Host của một phòng khác đang chờ
@@ -510,6 +518,19 @@ const getRoomByCode = async (req, res, next) => {
         isBanned: true,
         message: "Bạn đã bị cấm tham gia phòng học này.",
       });
+    }
+
+    // Nếu user chưa là thành viên / chủ phòng / đã duyệt đối với phòng riêng tư hoặc cần duyệt -> ẩn danh sách participants
+    const isHostUser = String(room.hostId?._id || room.hostId) === String(currentUserId);
+    const isParticipant = Array.isArray(room.participants) && room.participants.some(
+      (p) => String(p.userId?._id || p.userId || "") === String(currentUserId)
+    );
+    const isApproved = Array.isArray(room.approvedUsers) && room.approvedUsers.some(
+      (aId) => String(aId) === String(currentUserId)
+    );
+    if ((room.isPrivate || room.accessType === "APPROVAL_REQUIRED") && !isHostUser && !isParticipant && !isApproved) {
+      room.participants = [];
+      room.pendingMembers = [];
     }
 
     return res.status(200).json({
@@ -727,13 +748,11 @@ const leaveRoom = async (req, res, next) => {
         token = authHeader.split(" ")[1];
       } else if (req.body?.token) {
         token = req.body.token;
-      } else if (req.query?.token) {
-        token = req.query.token;
       }
 
-      if (token && process.env.JWT_SECRET) {
+      if (token) {
         try {
-          const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+          const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
           userId = decoded.id || decoded._id;
         } catch (_) {}
       }

@@ -305,20 +305,46 @@ exports.inviteFriendToRoom = async (req, res, next) => {
     const senderId = req.user.id;
     const { friendId, roomCode, roomName } = req.body;
 
-    if (!friendId || !roomCode) {
+    if (!friendId || !roomCode || !mongoose.Types.ObjectId.isValid(friendId)) {
       return res.status(400).json({
         success: false,
-        message: "Thiếu thông tin người bạn hoặc mã phòng.",
+        message: "Thiếu hoặc sai thông tin người bạn / mã phòng.",
       });
     }
 
-    const sender = await User.findById(senderId);
-    const friend = await User.findById(friendId);
+    const cleanCode = String(roomCode).trim().toUpperCase();
+    const [sender, friend, room] = await Promise.all([
+      User.findById(senderId).select("name friends"),
+      User.findById(friendId).select("name status isBanned"),
+      Room.findOne({ roomCode: cleanCode, isActive: true }).select("hostId participants title"),
+    ]);
 
-    if (!friend) {
+    if (!friend || friend.status === "BLOCKED" || friend.isBanned) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy người bạn này.",
+      });
+    }
+
+    const isFriend =
+      Array.isArray(sender?.friends) &&
+      sender.friends.some((fId) => String(fId) === String(friendId));
+    if (!isFriend) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn chỉ có thể mời người trong danh sách bạn bè.",
+      });
+    }
+
+    const isSenderInRoom =
+      room &&
+      (String(room.hostId) === String(senderId) ||
+        (Array.isArray(room.participants) &&
+          room.participants.some((p) => String(p.userId?._id || p.userId || "") === String(senderId))));
+    if (!isSenderInRoom) {
+      return res.status(403).json({
+        success: false,
+        message: "Phòng học không tồn tại hoặc bạn không phải thành viên phòng.",
       });
     }
 
@@ -327,8 +353,8 @@ exports.inviteFriendToRoom = async (req, res, next) => {
       senderId: senderId,
       type: "ROOM_INVITE",
       title: "Lời mời tham gia phòng học",
-      message: `${sender?.name || "Bạn của bạn"} đã mời bạn tham gia phòng học "${roomName || roomCode}".`,
-      link: `/room/${roomCode}`,
+      message: `${sender?.name || "Bạn của bạn"} đã mời bạn tham gia phòng học "${roomName || room.title || cleanCode}".`,
+      link: `/room/${cleanCode}`,
     });
 
     return res.status(200).json({
