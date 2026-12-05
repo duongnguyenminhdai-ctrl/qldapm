@@ -38,8 +38,13 @@ export default function DashboardPage() {
       .catch((err) => {
         if (!isMounted) return;
         console.warn("[Dashboard] Xác thực phiên không thành công:", err?.message);
-        clearAuthSession();
-        router.replace("/login");
+        if (err?.status === 401 || err?.status === 403) {
+          clearAuthSession();
+          router.replace("/login");
+          return;
+        }
+        // Giữ phiên local khi gặp lỗi tạm thời (429/503/504) để tránh đăng xuất nhầm
+        setIsAuthenticated(true);
       })
       .finally(() => {
         if (isMounted) {

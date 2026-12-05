@@ -42,6 +42,11 @@ setInterval(() => {
  * Tối đa 30 request trong 5 phút trên một địa chỉ IP.
  */
 const authRateLimiter = (req, res, next) => {
+  // Không tính các endpoint GET đọc phiên hiện tại (/me, /profile) vào giới hạn brute-force Login/OTP
+  if (req.method === "GET" && (req.path === "/me" || req.path === "/profile")) {
+    return next();
+  }
+
   // Lấy IP từ req.ip (đã bật trust proxy ở Express) để chống bypass qua header X-Forwarded-For giả
   const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
 

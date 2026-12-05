@@ -1990,7 +1990,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       } catch (_) {}
     }
 
-    // 2. Gọi API rời phòng qua navigator.sendBeacon hoặc fetch keepalive
+    // 2. Gọi API rời phòng qua fetch keepalive (kèm Authorization header) hoặc fallback sendBeacon
     if (code && uId) {
       try {
         const token = getAuthToken();
@@ -2006,24 +2006,27 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
         const leaveUrl = `${API_BASE}/rooms/leave`;
 
-        let beaconSent = false;
-        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        let keepaliveSent = false;
+        if (typeof fetch !== "undefined") {
           try {
-            const blob = new Blob([payload], { type: "application/json" });
-            beaconSent = navigator.sendBeacon(leaveUrl, blob);
+            fetch(leaveUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: payload,
+              keepalive: true,
+            }).catch(() => {});
+            keepaliveSent = true;
           } catch (_) {}
         }
 
-        if (!beaconSent && typeof fetch !== "undefined") {
-          fetch(leaveUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: payload,
-            keepalive: true,
-          }).catch(() => {});
+        if (!keepaliveSent && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+          try {
+            const blob = new Blob([payload], { type: "application/json" });
+            navigator.sendBeacon(leaveUrl, blob);
+          } catch (_) {}
         }
       } catch (_) {}
     }
