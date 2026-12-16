@@ -21,8 +21,8 @@
   - `controllers/title.controller.js` & `constants/titles.js`: Mở khóa & trang bị danh hiệu/quân hàm theo `maxStreak`, tổng giờ học và gói Pro.
   - `sockets/index.js` & `sockets/whiteboard.socket.js`: Phòng học realtime, Pomodoro, whiteboard, cờ vua, chat, đếm `totalStudySeconds`, thưởng thẻ bài và cập nhật `streak` / `maxStreak`.
 - **Frontend (`frontend/`):**
-  - `app/layout.js`, `components/landing/IntroGate.jsx`, `lib/introGate.js`: Bắt buộc mọi URL nhập trực tiếp đi qua màn hình Intro tại `/` và chỉ chuyển tiếp khi bấm nút (giữ ngoại lệ VNPay callback `/payment/result` khi có `vnp_TxnRef` & `vnp_SecureHash`).
-  - `app/page.jsx` & `components/landing/CinematicIntro.jsx`: Màn hình Intro đầu trang (chỉ chuyển cảnh bằng nút bấm, không auto-skip theo scroll hay auto-redirect).
+  - `app/layout.js`, `components/landing/IntroGate.jsx`, `lib/introGate.js`: Bắt buộc mọi URL nhập trực tiếp đi qua màn hình Intro tại `/` và chỉ chuyển tiếp khi bấm nút hoặc cuộn xuống trên Intro (giữ ngoại lệ VNPay callback `/payment/result` khi có `vnp_TxnRef` & `vnp_SecureHash`).
+  - `app/page.jsx` & `components/landing/CinematicIntro.jsx`: Màn hình Intro đầu trang (chuyển cảnh khi người dùng bấm nút hoặc cuộn xuống/vuốt lên, không auto-redirect khi vừa tải trang).
   - `components/auth/`: `AuthSceneLayout.jsx`, `LoginForm.jsx`, `RegisterForm.jsx`, `ForgotPasswordForm.jsx`, `GoogleAuthButton.jsx`, `OtpInput.jsx`.
   - `app/dashboard/page.js` & `components/landing/BookShowcaseHome.jsx`: Sảnh sách chính sau khi đăng nhập.
   - `components/titles/TitlesModal.jsx`, `lib/titlesConfig.js`, `components/profile/ProfileClient.jsx`, `components/home/HomeBentoGrid.jsx`: Hiển thị `streak`, `maxStreak` (Streak cao nhất) và bộ sưu tập danh hiệu.
@@ -35,8 +35,8 @@
    - Các luồng `registerRequestOtp`, `forgotPasswordRequestOtp`, `resendOtp` chỉ tạo/cập nhật `OtpVerification` sau khi `sendOtpEmail` gửi thành công. Tuyệt đối **không** trả `fallbackOtp` ra response hay tự điền trên UI; nếu lỗi gửi mail trả HTTP `503`.
    - `OtpVerification.type` hỗ trợ đủ `["REGISTER", "RESET_PASSWORD", "RESET_TOKEN"]`.
 2. **Luồng Intro Gate tại `/`:**
-   - Mọi truy cập URL trực tiếp (`/login`, `/register`, `/dashboard`, `/profile`, `/admin`, `/room/...`) khi chưa qua nút trên Intro đều chuyển về `/`.
-   - Không tự động redirect khỏi `/` khi user đã đăng nhập; chỉ mở khóa `introGate` khi người dùng bấm nút trên `CinematicIntro`.
+   - Mọi truy cập URL trực tiếp (`/login`, `/register`, `/dashboard`, `/profile`, `/admin`, `/room/...`) khi chưa qua Intro đều chuyển về `/`.
+   - Không tự động redirect khỏi `/` khi vừa tải trang; chỉ mở khóa `introGate` khi người dùng bấm nút hoặc cuộn xuống/vuốt lên trên `CinematicIntro`.
    - Sau khi qua Intro và đăng nhập (kể cả Google Sign-In), điều hướng thẳng tới `/dashboard` (hoặc `callbackUrl` hợp lệ khác `/`).
 3. **Streak & Streak cao nhất (`maxStreak`):**
    - `streak` là chuỗi ngày liên tục hiện tại (reset về `1` nếu bỏ lỡ >= 1 ngày); `maxStreak` là kỷ lục cao nhất từng đạt và không bao giờ bị giảm khi reset `streak`.

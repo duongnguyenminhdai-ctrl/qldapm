@@ -1,20 +1,21 @@
 "use client";
 
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { ArrowDown } from "lucide-react";
 
 export function CinematicIntro({
   videoUrl = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260922_195107_ed3f055a-3a13-4a71-b743-e10310454246.mp4",
   tagline = "Virtual Study Room",
   title = "Không Gian Học Tập Tập Trung Sâu",
-  description = "A cinematic gateway into our platform. Bấm nút bên dưới để bắt đầu trải nghiệm.",
+  description = "A cinematic gateway into our platform. Cuộn xuống hoặc bấm nút bên dưới để bắt đầu trải nghiệm.",
   buttonText = "Vào Hệ Thống",
   onComplete,
 }) {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const videoRef = useRef(null);
+  const touchStartYRef = useRef(null);
 
-  // Chỉ chuyển cảnh khi người dùng chủ động bấm nút trên màn hình Intro
+  // Chuyển cảnh khi người dùng bấm nút hoặc chủ động cuộn xuống trên màn hình Intro
   const handleProceed = useCallback(() => {
     if (isTransitioning) return;
     setIsTransitioning(true);
@@ -24,6 +25,39 @@ export function CinematicIntro({
       if (onComplete) onComplete();
     }, 1000);
   }, [isTransitioning, onComplete]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || isTransitioning) return;
+
+    const handleWheel = (e) => {
+      if (e.deltaY > 15) {
+        handleProceed();
+      }
+    };
+
+    const handleTouchStart = (e) => {
+      touchStartYRef.current = e.touches?.[0]?.clientY ?? null;
+    };
+
+    const handleTouchMove = (e) => {
+      if (touchStartYRef.current === null) return;
+      const currentY = e.touches?.[0]?.clientY;
+      if (typeof currentY === "number" && touchStartYRef.current - currentY > 35) {
+        touchStartYRef.current = null;
+        handleProceed();
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: true });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [handleProceed, isTransitioning]);
 
   return (
     <div
@@ -87,9 +121,9 @@ export function CinematicIntro({
         </button>
       </div>
 
-      {/* 4. Gợi ý bấm nút ở đáy màn hình */}
+      {/* 4. Gợi ý cuộn hoặc bấm nút ở đáy màn hình */}
       <div className="w-full flex flex-col items-center gap-2 z-10 text-[10px] sm:text-[11px] tracking-[0.24em] uppercase text-neutral-300/90 drop-shadow">
-        <span>Bấm nút để tiếp tục</span>
+        <span>Cuộn xuống hoặc bấm nút để tiếp tục</span>
       </div>
     </div>
   );

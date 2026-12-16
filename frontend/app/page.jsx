@@ -51,8 +51,8 @@ function HomeContent() {
           title="Chào Mừng Bạn"
           description={
             hasActiveSession
-              ? "Bấm nút bên dưới để vào không gian học tập của bạn"
-              : "Bấm nút bên dưới để bắt đầu đăng nhập"
+              ? "Cuộn xuống hoặc bấm nút bên dưới để vào không gian học tập của bạn"
+              : "Cuộn xuống hoặc bấm nút bên dưới để bắt đầu đăng nhập"
           }
           buttonText={hasActiveSession ? "Vào Hệ Thống" : "Đăng Nhập Ngay"}
           onComplete={handleComplete}
