@@ -14,7 +14,6 @@ import {
   Menu,
   X,
   ShieldAlert,
-  Loader2,
   Activity,
   ExternalLink,
   PanelLeftClose,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { getStoredUser, clearAuthSession, adminApi } from "@/lib/api";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { BrandCurtainView } from "@/components/ui/PageTransitionCurtain";
 import { AdminDustBackground } from "./AdminDustBackground";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminOverviewTab } from "./AdminOverviewTab";
@@ -121,16 +121,7 @@ export function AdminClient() {
 
   // Loading Screen khi đang kiểm tra quyền
   if (checkingAuth) {
-    return (
-      <div className="min-h-[100dvh] bg-[#141210] flex flex-col items-center justify-center text-[#f5ede3]">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-[#c3a47b]" />
-          <p className="text-xs text-[#a89b8d] tracking-wide font-serif">
-            Đang xác thực quyền truy cập Quản trị viên...
-          </p>
-        </div>
-      </div>
-    );
+    return <BrandCurtainView subtitle="Đang xác thực quyền Quản trị viên..." />;
   }
 
   // Màn hình từ chối truy cập (nếu không phải ADMIN)

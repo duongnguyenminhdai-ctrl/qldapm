@@ -10,6 +10,7 @@ import { FlashlightPasswordField } from "@/components/auth/FlashlightPasswordFie
 import { OtpInput } from "@/components/auth/OtpInput";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { authApi, setAuthSession } from "@/lib/api";
+import { showPageCurtain } from "@/components/ui/PageTransitionCurtain";
 import {
   normalizeEmailWithGmail,
   parseAuthErrors,
@@ -133,6 +134,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
           user: result.data.user,
         });
 
+        showPageCurtain("Đang vào không gian học tập...", { hold: false });
         router.push("/dashboard");
         router.refresh();
         return;

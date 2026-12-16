@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import BookShowcaseHome from "@/components/landing/BookShowcaseHome";
+import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
 import { getStoredUser, getAuthToken, authApi, clearAuthSession, setStoredUser } from "@/lib/api";
 
 export default function DashboardPage() {
@@ -17,6 +18,7 @@ export default function DashboardPage() {
 
     if (!user || !token) {
       clearAuthSession();
+      setIsLoading(false);
       router.replace("/login");
       return;
     }
@@ -57,22 +59,24 @@ export default function DashboardPage() {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (isLoading) {
+      showPageCurtain("Đang chuẩn bị thư phòng...", { hold: true });
+    } else {
+      hidePageCurtain();
+    }
+    return () => {
+      hidePageCurtain();
+    };
+  }, [isLoading]);
+
   if (isLoading || !isAuthenticated) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#141210] text-[#f5ede3]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-          <span className="text-xs font-mono text-[#a89b8d] tracking-widest uppercase">
-            Đang xác thực bảo mật...
-          </span>
-        </div>
-      </div>
-    );
+    return <div className="fixed inset-0 bg-[#EAE4D7] dark:bg-[#141210]" />;
   }
 
   return (
     <main className="fixed inset-0 h-[100dvh] max-h-[100dvh] w-screen max-w-[100vw] overflow-hidden select-none">
-      <Suspense fallback={<div className="h-full w-full bg-[#141210]" />}>
+      <Suspense fallback={<div className="h-full w-full bg-[#EAE4D7] dark:bg-[#141210]" />}>
         <BookShowcaseHome />
       </Suspense>
     </main>

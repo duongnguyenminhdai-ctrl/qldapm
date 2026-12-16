@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/context/ConfirmContext";
 import { BannedAccountModal } from "@/components/auth/BannedAccountModal";
 import { GlobalCardModal } from "@/components/cards/GlobalCardModal";
 import { IntroGate } from "@/components/landing/IntroGate";
+import { GlobalPageTransitionCurtain } from "@/components/ui/PageTransitionCurtain";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -62,6 +63,7 @@ export default function RootLayout({ children }) {
                 <GlobalCardModal />
               </Suspense>
             </IntroGate>
+            <GlobalPageTransitionCurtain />
           </ConfirmProvider>
         </ThemeProvider>
       </body>

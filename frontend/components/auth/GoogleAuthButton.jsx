@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { authApi, setAuthSession } from "@/lib/api";
+import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
 import { Loader2 } from "lucide-react";
 
 export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
@@ -40,6 +41,7 @@ export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
           }
 
           if (tokenResponse?.access_token) {
+            showPageCurtain("Đang đăng nhập với Google...", { hold: true });
             try {
               const res = await authApi.googleLogin({
                 accessToken: tokenResponse.access_token,
@@ -50,10 +52,15 @@ export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
                   token: res.data.token,
                   user: res.data.user,
                 });
+                showPageCurtain("Đang vào không gian học tập...", { hold: false });
                 router.push(callbackUrl === "/" ? "/dashboard" : callbackUrl);
                 router.refresh();
+              } else {
+                hidePageCurtain({ fast: true });
+                setLoading(false);
               }
             } catch (err) {
+              hidePageCurtain({ fast: true });
               setLoading(false);
               const msg =
                 err?.data?.message ||

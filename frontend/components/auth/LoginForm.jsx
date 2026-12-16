@@ -13,6 +13,7 @@ import {
   validateLoginFields,
 } from "@/lib/authErrors";
 import { GoogleAuthButton } from "./GoogleAuthButton";
+import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
 import { Loader2 } from "lucide-react";
 
 export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
@@ -84,6 +85,7 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
 
     setFieldErrors({});
     setLoading(true);
+    showPageCurtain("Đang đăng nhập...", { hold: true });
 
     try {
       const result = await authApi.login({
@@ -96,9 +98,11 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         user: result.data?.user,
       });
 
+      showPageCurtain("Đang vào không gian học tập...", { hold: false });
       router.push(callbackUrl);
       router.refresh();
     } catch (error) {
+      hidePageCurtain({ fast: true });
       const { formError: message, fieldErrors: nextFields } =
         parseAuthErrors(error);
       setFieldErrors(nextFields);

@@ -7,6 +7,7 @@ import { BookShelf3D } from "./BookShelf3D";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { getAuthToken, getStoredUser } from "@/lib/api";
 import { markIntroGatePassed, resetIntroGate } from "@/lib/introGate";
+import { showPageCurtain } from "@/components/ui/PageTransitionCurtain";
 
 const STUDY_SHELF_BOOKS = [
   {
@@ -309,7 +310,11 @@ export function Intro2Experience({ onComplete } = {}) {
     markIntroGatePassed();
     const user = getStoredUser();
     const token = getAuthToken();
-    router.push(user && token ? "/dashboard" : "/login");
+    const hasSession = Boolean(user && token);
+    if (hasSession) {
+      showPageCurtain("Đang vào không gian học tập...", { hold: false });
+    }
+    router.push(hasSession ? "/dashboard" : "/login");
   }, [onComplete, router]);
 
   return (

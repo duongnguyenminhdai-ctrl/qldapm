@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { hasPassedIntroGate, markIntroGatePassed } from "@/lib/introGate";
+import { BrandCurtainView } from "@/components/ui/PageTransitionCurtain";
 
 function isVnpayReturnLocation() {
   if (typeof window === "undefined") return false;
@@ -37,16 +38,7 @@ export function IntroGate({ children }) {
   }, [isAllowed, isPaymentReturnPath, pathname, router]);
 
   if (!isAllowed) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141210] text-[#f5ede3]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-          <span className="text-xs font-mono text-[#a89b8d] tracking-widest uppercase">
-            Đang chuyển tới trang giới thiệu...
-          </span>
-        </div>
-      </div>
-    );
+    return <BrandCurtainView subtitle="Đang chuyển tới trang giới thiệu..." />;
   }
 
   return children;

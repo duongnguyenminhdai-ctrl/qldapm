@@ -6,6 +6,7 @@ import { Intro2Experience } from "@/components/landing/intro2/Intro2Experience";
 import AuthSceneLayout from "@/components/auth/AuthSceneLayout";
 import { getStoredUser, getAuthToken } from "@/lib/api";
 import { markIntroGatePassed, resetIntroGate } from "@/lib/introGate";
+import { showPageCurtain } from "@/components/ui/PageTransitionCurtain";
 
 function HomeContent() {
   const router = useRouter();
@@ -22,6 +23,7 @@ function HomeContent() {
     const user = getStoredUser();
     const token = getAuthToken();
     if (user && token) {
+      showPageCurtain("Đang vào không gian học tập...", { hold: false });
       router.push(bookParam ? `/dashboard?book=${bookParam}` : "/dashboard");
     } else {
       if (typeof window !== "undefined") {

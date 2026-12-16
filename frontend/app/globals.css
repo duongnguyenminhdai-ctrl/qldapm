@@ -586,3 +586,44 @@
 .card-back {
   transform: rotateY(180deg);
 }
+
+/* ==========================================================================
+   Rèm kính mờ chuyển trang thương hiệu Virtual Study Room
+   ========================================================================== */
+@keyframes vsr-curtain-title-in {
+  from {
+    transform: translate3d(0, 110%, 0);
+  }
+  to {
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+@keyframes vsr-curtain-lift-up {
+  from {
+    transform: translate3d(0, 0%, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+.vsr-curtain-title-anim {
+  animation: vsr-curtain-title-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.vsr-curtain-lift-anim {
+  animation: vsr-curtain-lift-up 650ms cubic-bezier(0.76, 0, 0.18, 1) both;
+}
+
+.vsr-curtain-lift-fast {
+  animation: vsr-curtain-lift-up 340ms cubic-bezier(0.76, 0, 0.18, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vsr-curtain-title-anim,
+  .vsr-curtain-lift-anim,
+  .vsr-curtain-lift-fast {
+    animation-duration: 1ms !important;
+  }
+}

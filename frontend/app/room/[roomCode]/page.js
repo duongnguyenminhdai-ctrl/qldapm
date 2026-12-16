@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import RoomLayout from "@/components/room/RoomLayout";
 import { WaitingLobby } from "@/components/room/WaitingLobby";
+import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
 import { roomsApi, getStoredUser } from "@/lib/api";
 
 // Skeleton loader theo đúng hình dạng của giao diện phòng
@@ -205,6 +206,17 @@ export default function RoomPage() {
     } catch (_) {}
     setStatus("ready");
   };
+
+  useEffect(() => {
+    if (status === "loading") {
+      showPageCurtain("Đang kết nối phòng học...", { hold: true });
+    } else {
+      hidePageCurtain();
+    }
+    return () => {
+      hidePageCurtain();
+    };
+  }, [status]);
 
   if (status === "loading") {
     return <RoomSkeleton />;
