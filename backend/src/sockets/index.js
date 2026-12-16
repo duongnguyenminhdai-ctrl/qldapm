@@ -1125,13 +1125,18 @@ const initSocket = (io) => {
           return;
         }
 
-        await User.updateOne(
-          { _id: currentUserId },
+        const pullRes = await User.updateOne(
+          { _id: currentUserId, "friendRequests.from": fromUserId },
           {
             $pull: { friendRequests: { from: fromUserId } },
             $addToSet: { friends: fromUserId },
           }
         );
+
+        if (!pullRes.modifiedCount) {
+          if (typeof callback === "function") callback({ success: true, alreadyHandled: true });
+          return;
+        }
 
         await User.updateOne(
           { _id: fromUserId },
@@ -1190,16 +1195,6 @@ const initSocket = (io) => {
           friendId: fromUser._id,
           isFriend: true,
         });
-
-        try {
-          await Notification.create({
-            recipient: fromUserId,
-            sender: currentUserId,
-            type: "FRIEND_ACCEPTED",
-            title: "Lời mời kết bạn được chấp nhận",
-            message: `${currentUser.name || "Một học viên"} đã chấp nhận lời mời kết bạn của bạn!`,
-          });
-        } catch (_) {}
 
         if (typeof callback === "function") callback({ success: true });
       } catch (err) {

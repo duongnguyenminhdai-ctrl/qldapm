@@ -114,6 +114,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    phoneVerifyReminderSentAt: {
+      type: Date,
+      default: null,
+    },
     school: {
       type: String,
       default: "",

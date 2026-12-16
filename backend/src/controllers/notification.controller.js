@@ -9,6 +9,17 @@ const {
   checkAndSendStreakAlert,
 } = require("../services/notification.service");
 
+const VISIBLE_EXCLUDED_TYPES = ["FILE_SHARED", "FRIEND_REQUEST"];
+const PHONE_VERIFY_REMINDER_TITLE = "Xác minh số điện thoại để bảo mật tài khoản";
+
+function countVisibleUnread(userId) {
+  return Notification.countDocuments({
+    recipient: userId,
+    isRead: false,
+    type: { $nin: VISIBLE_EXCLUDED_TYPES },
+  });
+}
+
 /**
  * GET /api/notifications
  * Lấy danh sách thông báo của user hiện tại (hỗ trợ phân trang ?page=1&limit=10, sắp xếp createdAt giảm dần), trả kèm unreadCount
@@ -20,15 +31,29 @@ exports.getNotifications = async (req, res, next) => {
     const limit = Math.max(1, Math.min(50, parseInt(req.query.limit, 10) || 10));
     const skip = (page - 1) * limit;
 
-    // Chỉ lấy thông báo về kết bạn, chuỗi streak, lời mời phòng và tin nhắn hệ thống (loại trừ tệp phòng học)
-    const filter = { recipient: userId, type: { $ne: "FILE_SHARED" } };
+    // Loại trừ tệp phòng học và FRIEND_REQUEST (đã có danh sách & tab Kết bạn riêng)
+    const filter = { recipient: userId, type: { $nin: VISIBLE_EXCLUDED_TYPES } };
+
+    // Dọn ngầm các bản ghi PHONE_VERIFY_REMINDER trùng lặp cũ trong DB (nếu phát sinh trước bản vá)
+    const dupPhoneReminders = await Notification.find({
+      recipient: userId,
+      $or: [
+        { "metadata.kind": "PHONE_VERIFY_REMINDER" },
+        { title: PHONE_VERIFY_REMINDER_TITLE },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .select("_id");
+
+    if (dupPhoneReminders.length > 1) {
+      const [, ...redundantIds] = dupPhoneReminders;
+      await Notification.deleteMany({
+        _id: { $in: redundantIds.map((d) => d._id) },
+      }).catch(() => {});
+    }
 
     const [unreadCount, totalItems, rawNotifications] = await Promise.all([
-      Notification.countDocuments({
-        recipient: userId,
-        isRead: false,
-        type: { $ne: "FILE_SHARED" },
-      }),
+      countVisibleUnread(userId),
       Notification.countDocuments(filter),
       Notification.find(filter)
         .sort({ createdAt: -1 })
@@ -37,13 +62,22 @@ exports.getNotifications = async (req, res, next) => {
         .populate("sender", "name email avatar"),
     ]);
 
-    // Lọc trùng lặp STREAK_ALERT trong cùng ngày và gộp MESSAGE theo người gửi
+    // Lọc trùng lặp STREAK_ALERT trong cùng ngày, SYSTEM reminder và gộp MESSAGE theo người gửi
     const seenStreakDays = new Set();
+    const seenReminderKinds = new Set();
     const seenMessageSenders = new Map();
     const notifications = [];
 
     for (const n of rawNotifications) {
-      if (n.type === "STREAK_ALERT") {
+      const reminderKind =
+        n.metadata?.kind ||
+        (n.title === PHONE_VERIFY_REMINDER_TITLE ? "PHONE_VERIFY_REMINDER" : "");
+
+      if (reminderKind) {
+        if (seenReminderKinds.has(reminderKind)) continue;
+        seenReminderKinds.add(reminderKind);
+        notifications.push(n);
+      } else if (n.type === "STREAK_ALERT") {
         const dayKey = new Date(n.createdAt).toDateString();
         if (seenStreakDays.has(dayKey)) continue;
         seenStreakDays.add(dayKey);
@@ -122,10 +156,7 @@ exports.markAsRead = async (req, res, next) => {
       });
     }
 
-    const unreadCount = await Notification.countDocuments({
-      recipient: userId,
-      isRead: false,
-    });
+    const unreadCount = await countVisibleUnread(userId);
 
     return res.status(200).json({
       success: true,
@@ -208,10 +239,7 @@ exports.deleteNotification = async (req, res, next) => {
       }
     }
 
-    const unreadCount = await Notification.countDocuments({
-      recipient: userId,
-      isRead: false,
-    });
+    const unreadCount = await countVisibleUnread(userId);
 
     return res.status(200).json({
       success: true,
@@ -348,13 +376,33 @@ exports.inviteFriendToRoom = async (req, res, next) => {
       });
     }
 
+    const inviteLink = `/room/${cleanCode}`;
+    const recentInvite = await Notification.findOne({
+      recipient: friendId,
+      sender: senderId,
+      type: "ROOM_INVITE",
+      link: inviteLink,
+      isRead: false,
+      createdAt: { $gte: new Date(Date.now() - 60 * 1000) },
+    });
+
+    if (recentInvite) {
+      return res.status(200).json({
+        success: true,
+        deduped: true,
+        message: `Đã gửi lời mời tham gia phòng học tới ${friend.name}.`,
+        data: recentInvite,
+      });
+    }
+
     const notif = await createAndSendNotification({
       recipientId: friendId,
       senderId: senderId,
       type: "ROOM_INVITE",
       title: "Lời mời tham gia phòng học",
       message: `${sender?.name || "Bạn của bạn"} đã mời bạn tham gia phòng học "${roomName || room.title || cleanCode}".`,
-      link: `/room/${cleanCode}`,
+      link: inviteLink,
+      dedupKey: `ROOM_INVITE_${cleanCode}_${senderId}`,
     });
 
     return res.status(200).json({
@@ -389,11 +437,7 @@ exports.deleteMessagesBySender = async (req, res, next) => {
       type: "MESSAGE",
     });
 
-    const unreadCount = await Notification.countDocuments({
-      recipient: userId,
-      isRead: false,
-      type: { $ne: "FILE_SHARED" },
-    });
+    const unreadCount = await countVisibleUnread(userId);
 
     return res.status(200).json({
       success: true,

@@ -8,10 +8,12 @@ const { getIo } = require("../config/socketInstance");
  * @param {Object} params
  * @param {string|mongoose.Types.ObjectId} params.recipientId - ID người nhận
  * @param {string|mongoose.Types.ObjectId|null} [params.senderId=null] - ID người gửi (null nếu là hệ thống)
- * @param {'FILE_SHARED'|'ROOM_INVITE'|'STREAK_ALERT'|'SYSTEM'} [params.type='SYSTEM']
+ * @param {'FILE_SHARED'|'ROOM_INVITE'|'STREAK_ALERT'|'SYSTEM'|'MESSAGE'|'TRANSCRIPT'|'CARD_REWARD'|'FRIEND_REQUEST'|'FRIEND_ACCEPTED'|'PAYMENT_SUCCESS'} [params.type='SYSTEM']
  * @param {string} params.title - Tiêu đề thông báo
  * @param {string} params.message - Nội dung thông báo
  * @param {string} [params.link=''] - URL chuyển hướng
+ * @param {Object} [params.metadata={}] - Metadata mở rộng (vd: { kind: "PHONE_VERIFY_REMINDER" })
+ * @param {string} [params.dedupKey=''] - Khóa khử trùng realtime gửi xuống client
  */
 async function createAndSendNotification({
   recipientId,
@@ -20,6 +22,8 @@ async function createAndSendNotification({
   title,
   message,
   link = "",
+  metadata = {},
+  dedupKey = "",
 }) {
   try {
     if (!recipientId || !mongoose.Types.ObjectId.isValid(recipientId)) {
@@ -31,6 +35,9 @@ async function createAndSendNotification({
     if (senderId && mongoose.Types.ObjectId.isValid(senderId)) {
       validSenderId = senderId;
     }
+
+    const safeMetadata =
+      metadata && typeof metadata === "object" && !Array.isArray(metadata) ? metadata : {};
 
     let doc;
     if (type === "MESSAGE" && validSenderId) {
@@ -48,6 +55,9 @@ async function createAndSendNotification({
         existing.link = link || "";
         existing.isRead = false;
         existing.unreadMessageCount = nextCount;
+        if (Object.keys(safeMetadata).length > 0) {
+          existing.metadata = { ...(existing.metadata || {}), ...safeMetadata };
+        }
         existing.createdAt = new Date();
         doc = await existing.save();
 
@@ -66,6 +76,7 @@ async function createAndSendNotification({
           title: title || "Tin nhắn mới",
           message: message || "",
           link: link || "",
+          metadata: safeMetadata,
           isRead: false,
           unreadMessageCount: 1,
         });
@@ -78,6 +89,7 @@ async function createAndSendNotification({
         title: title || "Thông báo mới",
         message: message || "",
         link: link || "",
+        metadata: safeMetadata,
         isRead: false,
         unreadMessageCount: 1,
       });
@@ -88,9 +100,15 @@ async function createAndSendNotification({
       "name email avatar"
     );
 
+    const payload = populated?.toObject ? populated.toObject() : { ...populated };
+    const resolvedDedupKey = dedupKey || safeMetadata.kind || "";
+    if (resolvedDedupKey) {
+      payload.dedupKey = resolvedDedupKey;
+    }
+
     const io = getIo();
     if (io) {
-      io.to(`user:${recipientId}`).emit("notification:new", populated);
+      io.to(`user:${recipientId}`).emit("notification:new", payload);
     }
 
     return populated;
@@ -110,6 +128,8 @@ async function sendNotificationToMultiple({
   title,
   message,
   link = "",
+  metadata = {},
+  dedupKey = "",
 }) {
   const promises = recipientIds
     .filter((id) => id && String(id) !== String(senderId))
@@ -121,6 +141,8 @@ async function sendNotificationToMultiple({
         title,
         message,
         link,
+        metadata,
+        dedupKey,
       })
     );
 
@@ -158,22 +180,38 @@ async function checkAndSendStreakAlert(userId) {
   streakCheckingLocks.add(uidStr);
 
   try {
-    const user = await User.findById(userId);
-    if (!user) return null;
-
     const cycleStart = getCurrentStreakCycleStart();
 
-    // 1. Kiểm tra mốc đã gửi ghi nhận trên User (chống gửi lại kể cả khi user đã xóa thông báo)
-    if (user.lastStreakAlertSentAt && new Date(user.lastStreakAlertSentAt) >= cycleStart) {
+    // Khóa nguyên tử theo chu kỳ 24h trên User (chặn race condition khi client gọi song song)
+    const claimedUser = await User.findOneAndUpdate(
+      {
+        _id: userId,
+        $and: [
+          {
+            $or: [
+              { lastStreakAlertSentAt: null },
+              { lastStreakAlertSentAt: { $exists: false } },
+              { lastStreakAlertSentAt: { $lt: cycleStart } },
+            ],
+          },
+          {
+            $or: [
+              { lastStudyDate: null },
+              { lastStudyDate: { $exists: false } },
+              { lastStudyDate: { $lt: cycleStart } },
+            ],
+          },
+        ],
+      },
+      { $set: { lastStreakAlertSentAt: new Date() } },
+      { new: true }
+    );
+
+    if (!claimedUser) {
       return null;
     }
 
-    // 2. Kiểm tra nếu trong chu kỳ này (từ 6h sáng) người dùng đã có phiên học
-    if (user.lastStudyDate && new Date(user.lastStudyDate) >= cycleStart) {
-      return null;
-    }
-
-    // 3. Kiểm tra xem trong DB đã có thông báo STREAK_ALERT được tạo trong chu kỳ này chưa
+    // Kiểm tra xem trong DB đã có thông báo STREAK_ALERT được tạo trong chu kỳ này chưa
     const recentAlert = await Notification.findOne({
       recipient: userId,
       type: "STREAK_ALERT",
@@ -181,7 +219,6 @@ async function checkAndSendStreakAlert(userId) {
     });
 
     if (recentAlert) {
-      // Cập nhật lại mốc trên User để đồng bộ
       await User.updateOne(
         { _id: userId },
         { $set: { lastStreakAlertSentAt: recentAlert.createdAt } }
@@ -189,8 +226,7 @@ async function checkAndSendStreakAlert(userId) {
       return null;
     }
 
-    // 4. Nếu đủ điều kiện, tạo thông báo cảnh báo chuỗi streak
-    const currentStreak = user.streak || 1;
+    const currentStreak = claimedUser.streak || 1;
     const notif = await createAndSendNotification({
       recipientId: userId,
       senderId: null,
@@ -198,20 +234,14 @@ async function checkAndSendStreakAlert(userId) {
       title: `🔥 Giữ vững chuỗi streak ${currentStreak} ngày!`,
       message: `Hôm nay bạn chưa có phiên học nào. Hãy vào ngay một phòng học để tiếp tục duy trì ngọn lửa học tập nhé!`,
       link: "/dashboard",
+      dedupKey: `STREAK_ALERT_${cycleStart.toISOString().slice(0, 10)}`,
     });
-
-    // 5. Cập nhật mốc thời gian đã gửi vào User để khóa không gửi lại trong 24h của chu kỳ này
-    await User.updateOne(
-      { _id: userId },
-      { $set: { lastStreakAlertSentAt: new Date() } }
-    );
 
     return notif;
   } catch (err) {
     console.error("[NotificationService] Lỗi kiểm tra streak alert:", err.message);
     return null;
   } finally {
-    // Giải phóng lock sau 5 giây
     setTimeout(() => {
       streakCheckingLocks.delete(uidStr);
     }, 5000);

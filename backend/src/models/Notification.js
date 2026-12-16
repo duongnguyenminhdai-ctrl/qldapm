@@ -15,7 +15,18 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["FILE_SHARED", "ROOM_INVITE", "STREAK_ALERT", "MESSAGE", "SYSTEM", "TRANSCRIPT", "CARD_REWARD"],
+      enum: [
+        "FILE_SHARED",
+        "ROOM_INVITE",
+        "STREAK_ALERT",
+        "MESSAGE",
+        "SYSTEM",
+        "TRANSCRIPT",
+        "CARD_REWARD",
+        "FRIEND_REQUEST",
+        "FRIEND_ACCEPTED",
+        "PAYMENT_SUCCESS",
+      ],
       default: "SYSTEM",
     },
     metadata: {

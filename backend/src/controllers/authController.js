@@ -73,25 +73,62 @@ const syncUserStreak = async (user, { persist = true } = {}) => {
   return true;
 };
 
+const PHONE_VERIFY_REMINDER_TITLE = "Xác minh số điện thoại để bảo mật tài khoản";
+
 /**
- * Tạo thông báo nhắc xác minh số điện thoại (1 lần / user chưa xác minh SĐT)
+ * Tạo thông báo nhắc xác minh số điện thoại (khóa nguyên tử 1 lần / user chưa xác minh SĐT)
  */
 const ensurePhoneVerificationReminder = async (user) => {
-  if (!user || user.phoneVerified || user.deletedAt) return;
-  const exists = await Notification.exists({
+  if (!user || user.phoneVerified || user.deletedAt || user.phoneVerifyReminderSentAt) return;
+
+  // Khóa nguyên tử trên User để tránh bắn trùng khi nhiều request /me chạy đồng thời
+  const claimed = await User.findOneAndUpdate(
+    {
+      _id: user._id,
+      phoneVerified: { $ne: true },
+      deletedAt: null,
+      phoneVerifyReminderSentAt: null,
+    },
+    { $set: { phoneVerifyReminderSentAt: new Date() } },
+    { new: true }
+  );
+  if (!claimed) return;
+
+  const existingList = await Notification.find({
     recipient: user._id,
-    "metadata.kind": "PHONE_VERIFY_REMINDER",
-  });
-  if (exists) return;
+    $or: [
+      { "metadata.kind": "PHONE_VERIFY_REMINDER" },
+      { title: PHONE_VERIFY_REMINDER_TITLE },
+    ],
+  })
+    .sort({ createdAt: -1 })
+    .select("_id metadata");
+
+  if (existingList.length > 0) {
+    const [latest, ...duplicates] = existingList;
+    if (latest && latest.metadata?.kind !== "PHONE_VERIFY_REMINDER") {
+      await Notification.updateOne(
+        { _id: latest._id },
+        { $set: { "metadata.kind": "PHONE_VERIFY_REMINDER" } }
+      ).catch(() => {});
+    }
+    if (duplicates.length > 0) {
+      await Notification.deleteMany({
+        _id: { $in: duplicates.map((d) => d._id) },
+      }).catch(() => {});
+    }
+    return;
+  }
 
   await createAndSendNotification({
     recipientId: user._id,
     type: "SYSTEM",
-    title: "Xác minh số điện thoại để bảo mật tài khoản",
+    title: PHONE_VERIFY_REMINDER_TITLE,
     message:
       "Tài khoản của bạn chưa xác minh số điện thoại. Hãy xác minh SĐT qua SMS trong Hồ sơ để tăng bảo mật và hỗ trợ khôi phục mật khẩu khi quên.",
     link: "/profile?tab=info&verifyPhone=1",
     metadata: { kind: "PHONE_VERIFY_REMINDER" },
+    dedupKey: "PHONE_VERIFY_REMINDER",
   });
 };
 
@@ -805,6 +842,8 @@ const googleLogin = async (req, res, next) => {
         message:
           "Bạn vừa đăng nhập bằng Google lần đầu. Hãy vào Hồ sơ -> Đổi mật khẩu & Bảo mật để tạo mật khẩu đăng nhập bằng Email khi cần.",
         link: "/profile?tab=security",
+        metadata: { kind: "PASSWORD_SETUP_REMINDER" },
+        dedupKey: "PASSWORD_SETUP_REMINDER",
       }).catch(() => {});
     } else {
       const lockState = await resolveActiveLockStatus(user._id, user);
@@ -1283,8 +1322,11 @@ const verifyPhoneFirebase = async (req, res, next) => {
     await Notification.updateMany(
       {
         recipient: user._id,
-        "metadata.kind": "PHONE_VERIFY_REMINDER",
         isRead: false,
+        $or: [
+          { "metadata.kind": "PHONE_VERIFY_REMINDER" },
+          { title: PHONE_VERIFY_REMINDER_TITLE },
+        ],
       },
       { $set: { isRead: true } }
     ).catch(() => {});

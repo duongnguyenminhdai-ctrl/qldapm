@@ -19,9 +19,9 @@ export function IntroGate({ children }) {
   const router = useRouter();
   const [, setGateTick] = useState(0);
 
-  const isRoot = pathname === "/";
+  const isIntroPath = pathname === "/" || pathname === "/intro2";
   const isPaymentReturnPath = pathname === "/payment/result";
-  const isAllowed = isRoot || hasPassedIntroGate();
+  const isAllowed = isIntroPath || hasPassedIntroGate();
 
   useEffect(() => {
     if (isAllowed) return;

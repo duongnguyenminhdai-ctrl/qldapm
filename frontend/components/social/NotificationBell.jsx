@@ -131,7 +131,13 @@ export function NotificationBell({ user }) {
     // Nhận thông báo in-app mới (gộp tin nhắn theo người gửi tránh spam)
     const handleNewNotification = (notif) => {
       if (!notif) return;
-      if (notif.type === "FILE_SHARED" || notif.type === "IMAGE_SHARED") return;
+      if (
+        notif.type === "FILE_SHARED" ||
+        notif.type === "IMAGE_SHARED" ||
+        notif.type === "FRIEND_REQUEST"
+      ) {
+        return;
+      }
       triggerBounce();
 
       if (notif.type === "MESSAGE") {
@@ -139,6 +145,7 @@ export function NotificationBell({ user }) {
           notif.sender?._id || notif.sender?.id || notif.sender || ""
         );
 
+        let addedNewUnread = false;
         setNotifications((prev) => {
           const existingIndex = prev.findIndex(
             (n) =>
@@ -148,19 +155,23 @@ export function NotificationBell({ user }) {
 
           if (existingIndex !== -1) {
             const existing = prev[existingIndex];
+            if (existing.isRead) {
+              addedNewUnread = true;
+            }
             const updatedItem = {
               ...existing,
               ...notif,
               _id: notif._id || existing._id,
               isRead: false,
               unreadMessageCount:
-                notif.unreadMessageCount || (existing.unreadMessageCount || 1) + 1,
+                notif.unreadMessageCount || (existing.isRead ? 1 : (existing.unreadMessageCount || 1) + 1),
               createdAt: notif.createdAt || new Date().toISOString(),
             };
             const withoutExisting = prev.filter((_, idx) => idx !== existingIndex);
             return [updatedItem, ...withoutExisting];
           }
 
+          addedNewUnread = true;
           return [
             {
               ...notif,
@@ -170,7 +181,9 @@ export function NotificationBell({ user }) {
           ];
         });
 
-        setUnreadCount((prev) => prev + 1);
+        if (addedNewUnread) {
+          setUnreadCount((prev) => prev + 1);
+        }
         return;
       }
 
@@ -183,11 +196,17 @@ export function NotificationBell({ user }) {
           notif.from?._id ||
           ""
         );
-        const dedupKey = notif.dedupKey || (notifId ? String(notifId) : `${notif.type}_${senderId}`);
+        const dedupKey =
+          notif.dedupKey ||
+          notif.metadata?.kind ||
+          (notifId ? String(notifId) : `${notif.type}_${senderId}`);
+        const contentKey = `${notif.type || ""}|${notif.metadata?.kind || ""}|${notif.title || ""}|${notif.link || ""}`;
 
         const exists = prev.some((n) => {
           if (notifId && (n._id === notifId || n.id === notifId)) return true;
-          if (dedupKey && (n.dedupKey === dedupKey || n._id === dedupKey || n.id === dedupKey)) return true;
+          if (dedupKey && (n.dedupKey === dedupKey || n.metadata?.kind === dedupKey || n._id === dedupKey || n.id === dedupKey)) return true;
+          const nContentKey = `${n.type || ""}|${n.metadata?.kind || ""}|${n.title || ""}|${n.link || ""}`;
+          if (notif.type === "SYSTEM" && nContentKey === contentKey) return true;
           return false;
         });
         if (exists) return prev;
@@ -483,18 +502,31 @@ export function NotificationBell({ user }) {
     }
   };
 
-  // Lọc thông báo hiển thị theo tab và loại trừ các thông báo chỉ dành cho phòng học (FILE_SHARED)
+  // Lọc thông báo hiển thị theo tab và loại trừ các thông báo chỉ dành cho phòng học hoặc tab Kết bạn riêng
   const nonRoomNotifications = notifications.filter(
-    (n) => n.type !== "FILE_SHARED" && n.type !== "IMAGE_SHARED"
+    (n) =>
+      n.type !== "FILE_SHARED" &&
+      n.type !== "IMAGE_SHARED" &&
+      n.type !== "FRIEND_REQUEST"
   );
 
-  // Lọc trùng STREAK_ALERT trên cùng một ngày và gộp tin nhắn MESSAGE theo người gửi
+  // Lọc trùng STREAK_ALERT trong ngày, SYSTEM reminder theo kind/tiêu đề và gộp tin nhắn MESSAGE theo người gửi
   const seenStreakDays = new Set();
+  const seenReminderKeys = new Set();
   const messageMap = new Map();
   const cleanNotifications = [];
 
   for (const n of nonRoomNotifications) {
-    if (n.type === "STREAK_ALERT") {
+    const reminderKind =
+      n.metadata?.kind ||
+      (n.title === "Xác minh số điện thoại để bảo mật tài khoản"
+        ? "PHONE_VERIFY_REMINDER"
+        : "");
+    if (reminderKind) {
+      if (seenReminderKeys.has(reminderKind)) continue;
+      seenReminderKeys.add(reminderKind);
+      cleanNotifications.push(n);
+    } else if (n.type === "STREAK_ALERT") {
       const dayKey = new Date(n.createdAt).toDateString();
       if (seenStreakDays.has(dayKey)) continue;
       seenStreakDays.add(dayKey);

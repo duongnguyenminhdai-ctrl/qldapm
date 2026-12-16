@@ -171,8 +171,9 @@ exports.sendFriendRequest = async (req, res, next) => {
     }
 
     // Tạo notification trong MongoDB
+    let notifDoc = null;
     try {
-      await Notification.create({
+      notifDoc = await Notification.create({
         recipient: recipient._id,
         sender: currentUserId,
         type: "FRIEND_REQUEST",
@@ -184,7 +185,9 @@ exports.sendFriendRequest = async (req, res, next) => {
     // Bắn realtime socket event tới recipient
     const io = getIo();
     if (io) {
-      const notifId = `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const notifId = notifDoc?._id
+        ? String(notifDoc._id)
+        : `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const payload = {
         _id: notifId,
         id: notifId,
@@ -331,14 +334,32 @@ exports.acceptFriendRequest = async (req, res, next) => {
       });
     }
 
-    // 3. Cập nhật nguyên tử bằng MongoDB $pull và $addToSet để loại bỏ VersionError
-    await User.updateOne(
-      { _id: currentUserId },
+    // 3. Cập nhật nguyên tử bằng MongoDB $pull và $addToSet để loại bỏ VersionError & chống double-click
+    const pullRes = await User.updateOne(
+      { _id: currentUserId, "friendRequests.from": fromUserId },
       {
         $pull: { friendRequests: { from: fromUserId } },
         $addToSet: { friends: fromUserId },
       }
     );
+
+    if (!pullRes.modifiedCount) {
+      return res.status(200).json({
+        success: true,
+        alreadyHandled: true,
+        message: "Lời mời kết bạn đã được xử lý trước đó.",
+        data: {
+          friend: {
+            _id: fromUser._id,
+            name: fromUser.name,
+            email: fromUser.email,
+            avatar: fromUser.avatar,
+            isOnline: fromUser.isOnline,
+            lastSeen: fromUser.lastSeen,
+          },
+        },
+      });
+    }
 
     await User.updateOne(
       { _id: fromUserId },

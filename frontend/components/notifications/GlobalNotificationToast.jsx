@@ -33,24 +33,34 @@ export function GlobalNotificationToast() {
     );
     const dedupKey =
       notification.dedupKey ||
+      notification.metadata?.kind ||
       (notifId ? String(notifId) : `${notification.type}_${senderId}`);
+    const contentKey = `${notification.type || ""}|${notification.metadata?.kind || ""}|${notification.title || ""}|${notification.message || ""}|${notification.link || ""}`;
 
-    // Chống trùng lặp tuyệt đối trong vòng 4 giây
-    if (dedupKey && recentToastsRef.current.has(dedupKey)) {
+    // Chống trùng lặp tuyệt đối theo cả dedupKey và chữ ký nội dung trong vòng 8 giây
+    if (
+      (dedupKey && recentToastsRef.current.has(dedupKey)) ||
+      recentToastsRef.current.has(contentKey)
+    ) {
       return;
     }
     if (dedupKey) {
       recentToastsRef.current.add(dedupKey);
       setTimeout(() => {
         recentToastsRef.current.delete(dedupKey);
-      }, 4000);
+      }, 8000);
     }
+    recentToastsRef.current.add(contentKey);
+    setTimeout(() => {
+      recentToastsRef.current.delete(contentKey);
+    }, 8000);
 
     setToasts((prev) => {
-      // Tránh trùng lặp toast cùng ID hoặc dedupKey
+      // Tránh trùng lặp toast cùng ID, dedupKey hoặc cùng nội dung đang hiển thị
       const exists = prev.some((t) => {
         if (notifId && (t._id === notifId || t.id === notifId)) return true;
         if (dedupKey && (t.dedupKey === dedupKey || t._id === dedupKey || t.id === dedupKey)) return true;
+        if (t.contentKey && t.contentKey === contentKey) return true;
         return false;
       });
       if (exists) return prev;
@@ -60,6 +70,7 @@ export function GlobalNotificationToast() {
           _id: notifId,
           id: notifId,
           dedupKey,
+          contentKey,
           toastId: `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         },
         ...prev.slice(0, 2), // Tối đa 3 toast nổi cùng lúc

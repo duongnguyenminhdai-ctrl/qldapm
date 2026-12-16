@@ -280,12 +280,6 @@ export function RoomNotificationBell({
       const key = notifItem.dedupKey;
       safeTriggerToast(key, () => {
         playNotificationChime();
-        if (onAddToast) {
-          onAddToast({
-            title: "Lời mời kết bạn",
-            body: `${notifItem.senderName} đã gửi cho bạn lời mời kết bạn!`,
-          });
-        }
       });
 
       addNotification(notifItem);
@@ -315,12 +309,6 @@ export function RoomNotificationBell({
       const key = notifItem.dedupKey;
       safeTriggerToast(key, () => {
         playNotificationChime();
-        if (onAddToast) {
-          onAddToast({
-            title: "Kết bạn thành công",
-            body: `${fName} đã chấp nhận lời mời kết bạn của bạn!`,
-          });
-        }
       });
 
       addNotification(notifItem);
@@ -348,12 +336,6 @@ export function RoomNotificationBell({
       };
       safeTriggerToast(notifItem.dedupKey, () => {
         playNotificationChime();
-        if (onAddToast) {
-          onAddToast({
-            title: "Thưởng Thẻ Bài Học Giả!",
-            body: notifItem.message,
-          });
-        }
       });
       addNotification(notifItem);
     };

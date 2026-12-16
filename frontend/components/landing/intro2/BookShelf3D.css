@@ -1,0 +1,971 @@
+/*
+ * BookShelf3D — Stylesheet kệ sách 3D tương tác cho màn hình Intro 2 (Virtual Study Room)
+ * Toàn bộ màu sắc & typography đồng bộ tự động qua CSS custom properties trên .bs3d-root (Dark & Light Mode).
+ */
+
+.bs3d-root {
+  --bs-paper: var(--paper, #141210);
+  --bs-sheet: var(--sheet, #1c1815);
+  --bs-ink: var(--ink, #f5ede3);
+  --bs-muted: var(--muted, #a89b8d);
+  --bs-accent: var(--cobalt, #c3a47b);
+  --bs-accent-fg: #141210;
+  --bs-rule: var(--rule, rgba(195, 164, 123, 0.36));
+  --bs-intro-bg: rgba(20, 18, 16, 0.84);
+  --bs-play-bg: rgba(28, 24, 21, 0.85);
+  --bs-grain-blend: soft-light;
+  --bs-grain-opacity: 0.2;
+  --bs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bs-H: min(46vh, 31vw);
+  --bs-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --bs-serif: var(--font-serif), Georgia, serif;
+  --bs-display: var(--font-serif), Georgia, serif;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bs-paper);
+  color: var(--bs-ink);
+  font-family: var(--bs-sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease);
+}
+
+@media (max-width: 767px) {
+  .bs3d-root {
+    --bs-H: min(60vw, 40svh);
+  }
+}
+
+@media (pointer: fine) {
+  .bs3d-root.bs3d-custom-cursor,
+  .bs3d-root.bs3d-custom-cursor button,
+  .bs3d-root.bs3d-custom-cursor a,
+  .bs3d-root.bs3d-custom-cursor input {
+    cursor: none !important;
+  }
+}
+
+.bs3d-root button,
+.bs3d-root a {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+}
+
+.bs3d-root button:focus-visible,
+.bs3d-root a:focus-visible {
+  outline: 2px solid var(--bs-accent);
+  outline-offset: 2px;
+}
+
+/* ── Label System ── */
+.bs3d-lbl {
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bs3d-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--bs-rule);
+  white-space: nowrap;
+  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+}
+
+.bs3d-box:hover {
+  background-color: var(--bs-ink);
+  color: var(--bs-paper);
+}
+
+/* ── Height Probe ── */
+.bs3d-probe {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  width: 1px;
+  height: var(--bs-H);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* ── Paper Grain ── */
+.bs3d-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  mix-blend-mode: var(--bs-grain-blend, multiply);
+  opacity: var(--bs-grain-opacity, 0.4);
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* ── Top Bar ── */
+.bs3d-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  z-index: 20;
+}
+
+.bs3d-topbar-left {
+  justify-self: start;
+}
+
+.bs3d-topbar-right {
+  justify-self: end;
+}
+
+.bs3d-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--bs-accent);
+  text-align: center;
+}
+
+.bs3d-logo-primary {
+  font-family: var(--bs-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.bs3d-logo-secondary {
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── Category Tabs ── */
+.bs3d-tabs {
+  position: fixed;
+  left: 50%;
+  top: calc(50% - var(--bs-H) / 2 - 86px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  z-index: 20;
+}
+
+.bs3d-tab-ind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 24px;
+  background-color: var(--bs-accent);
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition: transform 0.6s var(--bs-ease), width 0.6s var(--bs-ease);
+}
+
+.bs3d-tab-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 11px;
+  border: 1px solid var(--bs-rule);
+  margin-left: -1px;
+  color: var(--bs-ink);
+  white-space: nowrap;
+  transition: color 0.45s var(--bs-ease), border-color 0.35s var(--bs-ease);
+}
+
+.bs3d-tab-btn:first-of-type {
+  margin-left: 0;
+}
+
+.bs3d-tab-btn.is-active {
+  color: var(--bs-accent-fg);
+}
+
+/* ── 3D Shelf Stage ── */
+.bs3d-shelf {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  top: calc(50% - var(--bs-H) / 2 - 40px);
+  height: calc(var(--bs-H) + 80px);
+  perspective: 2200px;
+  perspective-origin: 50% 50%;
+  touch-action: pan-y;
+  z-index: 10;
+}
+
+.bs3d-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.bs3d-tape {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.bs3d-face {
+  position: absolute;
+  height: var(--bs-H);
+  top: calc(var(--bs-H) / -2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 3px;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.bs3d-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.bs3d-sp {
+  width: var(--ws);
+  left: calc(var(--ws) / -2);
+  transform: translateZ(calc(var(--d) / 2));
+}
+
+.bs3d-cv {
+  width: var(--d);
+  left: calc(var(--d) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--ws) / 2));
+}
+
+.bs3d-cv.has-shadow {
+  box-shadow: 0 30px 60px -28px rgba(10, 8, 5, 0.65);
+}
+
+/* Theme-synced HTML/CSS Spine & Cover mode */
+.bs3d-themed-spine {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 5px;
+  border: 1px solid rgba(195, 164, 123, 0.28);
+  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.2), inset 2px 0 4px rgba(255, 245, 220, 0.12);
+  text-align: center;
+}
+
+.bs3d-themed-spine-title {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--bs-serif);
+  font-size: clamp(11px, 1.15vw, 15px);
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 68%;
+}
+
+.bs3d-themed-spine-badge {
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 7.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 4px;
+  border: 1px solid currentColor;
+}
+
+.bs3d-themed-cover {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 14px;
+  border: 1px solid rgba(195, 164, 123, 0.28);
+  box-shadow: inset 4px 0 12px rgba(0, 0, 0, 0.22);
+}
+
+.bs3d-themed-cover-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bs3d-themed-cover-kicker {
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.bs3d-themed-cover-title {
+  font-family: var(--bs-serif);
+  font-weight: 400;
+  font-size: clamp(16px, 1.8vw, 24px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.bs3d-themed-cover-art {
+  flex: 1;
+  min-height: 0;
+  margin: 10px 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bs3d-themed-cover-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bs3d-themed-cover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bs3d-face-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  background: var(--bs-sheet);
+  border: 1px solid var(--bs-rule);
+  color: var(--bs-ink);
+  padding: 10px 6px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+
+.bs3d-face.is-broken .bs3d-face-fallback {
+  display: flex;
+}
+
+.bs3d-sp .bs3d-face-fallback-title {
+  writing-mode: vertical-rl;
+  font-family: var(--bs-serif);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bs3d-cv .bs3d-face-fallback-title {
+  font-family: var(--bs-serif);
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* ── Play Ring ── */
+.bs3d-play-ring {
+  position: fixed;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-radius: 50%;
+  border: 1px solid var(--bs-accent);
+  color: var(--bs-accent);
+  background-color: var(--bs-play-bg);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  will-change: transform;
+  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+}
+
+.bs3d-play-ring:hover {
+  background-color: var(--bs-accent);
+  color: var(--bs-accent-fg);
+}
+
+.bs3d-play-ring svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
+  display: block;
+}
+
+/* ── Caption ── */
+.bs3d-caption {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + var(--bs-H) / 2 + 30px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.bs3d-cap-line {
+  position: relative;
+  overflow: hidden;
+  width: min(92vw, 760px);
+  text-align: center;
+}
+
+.bs3d-cap-line > span {
+  display: block;
+  will-change: transform;
+}
+
+.bs3d-cap-line > span + span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+.bs3d-cap-title {
+  font-family: var(--bs-serif);
+  font-weight: 400;
+  font-size: 31px;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+  color: var(--bs-ink);
+}
+
+.bs3d-cap-sub {
+  color: var(--bs-accent);
+  font-weight: 500;
+}
+
+.bs3d-cap-year {
+  font-family: var(--bs-sans);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--bs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Arrows ── */
+.bs3d-arrow {
+  position: fixed;
+  top: calc(50% + var(--bs-H) / 2 + 40px);
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bs-ink);
+  z-index: 25;
+  transition: transform 0.35s var(--bs-ease), color 0.35s var(--bs-ease);
+}
+
+.bs3d-arrow-prev {
+  left: 20px;
+}
+
+.bs3d-arrow-next {
+  right: 20px;
+}
+
+.bs3d-arrow-prev:hover {
+  transform: translateX(-3px);
+  color: var(--bs-accent);
+}
+
+.bs3d-arrow-next:hover {
+  transform: translateX(3px);
+  color: var(--bs-accent);
+}
+
+/* ── Footer ── */
+.bs3d-footer {
+  position: fixed;
+  left: 32px;
+  right: 32px;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--bs-muted);
+  z-index: 20;
+}
+
+.bs3d-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bs3d-footer-link {
+  color: var(--bs-ink);
+  text-decoration: none;
+  transition: color 0.3s var(--bs-ease);
+}
+
+.bs3d-footer-link:hover {
+  color: var(--bs-accent);
+}
+
+.bs3d-toast-mask {
+  position: fixed;
+  right: 32px;
+  bottom: 54px;
+  overflow: hidden;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.bs3d-toast {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid var(--bs-accent);
+  background: var(--bs-paper);
+  color: var(--bs-accent);
+  transform: translateY(120%);
+}
+
+/* ── Custom Cursor ── */
+.bs3d-cursor {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  pointer-events: none;
+  z-index: 100;
+  will-change: transform;
+}
+
+@media (pointer: fine) {
+  .bs3d-root.bs3d-custom-cursor .bs3d-cursor {
+    display: block;
+  }
+}
+
+.bs3d-cur-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--bs-ink);
+  background-color: transparent;
+  transform: scale(1);
+  transition:
+    transform 0.5s var(--bs-ease),
+    background-color 0.4s var(--bs-ease),
+    border-color 0.4s var(--bs-ease);
+}
+
+.bs3d-cur-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background-color: var(--bs-ink);
+  transform: scale(1);
+  transition: transform 0.4s var(--bs-ease), background-color 0.35s var(--bs-ease);
+}
+
+.bs3d-cur-lbl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--bs-sans);
+  font-weight: 600;
+  font-size: 9.5px;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  color: var(--bs-accent-fg);
+  text-align: center;
+  transform: scale(0);
+  transition: transform 0.45s var(--bs-ease), color 0.35s var(--bs-ease);
+}
+
+.bs3d-cursor.spine .bs3d-cur-ring {
+  transform: scale(0.72);
+}
+
+.bs3d-cursor.spine .bs3d-cur-dot {
+  transform: scale(1);
+}
+
+.bs3d-cursor.btn .bs3d-cur-ring {
+  transform: scale(0.55);
+}
+
+.bs3d-cursor.btn .bs3d-cur-dot {
+  transform: scale(0);
+}
+
+.bs3d-cursor.open .bs3d-cur-ring {
+  transform: scale(1.75);
+  background-color: var(--bs-accent);
+  border-color: var(--bs-accent);
+}
+
+.bs3d-cursor.open .bs3d-cur-dot {
+  transform: scale(0);
+}
+
+.bs3d-cursor.open .bs3d-cur-lbl {
+  transform: scale(1);
+}
+
+.bs3d-cursor.inv .bs3d-cur-ring {
+  border-color: var(--bs-sheet);
+}
+
+.bs3d-cursor.inv .bs3d-cur-dot {
+  background-color: var(--bs-sheet);
+}
+
+/* ── Detail Sheet Dialog ── */
+.bs3d-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: var(--bs-sheet);
+  visibility: hidden;
+  overflow: hidden;
+  will-change: clip-path, transform;
+  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease);
+}
+
+.bs3d-detail-close {
+  position: fixed;
+  top: 30px;
+  left: 32px;
+  z-index: 5;
+}
+
+.bs3d-detail-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.bs3d-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+  padding: 110px 6vw 56px 7vw;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+}
+
+.bs3d-detail-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 520px;
+  gap: 18px;
+}
+
+.bs3d-d-mask {
+  overflow: hidden;
+}
+
+.bs3d-d-mask-in {
+  display: block;
+  will-change: transform;
+}
+
+.bs3d-detail-sub {
+  color: var(--bs-accent);
+  font-weight: 500;
+}
+
+.bs3d-detail-title {
+  margin: 0;
+  font-family: var(--bs-serif);
+  font-weight: 400;
+  font-size: clamp(38px, 4.8vw, 72px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--bs-ink);
+  text-wrap: balance;
+}
+
+.bs3d-detail-meta {
+  color: var(--bs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bs3d-detail-synopsis {
+  margin: 0;
+  font-family: var(--bs-serif);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 44ch;
+  color: var(--bs-ink);
+}
+
+.bs3d-detail-credit {
+  margin: 0;
+  font-family: var(--bs-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--bs-muted);
+}
+
+.bs3d-detail-watch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
+  margin-top: 10px;
+  border: 1px solid var(--bs-accent);
+  color: var(--bs-accent);
+  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+}
+
+.bs3d-detail-watch:hover {
+  background-color: var(--bs-accent);
+  color: var(--bs-accent-fg);
+}
+
+.bs3d-detail-poster-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.bs3d-detail-poster-wrap {
+  height: min(100%, 78vh);
+  aspect-ratio: 474 / 900;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bs3d-detail-poster-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* ── Intro Blurred Curtain ── */
+.bs3d-intro-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: var(--bs-intro-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--bs-rule);
+  will-change: transform;
+  contain: layout style paint;
+}
+
+.bs3d-intro-mask {
+  overflow: hidden;
+  padding: 6px 0;
+}
+
+.bs3d-intro-title {
+  margin: 0;
+  font-family: var(--bs-serif);
+  font-weight: 400;
+  font-size: clamp(40px, 7vw, 108px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--bs-ink);
+  text-align: center;
+  text-wrap: balance;
+  will-change: transform;
+}
+
+/* ── Responsive (≤ 767px) ── */
+@media (max-width: 767px) {
+  .bs3d-lbl {
+    font-size: 9px;
+  }
+
+  .bs3d-topbar {
+    height: 64px;
+    padding: 0 14px;
+  }
+
+  .bs3d-topbar-right {
+    display: none;
+  }
+
+  .bs3d-logo-primary {
+    font-size: clamp(13.5px, 3.8vw, 17px);
+  }
+
+  .bs3d-logo-secondary {
+    font-size: 7px;
+  }
+
+  .bs3d-tabs {
+    top: calc(50% - var(--bs-H) / 2 - 70px);
+  }
+
+  .bs3d-tab-btn {
+    padding: 0 7px;
+    font-size: 9px;
+  }
+
+  .bs3d-cap-title {
+    font-size: 24px;
+  }
+
+  .bs3d-arrow-prev {
+    left: 6px;
+  }
+
+  .bs3d-arrow-next {
+    right: 6px;
+  }
+
+  .bs3d-footer {
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+  }
+
+  .bs3d-toast-mask {
+    right: 16px;
+    bottom: 42px;
+  }
+
+  .bs3d-detail {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bs3d-detail-close {
+    top: 20px;
+    left: 14px;
+  }
+
+  .bs3d-detail-band {
+    height: 64px;
+    background-color: var(--bs-sheet);
+  }
+
+  .bs3d-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 84px 22px 40px;
+    height: auto;
+    align-items: start;
+  }
+
+  .bs3d-detail-poster-col {
+    order: -1;
+    height: auto;
+  }
+
+  .bs3d-detail-poster-wrap {
+    height: 46svh;
+  }
+
+  .bs3d-detail-title {
+    font-size: 36px;
+  }
+
+  .bs3d-detail-synopsis {
+    font-size: 16px;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .bs3d-tab-ind,
+  .bs3d-tab-btn,
+  .bs3d-cur-ring,
+  .bs3d-cur-dot,
+  .bs3d-cur-lbl {
+    transition-duration: 1ms !important;
+  }
+}
+
