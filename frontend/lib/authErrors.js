@@ -1,6 +1,19 @@
 /**
- * Helpers parse lỗi API auth thành errors theo field cho form.
+ * Helpers chuẩn hóa email & parse lỗi API auth thành errors theo field cho form.
  */
+
+/**
+ * Tự động bổ sung đuôi @gmail.com nếu người dùng chỉ nhập phần tên tài khoản (không có ký tự @).
+ * Nếu đã có @ (vd: @outlook.com, @hust.edu.vn) hoặc rỗng thì giữ nguyên.
+ */
+export function normalizeEmailWithGmail(rawEmail) {
+  const trimmed = String(rawEmail || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.includes("@") || /\s/.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  return `${trimmed.toLowerCase()}@gmail.com`;
+}
 
 /**
  * @param {unknown} error - Error từ apiClient (có .data, .status)

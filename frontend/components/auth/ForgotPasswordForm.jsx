@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { FlashlightPasswordField, OwlMascot } from "@/components/auth/FlashlightPasswordField";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { authApi } from "@/lib/api";
+import { normalizeEmailWithGmail } from "@/lib/authErrors";
 import {
   KeyRound,
   CheckCircle2,
@@ -44,7 +45,12 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
     clearError();
     verifyingRef.current = false;
 
-    if (!email || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+    const normalizedEmail = normalizeEmailWithGmail(email);
+    if (normalizedEmail && normalizedEmail !== email) {
+      setEmail(normalizedEmail);
+    }
+
+    if (!normalizedEmail || !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
       setErrorMsg("Vui lòng nhập địa chỉ email hợp lệ.");
       return;
     }
@@ -52,7 +58,7 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
     setLoading(true);
     try {
       const res = await authApi.forgotPasswordRequestOtp({
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
       });
       setSuccessToast(res?.message || "Đã gửi mã xác thực tới email của bạn.");
       setOtp("");
@@ -190,7 +196,7 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
 
       {/* ==================== BƯỚC 1: NHẬP EMAIL ==================== */}
       {step === "EMAIL" && (
-        <form onSubmit={handleRequestOtp} className="space-y-4">
+        <form onSubmit={handleRequestOtp} className="space-y-4" noValidate>
           <div className="text-left space-y-1 mb-2">
             <h2 className="font-serif text-xl font-semibold text-[#f5ede3]">
               Quên mật khẩu?
@@ -216,11 +222,18 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
             <Input
               id="forgot-email"
               type="email"
-              placeholder="ban@email.com"
+              placeholder="vd: nguyenvana hoặc ban@gmail.com"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
                 clearError();
+              }}
+              onBlur={() => {
+                const normalized = normalizeEmailWithGmail(email);
+                if (normalized && normalized !== email) {
+                  setEmail(normalized);
+                  clearError();
+                }
               }}
               required
               autoFocus

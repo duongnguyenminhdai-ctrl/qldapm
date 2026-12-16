@@ -9,7 +9,11 @@ import { FlashlightPasswordField, OwlMascot } from "@/components/auth/Flashlight
 import { OtpInput } from "@/components/auth/OtpInput";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { authApi, setAuthSession } from "@/lib/api";
-import { parseAuthErrors, validateRegisterFields } from "@/lib/authErrors";
+import {
+  normalizeEmailWithGmail,
+  parseAuthErrors,
+  validateRegisterFields,
+} from "@/lib/authErrors";
 import {
   ShieldCheck,
   AlertCircle,
@@ -55,9 +59,14 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
     setInfoMessage("");
     verifyingRef.current = false;
 
+    const normalizedEmail = normalizeEmailWithGmail(email);
+    if (normalizedEmail && normalizedEmail !== email) {
+      setEmail(normalizedEmail);
+    }
+
     const clientErrors = validateRegisterFields({
       name,
-      email,
+      email: normalizedEmail,
       password,
       confirmPassword,
     });
@@ -73,7 +82,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
     try {
       const res = await authApi.registerRequestOtp({
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         password,
         confirmPassword,
       });
@@ -217,12 +226,19 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
               id="email"
               name="email"
               type="email"
-              placeholder="ban@email.com"
+              placeholder="vd: nguyenvana hoặc ban@gmail.com"
               autoComplete="email"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
                 clearFieldError("email");
+              }}
+              onBlur={() => {
+                const normalized = normalizeEmailWithGmail(email);
+                if (normalized && normalized !== email) {
+                  setEmail(normalized);
+                  clearFieldError("email");
+                }
               }}
               error={fieldErrors.email}
             />
