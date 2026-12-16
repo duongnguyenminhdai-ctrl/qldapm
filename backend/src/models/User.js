@@ -67,8 +67,11 @@ const userSchema = new mongoose.Schema(
     },
     googleId: {
       type: String,
-      default: null,
-      index: { sparse: true, unique: true },
+      default: undefined,
+      index: {
+        unique: true,
+        partialFilterExpression: { googleId: { $type: "string" } },
+      },
     },
     avatar: {
       type: String,
