@@ -197,7 +197,7 @@ export function AdminClient() {
   ];
 
   return (
-    <div className="admin-portal-wrapper relative min-h-[100dvh] bg-[#F7F4EB] dark:bg-[#141210] text-[#2D241E] dark:text-[#f5ede3] flex flex-col md:flex-row overflow-x-hidden selection:bg-[#c3a47b]/30 selection:text-[#f5ede3] transition-colors duration-300">
+    <div className="admin-portal-wrapper relative min-h-[100dvh] bg-[#F7F4EB] dark:bg-[#141210] text-[#2D241E] dark:text-[#f5ede3] flex flex-col md:flex-row overflow-x-clip selection:bg-[#c3a47b]/30 selection:text-[#f5ede3] transition-colors duration-300">
       {/* 3D Ambient Dust Particles Canvas */}
       <AdminDustBackground />
 

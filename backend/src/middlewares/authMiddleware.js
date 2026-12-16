@@ -38,7 +38,7 @@ const getUserCachedStatus = async (userId) => {
     return cached.data;
   }
   const user = await User.findById(userId)
-    .select("status role isBanned isPro proExpiresAt tokenVersion")
+    .select("status role isBanned banReason banExpiresAt deletedAt scheduledPurgeAt isPro proExpiresAt tokenVersion")
     .lean();
   if (user) {
     userStatusCache.set(String(userId), {
@@ -47,6 +47,24 @@ const getUserCachedStatus = async (userId) => {
     });
   }
   return user;
+};
+
+const resolveActiveLockStatus = async (userId, userDoc) => {
+  if (!userDoc) return { isBlocked: false, isDeleted: false };
+  const isDeleted = userDoc.status === "DELETED" || Boolean(userDoc.deletedAt);
+  if (isDeleted) {
+    return { isBlocked: false, isDeleted: true };
+  }
+  const hasLock = userDoc.status === "BLOCKED" || Boolean(userDoc.isBanned);
+  if (hasLock && userDoc.banExpiresAt && new Date(userDoc.banExpiresAt) <= new Date()) {
+    await User.updateOne(
+      { _id: userId },
+      { $set: { status: "ACTIVE", isBanned: false, banReason: "", banExpiresAt: null } }
+    );
+    invalidateUserStatusCache(userId);
+    return { isBlocked: false, isDeleted: false };
+  }
+  return { isBlocked: hasLock, isDeleted: false };
 };
 
 const invalidateUserStatusCache = (userId) => {
@@ -115,11 +133,22 @@ const protect = async (req, res, next) => {
       });
     }
 
-    if (currentUser.status === "BLOCKED" || currentUser.isBanned) {
+    const lockState = await resolveActiveLockStatus(decoded.id, currentUser);
+    if (lockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (lockState.isBlocked) {
       return res.status(403).json({
         success: false,
         code: "ACCOUNT_BANNED",
-        message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+        banExpiresAt: currentUser.banExpiresAt || null,
+        message:
+          currentUser.banReason ||
+          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
       });
     }
 
@@ -149,11 +178,22 @@ const protect = async (req, res, next) => {
                 message: "Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.",
               });
             }
-            if (user.status === "BLOCKED" || user.isBanned) {
+            const refreshLockState = await resolveActiveLockStatus(user._id, user);
+            if (refreshLockState.isDeleted) {
+              return res.status(403).json({
+                success: false,
+                code: "ACCOUNT_DELETED",
+                message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+              });
+            }
+            if (refreshLockState.isBlocked) {
               return res.status(403).json({
                 success: false,
                 code: "ACCOUNT_BANNED",
-                message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+                banExpiresAt: user.banExpiresAt || null,
+                message:
+                  user.banReason ||
+                  "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
               });
             }
             req.user = {
@@ -207,11 +247,20 @@ const requireAdmin = async (req, res, next) => {
       });
     }
 
-    if (user.status === "BLOCKED" || user.isBanned) {
+    const adminLockState = await resolveActiveLockStatus(user._id, user);
+    if (adminLockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (adminLockState.isBlocked) {
       return res.status(403).json({
         success: false,
         code: "ACCOUNT_BANNED",
-        message: "Tài khoản của bạn đã bị khóa.",
+        banExpiresAt: user.banExpiresAt || null,
+        message: user.banReason || "Tài khoản của bạn đã bị khóa.",
       });
     }
 
@@ -255,11 +304,20 @@ const requirePro = async (req, res, next) => {
       });
     }
 
-    if (user.status === "BLOCKED" || user.isBanned) {
+    const adminLockState = await resolveActiveLockStatus(user._id, user);
+    if (adminLockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (adminLockState.isBlocked) {
       return res.status(403).json({
         success: false,
         code: "ACCOUNT_BANNED",
-        message: "Tài khoản của bạn đã bị khóa.",
+        banExpiresAt: user.banExpiresAt || null,
+        message: user.banReason || "Tài khoản của bạn đã bị khóa.",
       });
     }
 
@@ -313,7 +371,9 @@ const optionalProtect = async (req, res, next) => {
     if (
       !currentUser ||
       currentUser.status === "BLOCKED" ||
+      currentUser.status === "DELETED" ||
       currentUser.isBanned ||
+      currentUser.deletedAt ||
       (Number(decoded.tv) || 0) !== (Number(currentUser.tokenVersion) || 0)
     ) {
       req.user = null;
@@ -343,6 +403,7 @@ module.exports = {
   requirePro,
   optionalProtect,
   invalidateUserStatusCache,
+  resolveActiveLockStatus,
   getJwtSecret,
   generateToken,
   getUserCachedStatus,

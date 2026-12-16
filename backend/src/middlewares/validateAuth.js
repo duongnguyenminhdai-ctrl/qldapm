@@ -103,8 +103,9 @@ const updateProfileValidation = [
 
 const changePasswordValidation = [
   body("currentPassword")
-    .notEmpty()
-    .withMessage("Vui lòng nhập mật khẩu hiện tại."),
+    .optional({ values: "falsy" })
+    .isString()
+    .withMessage("Mật khẩu hiện tại không hợp lệ."),
   body("newPassword")
     .notEmpty()
     .withMessage("Vui lòng nhập mật khẩu mới.")

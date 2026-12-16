@@ -14,7 +14,10 @@ const {
   generateToken,
   getJwtSecret,
   invalidateUserStatusCache,
+  resolveActiveLockStatus,
 } = require("../middlewares/authMiddleware");
+const { emitSessionRevoked } = require("../utils/sessionRevocation");
+const { createAndSendNotification } = require("../services/notification.service");
 
 /**
  * Sinh mã OTP 6 chữ số ngẫu nhiên an toàn và bản băm bcrypt tương ứng.
@@ -99,6 +102,9 @@ const formatUser = (user) => {
     cardInventory: user.cardInventory || [],
     isVerified: user.isVerified ?? true,
     authProvider: user.authProvider || "LOCAL",
+    hasPassword: user.hasPassword !== false,
+    banExpiresAt: user.banExpiresAt || null,
+    deletedAt: user.deletedAt || null,
   };
 };
 
@@ -334,11 +340,25 @@ const forgotPasswordRequestOtp = async (req, res, next) => {
       });
     }
 
-    if (user.status === "BLOCKED" || user.isBanned) {
+    const loginLockState = await resolveActiveLockStatus(user._id, user);
+    if (loginLockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (loginLockState.isBlocked) {
+      const expiryNotice = user.banExpiresAt
+        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
+        : "";
       return res.status(403).json({
         success: false,
         code: "ACCOUNT_BANNED",
-        message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+        banExpiresAt: user.banExpiresAt || null,
+        message:
+          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
+          expiryNotice,
       });
     }
 
@@ -527,11 +547,19 @@ const resetPassword = async (req, res, next) => {
     }
 
     user.password = newPassword;
+    user.hasPassword = true;
     user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     user.failedLoginAttempts = 0;
     user.lockUntil = null;
     await user.save();
     invalidateUserStatusCache(user._id);
+    emitSessionRevoked({
+      userId: user._id,
+      code: "SESSION_REVOKED",
+      reason: "Mật khẩu tài khoản vừa được đặt lại. Vui lòng đăng nhập lại.",
+      newTokenVersion: user.tokenVersion,
+      disconnectSockets: true,
+    });
 
     await OtpVerification.deleteMany({ email: cleanEmail, type: "RESET_PASSWORD" });
 
@@ -718,6 +746,7 @@ const googleLogin = async (req, res, next) => {
         name: name || "Học viên Google",
         email: cleanEmail,
         password: randomPassword,
+        hasPassword: false,
         avatar: picture || "",
         googleId,
         authProvider: "GOOGLE",
@@ -727,12 +756,33 @@ const googleLogin = async (req, res, next) => {
         streak: 1,
         lastActiveDate: getVietnamDateString(),
       });
+
+      // Thông báo chuông 1 lần gợi ý thiết lập mật khẩu đăng nhập Email cho user Google mới
+      createAndSendNotification({
+        recipientId: user._id,
+        type: "SYSTEM",
+        title: "Thiết lập mật khẩu đăng nhập",
+        message:
+          "Bạn vừa đăng nhập bằng Google lần đầu. Hãy vào Hồ sơ -> Đổi mật khẩu & Bảo mật để tạo mật khẩu đăng nhập bằng Email khi cần.",
+        link: "/profile?tab=security",
+      }).catch(() => {});
     } else {
-      if (user.status === "BLOCKED" || user.isBanned) {
+      const lockState = await resolveActiveLockStatus(user._id, user);
+      if (lockState.isDeleted) {
+        return res.status(403).json({
+          success: false,
+          code: "ACCOUNT_DELETED",
+          message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+        });
+      }
+      if (lockState.isBlocked) {
         return res.status(403).json({
           success: false,
           code: "ACCOUNT_BANNED",
-          message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+          banExpiresAt: user.banExpiresAt || null,
+          message:
+            user.banReason ||
+            "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
         });
       }
 
@@ -812,11 +862,25 @@ const login = async (req, res, next) => {
       });
     }
 
-    if (user.status === "BLOCKED" || user.isBanned) {
+    const loginLockState = await resolveActiveLockStatus(user._id, user);
+    if (loginLockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (loginLockState.isBlocked) {
+      const expiryNotice = user.banExpiresAt
+        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
+        : "";
       return res.status(403).json({
         success: false,
         code: "ACCOUNT_BANNED",
-        message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+        banExpiresAt: user.banExpiresAt || null,
+        message:
+          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
+          expiryNotice,
       });
     }
 
@@ -995,10 +1059,10 @@ const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if (!newPassword || !confirmPassword) {
       return res.status(400).json({
         success: false,
-        message: "Vui lòng nhập đầy đủ mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu.",
+        message: "Vui lòng nhập mật khẩu mới và xác nhận mật khẩu.",
       });
     }
 
@@ -1016,13 +1080,6 @@ const changePassword = async (req, res, next) => {
       });
     }
 
-    if (newPassword === currentPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "Mật khẩu mới không được trùng với mật khẩu hiện tại.",
-      });
-    }
-
     const user = await User.findById(req.user.id).select("+password");
     if (!user) {
       return res.status(404).json({
@@ -1031,26 +1088,51 @@ const changePassword = async (req, res, next) => {
       });
     }
 
-    const isMatch = await user.matchPassword(currentPassword);
-    if (!isMatch) {
-      return res.status(400).json({
-        success: false,
-        message: "Mật khẩu hiện tại không chính xác.",
-      });
+    const requiresCurrentPassword = user.hasPassword !== false;
+    if (requiresCurrentPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Vui lòng nhập đầy đủ mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu.",
+        });
+      }
+      if (newPassword === currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "Mật khẩu mới không được trùng với mật khẩu hiện tại.",
+        });
+      }
+      const isMatch = await user.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(400).json({
+          success: false,
+          message: "Mật khẩu hiện tại không chính xác.",
+        });
+      }
     }
 
     user.password = newPassword;
+    user.hasPassword = true;
     user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     await user.save();
     invalidateUserStatusCache(user._id);
+    emitSessionRevoked({
+      userId: user._id,
+      code: "SESSION_REVOKED",
+      reason: "Mật khẩu tài khoản vừa được thay đổi từ một thiết bị khác. Vui lòng đăng nhập lại.",
+      newTokenVersion: user.tokenVersion,
+    });
 
     const freshToken = generateToken(user._id, user.tokenVersion);
 
     return res.status(200).json({
       success: true,
-      message: "Đổi mật khẩu thành công. Vui lòng ghi nhớ mật khẩu mới của bạn.",
+      message: requiresCurrentPassword
+        ? "Đổi mật khẩu thành công. Vui lòng ghi nhớ mật khẩu mới của bạn."
+        : "Thiết lập mật khẩu đăng nhập thành công!",
       data: {
         token: freshToken,
+        hasPassword: true,
       },
     });
   } catch (error) {

@@ -210,8 +210,9 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
               {/* Preview nhỏ thẻ bài */}
               <div className="flex items-center gap-3 p-2.5 rounded-xl border border-amber-600/25 dark:border-amber-500/20 bg-[#f5ede0] dark:bg-[#16120f]">
                 <img
-                  src={`/image/card/${selectedCardId}.png`}
+                  src={`/image/card/${selectedCardId}.webp`}
                   alt=""
+                  decoding="async"
                   className="h-14 w-auto rounded object-cover border border-amber-600/35 dark:border-amber-500/30"
                 />
                 <div className="min-w-0">

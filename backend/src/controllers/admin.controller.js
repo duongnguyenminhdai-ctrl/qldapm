@@ -5,6 +5,7 @@ const ServicePackage = require("../models/ServicePackage");
 const bcrypt = require("bcryptjs");
 const { getIo } = require("../config/socketInstance");
 const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
+const { emitSessionRevoked } = require("../utils/sessionRevocation");
 
 /**
  * Tự động chuyển trạng thái các đơn 'PENDING' quá 30 phút sang 'EXPIRED'
@@ -54,7 +55,94 @@ function getVietnamDateBounds() {
   const mondayDate = date - daysToMonday;
   const weekStart = new Date(Date.UTC(year, month, mondayDate) - 7 * 3600 * 1000);
 
-  return { weekStart, monthStart, yearStart };
+  // 4. Today start (00:00:00 VN của ngày hiện tại)
+  const todayStart = new Date(Date.UTC(year, month, date) - 7 * 3600 * 1000);
+
+  return { todayStart, weekStart, monthStart, yearStart, vnNow };
+}
+
+function formatVnYmd(dateObj) {
+  const vn = new Date(dateObj.getTime() + 7 * 3600 * 1000);
+  const y = vn.getUTCFullYear();
+  const m = String(vn.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(vn.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseVnDateRange(rawStart, rawEnd) {
+  const todayYmd = formatVnYmd(new Date());
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const endYmd = dateRe.test(String(rawEnd || "").trim()) ? String(rawEnd).trim() : todayYmd;
+
+  const [ey, em, ed] = endYmd.split("-").map(Number);
+  const defaultStartDate = new Date(Date.UTC(ey, em - 1, ed - 29) - 7 * 3600 * 1000);
+  const startYmd = dateRe.test(String(rawStart || "").trim())
+    ? String(rawStart).trim()
+    : formatVnYmd(defaultStartDate);
+
+  let effectiveStart = startYmd <= endYmd ? startYmd : endYmd;
+  const effectiveEnd = startYmd <= endYmd ? endYmd : startYmd;
+
+  const [sy, sm, sd] = effectiveStart.split("-").map(Number);
+  const [fy, fm, fd] = effectiveEnd.split("-").map(Number);
+  const startUtc = new Date(Date.UTC(sy, sm - 1, sd) - 7 * 3600 * 1000);
+  const endExclusiveUtc = new Date(Date.UTC(fy, fm - 1, fd + 1) - 7 * 3600 * 1000);
+
+  const daySpan = Math.max(
+    1,
+    Math.round((endExclusiveUtc.getTime() - startUtc.getTime()) / (24 * 3600 * 1000))
+  );
+  if (daySpan > 366) {
+    const cappedStart = new Date(endExclusiveUtc.getTime() - 366 * 24 * 3600 * 1000);
+    effectiveStart = formatVnYmd(cappedStart);
+    return {
+      startYmd: effectiveStart,
+      endYmd: effectiveEnd,
+      startUtc: cappedStart,
+      endExclusiveUtc,
+      daySpan: 366,
+    };
+  }
+
+  return {
+    startYmd: effectiveStart,
+    endYmd: effectiveEnd,
+    startUtc,
+    endExclusiveUtc,
+    daySpan,
+  };
+}
+
+async function autoUnbanExpiredUsers() {
+  try {
+    await User.updateMany(
+      {
+        status: "BLOCKED",
+        banExpiresAt: { $ne: null, $lte: new Date() },
+      },
+      {
+        $set: {
+          status: "ACTIVE",
+          isBanned: false,
+          banReason: "",
+          banExpiresAt: null,
+        },
+      }
+    );
+  } catch (err) {
+    console.warn("[Admin] Lỗi tự mở khóa tài khoản hết hạn:", err.message);
+  }
+}
+
+async function purgeExpiredDeletedUsers() {
+  try {
+    await User.deleteMany({
+      status: "DELETED",
+      scheduledPurgeAt: { $ne: null, $lte: new Date() },
+    });
+  } catch (err) {
+    console.warn("[Admin] Lỗi dọn dẹp tài khoản xóa mềm quá hạn 7 ngày:", err.message);
+  }
 }
 
 /* ==========================================================================
@@ -63,8 +151,8 @@ function getVietnamDateBounds() {
  * ========================================================================== */
 const getDashboardStats = async (req, res, next) => {
   try {
-    // 1. Quét và dọn các đơn PENDING quá hạn 15 phút
-    await cleanupExpiredPendingTransactions();
+    // 1. Quét và dọn các đơn PENDING quá hạn + tài khoản xóa mềm quá 7 ngày
+    await Promise.all([cleanupExpiredPendingTransactions(), purgeExpiredDeletedUsers()]);
 
     const { revenueRange = "all" } = req.query; // 'week' | 'month' | 'year' | 'all'
     const { weekStart, monthStart, yearStart } = getVietnamDateBounds();
@@ -74,6 +162,7 @@ const getDashboardStats = async (req, res, next) => {
       totalUsers,
       newUsersThisWeek,
       proUsersCount,
+      deletedUsersCount,
       activeRooms,
       revAllRes,
       revYearRes,
@@ -81,9 +170,10 @@ const getDashboardStats = async (req, res, next) => {
       revWeekRes,
       recentTransactions,
     ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ createdAt: { $gte: oneWeekAgo } }),
-      User.countDocuments({ isPro: true }),
+      User.countDocuments({ status: { $ne: "DELETED" } }),
+      User.countDocuments({ status: { $ne: "DELETED" }, createdAt: { $gte: oneWeekAgo } }),
+      User.countDocuments({ status: { $ne: "DELETED" }, isPro: true }),
+      User.countDocuments({ status: "DELETED" }),
       Room.countDocuments({ isActive: true }),
       Transaction.aggregate([
         { $match: { status: "SUCCESS" } },
@@ -122,12 +212,151 @@ const getDashboardStats = async (req, res, next) => {
         totalUsers,
         newUsersThisWeek,
         proUsersCount,
+        deletedUsersCount,
         activeRooms,
         totalRevenue: selectedRangeData.total,
         successTransactions: selectedRangeData.count,
         revenueRange,
         revenueByRange,
         recentTransactions,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/admin/revenue-analytics?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
+ * Thống kê doanh thu VNPay VIP theo ngày/tháng/năm + khoảng lịch tự chọn
+ */
+const getRevenueAnalytics = async (req, res, next) => {
+  try {
+    await cleanupExpiredPendingTransactions();
+    const { todayStart, monthStart, yearStart } = getVietnamDateBounds();
+    const { startYmd, endYmd, startUtc, endExclusiveUtc, daySpan } = parseVnDateRange(
+      req.query.startDate,
+      req.query.endDate
+    );
+
+    const granularity = daySpan <= 62 ? "day" : "month";
+    const dateFormat = granularity === "day" ? "%Y-%m-%d" : "%Y-%m";
+
+    const [todayRes, monthRes, yearRes, rangeRes, seriesRaw, packageBreakdown] = await Promise.all([
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: todayStart } } },
+        { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      ]),
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: monthStart } } },
+        { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      ]),
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: yearStart } } },
+        { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      ]),
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: startUtc, $lt: endExclusiveUtc } } },
+        { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+      ]),
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: startUtc, $lt: endExclusiveUtc } } },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: dateFormat,
+                date: "$createdAt",
+                timezone: "+07:00",
+              },
+            },
+            total: { $sum: "$amount" },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+      Transaction.aggregate([
+        { $match: { status: "SUCCESS", createdAt: { $gte: startUtc, $lt: endExclusiveUtc } } },
+        {
+          $group: {
+            _id: "$packageCode",
+            total: { $sum: "$amount" },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { total: -1 } },
+      ]),
+    ]);
+
+    const seriesMap = new Map(seriesRaw.map((item) => [item._id, item]));
+    const series = [];
+
+    if (granularity === "day") {
+      const [sy, sm, sd] = startYmd.split("-").map(Number);
+      for (let i = 0; i < daySpan; i++) {
+        const dUtc = new Date(Date.UTC(sy, sm - 1, sd + i));
+        const key = `${dUtc.getUTCFullYear()}-${String(dUtc.getUTCMonth() + 1).padStart(
+          2,
+          "0"
+        )}-${String(dUtc.getUTCDate()).padStart(2, "0")}`;
+        const label = `${String(dUtc.getUTCDate()).padStart(2, "0")}/${String(
+          dUtc.getUTCMonth() + 1
+        ).padStart(2, "0")}`;
+        const found = seriesMap.get(key);
+        series.push({
+          key,
+          label,
+          total: found?.total || 0,
+          count: found?.count || 0,
+        });
+      }
+    } else {
+      const [sy, sm] = startYmd.split("-").map(Number);
+      const [ey, em] = endYmd.split("-").map(Number);
+      let cy = sy;
+      let cm = sm;
+      while (cy < ey || (cy === ey && cm <= em)) {
+        const key = `${cy}-${String(cm).padStart(2, "0")}`;
+        const label = `${String(cm).padStart(2, "0")}/${cy}`;
+        const found = seriesMap.get(key);
+        series.push({
+          key,
+          label,
+          total: found?.total || 0,
+          count: found?.count || 0,
+        });
+        cm += 1;
+        if (cm > 12) {
+          cm = 1;
+          cy += 1;
+        }
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        granularity,
+        startDate: startYmd,
+        endDate: endYmd,
+        summary: {
+          today: { total: todayRes[0]?.total || 0, count: todayRes[0]?.count || 0 },
+          month: { total: monthRes[0]?.total || 0, count: monthRes[0]?.count || 0 },
+          year: { total: yearRes[0]?.total || 0, count: yearRes[0]?.count || 0 },
+          range: {
+            total: rangeRes[0]?.total || 0,
+            count: rangeRes[0]?.count || 0,
+            startDate: startYmd,
+            endDate: endYmd,
+          },
+        },
+        series,
+        packageBreakdown: packageBreakdown.map((item) => ({
+          packageCode: item._id || "PRO",
+          total: item.total || 0,
+          count: item.count || 0,
+        })),
       },
     });
   } catch (error) {
@@ -247,6 +476,8 @@ const getTransactions = async (req, res, next) => {
  */
 const getUsers = async (req, res, next) => {
   try {
+    await Promise.all([autoUnbanExpiredUsers(), purgeExpiredDeletedUsers()]);
+
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 10));
     const skip = (page - 1) * limit;
@@ -273,14 +504,16 @@ const getUsers = async (req, res, next) => {
       }
     }
 
-    // Lọc theo Status (hỗ trợ cả các tài khoản cũ chưa gán trường status mặc định)
-    if (status && status !== "ALL" && ["ACTIVE", "BLOCKED"].includes(status.toUpperCase())) {
+    // Lọc theo Status: mặc định "ALL" ẩn user đã xóa mềm (chỉ hiện khi chọn status=DELETED)
+    if (status && status !== "ALL" && ["ACTIVE", "BLOCKED", "DELETED"].includes(status.toUpperCase())) {
       const targetStatus = status.toUpperCase();
       if (targetStatus === "ACTIVE") {
         filter.status = { $in: ["ACTIVE", null, ""] };
       } else {
         filter.status = targetStatus;
       }
+    } else {
+      filter.status = { $ne: "DELETED" };
     }
 
     // Lọc theo gói Pro
@@ -455,6 +688,7 @@ const updateUser = async (req, res, next) => {
       }
     }
 
+    const prevRole = user.role;
     const isNowBlocked = req.body.status === "BLOCKED";
 
     const updatableFields = [
@@ -494,9 +728,21 @@ const updateUser = async (req, res, next) => {
       if (req.body.reason) {
         user.banReason = req.body.reason;
       }
+      user.banExpiresAt = req.body.banExpiresAt
+        ? new Date(req.body.banExpiresAt)
+        : user.banExpiresAt || null;
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     } else if (req.body.status === "ACTIVE") {
       user.isBanned = false;
       user.banReason = "";
+      user.banExpiresAt = null;
+      user.deletedAt = null;
+      user.scheduledPurgeAt = null;
+    }
+
+    const roleChanged = Boolean(req.body.role && req.body.role !== prevRole);
+    if (roleChanged) {
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     }
 
     await user.save();
@@ -505,6 +751,22 @@ const updateUser = async (req, res, next) => {
 
     if (isNowBlocked) {
       await handleAccountBannedRealtime(user, req.body.reason);
+      emitSessionRevoked({
+        userId: user._id,
+        code: "ACCOUNT_LOCKED",
+        reason: user.banReason,
+        banExpiresAt: user.banExpiresAt,
+        newTokenVersion: user.tokenVersion,
+        disconnectSockets: true,
+      });
+    } else if (roleChanged) {
+      emitSessionRevoked({
+        userId: user._id,
+        code: "SESSION_REVOKED",
+        reason: "Vai trò tài khoản của bạn đã được Quản trị viên thay đổi. Vui lòng đăng nhập lại.",
+        newTokenVersion: user.tokenVersion,
+        disconnectSockets: true,
+      });
     }
 
     return res.status(200).json({
@@ -520,12 +782,13 @@ const updateUser = async (req, res, next) => {
 };
 
 /**
- * DELETE /api/admin/users/:id
- * Khóa tài khoản (soft delete: set status = 'BLOCKED').
+ * PUT /api/admin/users/:id/lock
+ * Khóa (có thời hạn hoặc vĩnh viễn) hoặc mở khóa tài khoản người dùng kèm thu hồi phiên realtime
  */
-const deleteUser = async (req, res, next) => {
+const lockUser = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const { action = "lock", durationHours = null, reason = "" } = req.body || {};
     const user = await User.findById(id);
 
     if (!user) {
@@ -542,17 +805,172 @@ const deleteUser = async (req, res, next) => {
       });
     }
 
-    // Toggle hoặc gán BLOCKED
+    if (action === "unlock") {
+      user.status = "ACTIVE";
+      user.isBanned = false;
+      user.banReason = "";
+      user.banExpiresAt = null;
+      await user.save();
+      invalidateUserStatusCache(user._id);
+
+      return res.status(200).json({
+        success: true,
+        message: "Đã mở khóa tài khoản thành công.",
+        data: {
+          status: user.status,
+          isBanned: user.isBanned,
+          banReason: user.banReason,
+          banExpiresAt: user.banExpiresAt,
+        },
+      });
+    }
+
+    const parsedHours =
+      durationHours !== null && durationHours !== undefined && durationHours !== ""
+        ? Number(durationHours)
+        : null;
+    const banExpiresAt =
+      parsedHours && !Number.isNaN(parsedHours) && parsedHours > 0
+        ? new Date(Date.now() + parsedHours * 3600 * 1000)
+        : null;
+
+    user.status = "BLOCKED";
+    user.isBanned = true;
+    user.banExpiresAt = banExpiresAt;
+    user.banReason =
+      String(reason || "").trim() ||
+      "Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc theo quyết định của Quản trị viên.";
+    user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
+    await user.save();
+
+    await handleAccountBannedRealtime(user, user.banReason);
+    emitSessionRevoked({
+      userId: user._id,
+      code: "ACCOUNT_LOCKED",
+      reason: user.banReason,
+      banExpiresAt: user.banExpiresAt,
+      newTokenVersion: user.tokenVersion,
+      disconnectSockets: true,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: banExpiresAt
+        ? `Đã khóa tài khoản đến ${banExpiresAt.toLocaleString("vi-VN")}.`
+        : "Đã khóa tài khoản vĩnh viễn thành công.",
+      data: {
+        status: user.status,
+        isBanned: user.isBanned,
+        banReason: user.banReason,
+        banExpiresAt: user.banExpiresAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * DELETE /api/admin/users/:id
+ * Hỗ trợ:
+ * - mode === "soft-delete": Xóa mềm giữ 7 ngày chờ khôi phục trước khi tự xóa vĩnh viễn
+ * - mode === "permanent": Xóa vĩnh viễn khỏi cơ sở dữ liệu
+ * - Mặc định: Giữ tương thích toggle khóa / mở khóa cũ
+ */
+const deleteUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const mode = req.body?.mode || req.query?.mode || "";
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng.",
+      });
+    }
+
+    if (String(req.user.id) === String(user._id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Bạn không thể tự thao tác khóa/xóa tài khoản của chính mình.",
+      });
+    }
+
+    if (mode === "soft-delete") {
+      const now = new Date();
+      const purgeAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      user.status = "DELETED";
+      user.isBanned = true;
+      user.deletedAt = now;
+      user.scheduledPurgeAt = purgeAt;
+      user.banExpiresAt = null;
+      user.banReason =
+        String(req.body?.reason || "").trim() ||
+        "Tài khoản đã được đưa vào danh sách xóa (có thể khôi phục trong vòng 7 ngày).";
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
+      await user.save();
+
+      emitSessionRevoked({
+        userId: user._id,
+        code: "ACCOUNT_DELETED",
+        reason: user.banReason,
+        newTokenVersion: user.tokenVersion,
+        disconnectSockets: true,
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Đã xóa mềm tài khoản (lưu trữ khôi phục 7 ngày).",
+        data: {
+          status: user.status,
+          deletedAt: user.deletedAt,
+          scheduledPurgeAt: user.scheduledPurgeAt,
+        },
+      });
+    }
+
+    if (mode === "permanent") {
+      if (user.role === "ADMIN") {
+        const adminCount = await User.countDocuments({ role: "ADMIN", status: { $ne: "DELETED" } });
+        if (adminCount <= 1) {
+          return res.status(400).json({
+            success: false,
+            message: "Không thể xóa vĩnh viễn tài khoản Quản trị viên duy nhất còn lại.",
+          });
+        }
+      }
+
+      emitSessionRevoked({
+        userId: user._id,
+        code: "ACCOUNT_DELETED",
+        reason: "Tài khoản của bạn đã bị xóa vĩnh viễn bởi Quản trị viên.",
+        disconnectSockets: true,
+      });
+      await User.deleteOne({ _id: user._id });
+
+      return res.status(200).json({
+        success: true,
+        message: "Đã xóa vĩnh viễn tài khoản khỏi hệ thống.",
+      });
+    }
+
+    // Mặc định: giữ tương thích toggle BLOCKED / ACTIVE
     const isLocking = user.status !== "BLOCKED";
     user.status = isLocking ? "BLOCKED" : "ACTIVE";
     user.isBanned = isLocking;
     if (isLocking) {
+      const durationHours = Number(req.body?.durationHours) || 0;
+      user.banExpiresAt =
+        durationHours > 0 ? new Date(Date.now() + durationHours * 3600 * 1000) : null;
       user.banReason =
         req.body?.reason ||
         req.query?.reason ||
         "Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc theo quyết định của Quản trị viên.";
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     } else {
       user.banReason = "";
+      user.banExpiresAt = null;
     }
     await user.save();
 
@@ -560,6 +978,14 @@ const deleteUser = async (req, res, next) => {
 
     if (isLocking) {
       await handleAccountBannedRealtime(user, user.banReason);
+      emitSessionRevoked({
+        userId: user._id,
+        code: "ACCOUNT_LOCKED",
+        reason: user.banReason,
+        banExpiresAt: user.banExpiresAt,
+        newTokenVersion: user.tokenVersion,
+        disconnectSockets: true,
+      });
     }
 
     return res.status(200).json({
@@ -572,7 +998,43 @@ const deleteUser = async (req, res, next) => {
         status: user.status,
         isBanned: user.isBanned,
         banReason: user.banReason,
+        banExpiresAt: user.banExpiresAt,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/admin/users/:id/restore
+ * Khôi phục tài khoản đang trong trạng thái xóa mềm (DELETED -> ACTIVE)
+ */
+const restoreUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng.",
+      });
+    }
+
+    user.status = "ACTIVE";
+    user.isBanned = false;
+    user.deletedAt = null;
+    user.scheduledPurgeAt = null;
+    user.banReason = "";
+    user.banExpiresAt = null;
+    await user.save();
+    invalidateUserStatusCache(user._id);
+
+    return res.status(200).json({
+      success: true,
+      message: `Đã khôi phục tài khoản ${user.name} thành công.`,
+      data: { user },
     });
   } catch (error) {
     next(error);
@@ -979,7 +1441,16 @@ const changeAdminPassword = async (req, res, next) => {
     }
 
     adminUser.password = newPassword;
+    adminUser.hasPassword = true;
+    adminUser.tokenVersion = (Number(adminUser.tokenVersion) || 0) + 1;
     await adminUser.save();
+    emitSessionRevoked({
+      userId: adminUser._id,
+      code: "SESSION_REVOKED",
+      reason: "Mật khẩu tài khoản quản trị vừa được cập nhật. Vui lòng đăng nhập lại.",
+      newTokenVersion: adminUser.tokenVersion,
+      disconnectSockets: true,
+    });
 
     return res.status(200).json({
       success: true,
@@ -1096,10 +1567,13 @@ const giftCards = async (req, res, next) => {
 
 module.exports = {
   getDashboardStats,
+  getRevenueAnalytics,
   getTransactions,
   getUsers,
   updateUser,
+  lockUser,
   deleteUser,
+  restoreUser,
   getServicePackages,
   createServicePackage,
   updateServicePackage,

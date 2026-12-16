@@ -117,8 +117,9 @@ export function ReflectiveCard({
         )}
       >
         <img
-          src={`/image/card/${cardId}.png`}
+          src={`/image/card/${cardId}.webp`}
           alt={name}
+          decoding="async"
           className={cn(
             "w-full h-full object-cover pointer-events-none transition-all duration-300",
             !isOwned && "grayscale opacity-50",

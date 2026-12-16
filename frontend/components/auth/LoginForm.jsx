@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FlashlightPasswordField, OwlMascot } from "./FlashlightPasswordField";
-import { authApi, setAuthSession } from "@/lib/api";
+import { authApi, setAuthSession, REVOKE_NOTICE_KEY } from "@/lib/api";
 import {
   normalizeEmailWithGmail,
   parseAuthErrors,
@@ -25,7 +25,38 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
+  const [revokeNotice, setRevokeNotice] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const revokedCode =
+      searchParams.get("revoked") ||
+      (searchParams.get("session_expired") ? "SESSION_EXPIRED" : "");
+    let message = "";
+
+    try {
+      const raw = window.sessionStorage.getItem(REVOKE_NOTICE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.reason) message = parsed.reason;
+        window.sessionStorage.removeItem(REVOKE_NOTICE_KEY);
+      }
+    } catch (_) {}
+
+    if (!message && revokedCode) {
+      if (revokedCode === "ACCOUNT_DELETED") {
+        message = "Tài khoản của bạn đã bị xóa hoặc tạm ngưng bởi Quản trị viên.";
+      } else if (revokedCode === "ACCOUNT_LOCKED" || revokedCode === "ACCOUNT_BANNED") {
+        message = "Tài khoản của bạn hiện đang bị khóa.";
+      } else {
+        message = "Phiên đăng nhập đã hết hạn hoặc vừa bị thu hồi. Vui lòng đăng nhập lại.";
+      }
+    }
+
+    if (message) {
+      setRevokeNotice(message);
+    }
+  }, [searchParams]);
 
   const clearFieldError = (field) => {
     setFieldErrors((prev) => {
@@ -83,6 +114,14 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
 
   return (
     <>
+      {revokeNotice ? (
+        <div
+          role="status"
+          className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed"
+        >
+          {revokeNotice}
+        </div>
+      ) : null}
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         {/* Ô Email: Không gắn đèn pin, con cú đậu gọn gàng trên nhãn */}
         <div className="relative">

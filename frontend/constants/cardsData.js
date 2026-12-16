@@ -6,7 +6,7 @@
 export const SCHOLAR_CARDS = [
   {
     id: 1,
-    image: "/image/card/1.png",
+    image: "/image/card/1.webp",
     tarotNumber: "XI",
     tarotName: "Justice",
     name: "Bậc Thầy Công Lý (Justice)",
@@ -19,7 +19,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 2,
-    image: "/image/card/2.png",
+    image: "/image/card/2.webp",
     tarotNumber: "XIV",
     tarotName: "Temperance",
     name: "Kỷ Luật Tiết Độ (Temperance)",
@@ -32,7 +32,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 3,
-    image: "/image/card/3.png",
+    image: "/image/card/3.webp",
     tarotNumber: "XII",
     tarotName: "The Hanged Man",
     name: "Kẻ Chiêm Nghiệm (The Hanged Man)",
@@ -45,7 +45,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 4,
-    image: "/image/card/4.png",
+    image: "/image/card/4.webp",
     tarotNumber: "XIX",
     tarotName: "The Sun",
     name: "Thái Dương Rực Rỡ (The Sun)",
@@ -58,7 +58,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 5,
-    image: "/image/card/5.png",
+    image: "/image/card/5.webp",
     tarotNumber: "III",
     tarotName: "The Empress",
     name: "Nữ Hoàng Tri Thức (The Empress)",
@@ -71,7 +71,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 6,
-    image: "/image/card/6.png",
+    image: "/image/card/6.webp",
     tarotNumber: "VI",
     tarotName: "The Lovers",
     name: "Nhà Giả Kim Thời Gian (The Lovers)",
@@ -84,7 +84,7 @@ export const SCHOLAR_CARDS = [
   },
   {
     id: 7,
-    image: "/image/card/7.png",
+    image: "/image/card/7.webp",
     tarotNumber: "0",
     tarotName: "The Fool",
     name: "Kẻ Khờ (The Fool)",
@@ -118,7 +118,7 @@ export function getCardById(id) {
   return (
     SCHOLAR_CARDS_MAP[numId] || {
       id: numId || 1,
-      image: `/image/card/${numId || 1}.png`,
+      image: `/image/card/${numId || 1}.webp`,
       tarotNumber: "I",
       tarotName: "Scholar",
       name: `Thẻ Bài Học Giả #${numId || 1}`,

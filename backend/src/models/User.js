@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["ACTIVE", "BLOCKED"],
+      enum: ["ACTIVE", "BLOCKED", "DELETED"],
       default: "ACTIVE",
       index: true,
     },
@@ -43,6 +43,24 @@ const userSchema = new mongoose.Schema(
     banReason: {
       type: String,
       default: "",
+    },
+    banExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    scheduledPurgeAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    hasPassword: {
+      type: Boolean,
+      default: true,
     },
     failedLoginAttempts: {
       type: Number,

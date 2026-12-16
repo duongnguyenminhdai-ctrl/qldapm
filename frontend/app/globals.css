@@ -295,13 +295,13 @@
 
   html {
     height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     @apply min-h-[100dvh] bg-[#141210] text-[#a89b8d] antialiased;
     height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior-y: none;
   }
 
@@ -545,7 +545,6 @@
 .flip-card-inner {
   transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .transform-style-3d {

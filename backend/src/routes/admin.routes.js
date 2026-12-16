@@ -2,10 +2,13 @@ const express = require("express");
 const { protect, requireAdmin } = require("../middlewares/authMiddleware");
 const {
   getDashboardStats,
+  getRevenueAnalytics,
   getTransactions,
   getUsers,
   updateUser,
+  lockUser,
   deleteUser,
+  restoreUser,
   getServicePackages,
   createServicePackage,
   updateServicePackage,
@@ -24,6 +27,7 @@ router.use(protect, requireAdmin);
 
 // 1. Thống kê tổng quan & Giao dịch
 router.get("/stats", getDashboardStats);
+router.get("/revenue-analytics", getRevenueAnalytics);
 router.get("/transactions", getTransactions);
 
 // 1.1 Quản lý phòng học
@@ -32,6 +36,8 @@ router.get("/rooms", getAdminRooms);
 // 2. Quản lý người dùng
 router.get("/users", getUsers);
 router.put("/users/:id", updateUser);
+router.put("/users/:id/lock", lockUser);
+router.post("/users/:id/restore", restoreUser);
 router.delete("/users/:id", deleteUser);
 router.post("/gift-cards", giftCards);
 

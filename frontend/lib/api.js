@@ -17,6 +17,34 @@ if (
 
 const TOKEN_KEY = "vsr_token";
 const USER_KEY = "vsr_user";
+export const REVOKE_NOTICE_KEY = "vsr_revoke_notice";
+
+function createCorrelationId() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `vsr-${crypto.randomUUID()}`;
+    }
+  } catch (_) {}
+  return `vsr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function getJwtTokenVersion(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const json =
+      typeof atob === "function"
+        ? atob(padded)
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(json);
+    return Number(payload?.tv) || 0;
+  } catch (_) {
+    return null;
+  }
+}
 
 export function getAuthToken() {
   if (typeof window === "undefined") {
@@ -126,6 +154,10 @@ export async function apiClient(path, options = {}) {
 
   const headers = {
     "Content-Type": "application/json",
+    "X-Correlation-Id":
+      customHeaders["X-Correlation-Id"] ||
+      customHeaders["x-correlation-id"] ||
+      createCorrelationId(),
     ...customHeaders,
   };
 
@@ -186,8 +218,35 @@ export async function apiClient(path, options = {}) {
     }
 
     if (!response.ok) {
+      if (data?.code === "ACCOUNT_DELETED" && typeof window !== "undefined") {
+        try {
+          window.sessionStorage.setItem(
+            REVOKE_NOTICE_KEY,
+            JSON.stringify({
+              code: "ACCOUNT_DELETED",
+              reason: data?.message || "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+            })
+          );
+        } catch (_) {}
+        clearAuthSession();
+        window.dispatchEvent(
+          new CustomEvent("vsr:session-revoked", {
+            detail: {
+              code: "ACCOUNT_DELETED",
+              reason: data?.message || "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+            },
+          })
+        );
+        const currentPath = window.location.pathname;
+        if (currentPath !== "/login" && !window.__isRedirectingToLogin) {
+          window.__isRedirectingToLogin = true;
+          window.location.href = "/login?revoked=ACCOUNT_DELETED";
+        }
+      }
+
       // Bắt lỗi tài khoản bị khóa (403 Forbidden hoặc 401 có thông tin bị khóa)
       const isAccountBanned =
+        data?.code !== "ACCOUNT_DELETED" &&
         (response.status === 403 || response.status === 401) &&
         (data?.code === "ACCOUNT_BANNED" ||
           data?.isBanned ||
@@ -198,6 +257,7 @@ export async function apiClient(path, options = {}) {
         window.dispatchEvent(
           new CustomEvent("account_banned", {
             detail: {
+              banExpiresAt: data?.banExpiresAt || null,
               reason:
                 data?.message ||
                 "Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc theo quyết định của Quản trị viên.",
@@ -208,6 +268,18 @@ export async function apiClient(path, options = {}) {
 
       // Xử lý 401 Unauthorized (Người dùng không tồn tại, token hết hạn, hoặc bị thu hồi)
       if (response.status === 401 && typeof window !== "undefined") {
+        const revokeCode = data?.code || "SESSION_EXPIRED";
+        try {
+          window.sessionStorage.setItem(
+            REVOKE_NOTICE_KEY,
+            JSON.stringify({
+              code: revokeCode,
+              reason:
+                data?.message ||
+                "Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.",
+            })
+          );
+        } catch (_) {}
         clearAuthSession();
         const currentPath = window.location.pathname;
         const isProtectedPage =
@@ -218,7 +290,7 @@ export async function apiClient(path, options = {}) {
 
         if (isProtectedPage && !window.__isRedirectingToLogin) {
           window.__isRedirectingToLogin = true;
-          window.location.href = "/login?session_expired=true";
+          window.location.href = `/login?revoked=${encodeURIComponent(revokeCode)}`;
         }
       }
 
@@ -227,6 +299,8 @@ export async function apiClient(path, options = {}) {
       );
       error.status = response.status;
       error.data = data;
+      error.correlationId =
+        response.headers.get("x-correlation-id") || headers["X-Correlation-Id"];
       throw error;
     }
 
@@ -434,6 +508,15 @@ export const adminApi = {
     return apiClient(`/admin/stats${str ? `?${str}` : ""}`);
   },
 
+  /** Lấy thống kê doanh thu VNPay chi tiết theo lịch ngày/tháng/năm */
+  getRevenueAnalytics: (params = {}) => {
+    const searchParams = new URLSearchParams();
+    if (params?.startDate) searchParams.set("startDate", params.startDate);
+    if (params?.endDate) searchParams.set("endDate", params.endDate);
+    const str = searchParams.toString();
+    return apiClient(`/admin/revenue-analytics${str ? `?${str}` : ""}`);
+  },
+
   /** Lấy danh sách giao dịch VNPay với bộ lọc, tìm kiếm và phân trang server-side */
   getTransactions: (params = {}) => {
     const searchParams = new URLSearchParams();
@@ -478,6 +561,33 @@ export const adminApi = {
     apiClient(`/admin/users/${id}`, {
       method: "PUT",
       body: data,
+    }),
+
+  /** Khóa có thời hạn hoặc mở khóa tài khoản người dùng */
+  lockUser: (id, payload) =>
+    apiClient(`/admin/users/${id}/lock`, {
+      method: "PUT",
+      body: payload,
+    }),
+
+  /** Xóa mềm tài khoản (lưu 7 ngày chờ khôi phục) */
+  softDeleteUser: (id, reason) =>
+    apiClient(`/admin/users/${id}`, {
+      method: "DELETE",
+      body: { mode: "soft-delete", reason },
+    }),
+
+  /** Xóa vĩnh viễn tài khoản */
+  permanentDeleteUser: (id) =>
+    apiClient(`/admin/users/${id}`, {
+      method: "DELETE",
+      body: { mode: "permanent" },
+    }),
+
+  /** Khôi phục tài khoản đang xóa mềm */
+  restoreUser: (id) =>
+    apiClient(`/admin/users/${id}/restore`, {
+      method: "POST",
     }),
 
   /** Khóa / mở khóa tài khoản người dùng */

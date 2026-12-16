@@ -19,6 +19,7 @@ const { mountApiRoutes } = require("./src/routes/index");
 const seedSuperAdmin = require("./src/utils/seedAdmin");
 const { notFound, errorHandler } = require("./src/middlewares/errorMiddleware");
 const { securityHeaders } = require("./src/middlewares/securityMiddleware");
+const { correlationMiddleware } = require("./src/utils/correlation");
 const initSocket = require("./src/sockets/index");
 const { setIo } = require("./src/config/socketInstance");
 
@@ -37,8 +38,9 @@ const startServer = async () => {
     const app = express();
     app.set("trust proxy", 1);
 
-    // Áp dụng HTTP Security Headers
+    // Áp dụng HTTP Security Headers & Request Correlation Tracing
     app.use(securityHeaders);
+    app.use(correlationMiddleware("vsr-backend"));
 
     // Hỗ trợ linh hoạt các port client (3000, 3001, 3002...), Vercel domains và CLIENT_URL (danh sách cách nhau bởi dấu phẩy)
     const allowedOrigins = CLIENT_URL.split(",").map((url) => url.trim());
@@ -67,8 +69,8 @@ const startServer = async () => {
         },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization"],
-        exposedHeaders: ["x-refreshed-token"],
+        allowedHeaders: ["Content-Type", "Authorization", "X-Correlation-Id"],
+        exposedHeaders: ["x-refreshed-token", "X-Correlation-Id"],
       })
     );
 

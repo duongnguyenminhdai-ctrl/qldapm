@@ -36,7 +36,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi" suppressHydrationWarning className="h-full overflow-x-hidden max-w-full max-w-full">
+    <html lang="vi" suppressHydrationWarning className="h-full overflow-x-clip max-w-full">
       <head>
         <meta
           httpEquiv="Content-Security-Policy"
@@ -44,7 +44,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} font-sans antialiased h-full min-h-[100dvh] bg-background text-foreground transition-colors duration-300 overflow-x-hidden`}
+        className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} font-sans antialiased h-full min-h-[100dvh] bg-background text-foreground transition-colors duration-300 overflow-x-clip`}
       >
         <ThemeProvider
           attribute="class"

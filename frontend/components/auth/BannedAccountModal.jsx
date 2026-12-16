@@ -4,7 +4,13 @@ import { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ShieldAlert, LogOut, AlertTriangle, Mail } from "lucide-react";
 import { getSocket, disconnectSocket } from "@/lib/socket";
-import { getStoredUser, clearAuthSession } from "@/lib/api";
+import {
+  getStoredUser,
+  clearAuthSession,
+  getAuthToken,
+  getJwtTokenVersion,
+  REVOKE_NOTICE_KEY,
+} from "@/lib/api";
 
 export function BannedAccountModal() {
   const [mounted, setMounted] = useState(false);
@@ -12,6 +18,8 @@ export function BannedAccountModal() {
   const [banData, setBanData] = useState({
     reason: "",
     bannedAt: null,
+    banExpiresAt: null,
+    code: "ACCOUNT_BANNED",
   });
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -71,6 +79,8 @@ export function BannedAccountModal() {
       setBanData({
         reason,
         bannedAt: payload?.bannedAt || new Date().toISOString(),
+        banExpiresAt: payload?.banExpiresAt || null,
+        code: payload?.code || "ACCOUNT_BANNED",
       });
       setIsOpen(true);
 
@@ -82,6 +92,63 @@ export function BannedAccountModal() {
       } catch (_) {}
     };
 
+    const handleSessionRevoked = (payload = {}) => {
+      const user = getStoredUser();
+      const currentUserId = user?._id || user?.id;
+      if (
+        payload?.userId &&
+        currentUserId &&
+        String(payload.userId) !== String(currentUserId)
+      ) {
+        return;
+      }
+
+      const code = payload?.code || "SESSION_REVOKED";
+      if (code === "ACCOUNT_LOCKED" || code === "ACCOUNT_BANNED") {
+        triggerBan({
+          ...payload,
+          bannedAt: payload?.revokedAt || payload?.bannedAt,
+        });
+        return;
+      }
+
+      // Chờ nhẹ 180ms để tab hiện tại kịp lưu freshToken từ HTTP response đổi mật khẩu (tránh tự đá chính mình)
+      setTimeout(() => {
+        if (code === "SESSION_REVOKED" && payload?.newTokenVersion !== null && payload?.newTokenVersion !== undefined) {
+          const currentTv = getJwtTokenVersion(getAuthToken());
+          if (currentTv !== null && currentTv >= Number(payload.newTokenVersion)) {
+            return;
+          }
+        }
+
+        try {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(
+              REVOKE_NOTICE_KEY,
+              JSON.stringify({
+                code,
+                reason:
+                  payload?.reason ||
+                  (code === "ACCOUNT_DELETED"
+                    ? "Tài khoản của bạn đã bị xóa bởi Quản trị viên."
+                    : "Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại."),
+              })
+            );
+          }
+        } catch (_) {}
+
+        try {
+          disconnectSocket();
+        } catch (_) {}
+        clearAuthSession();
+
+        if (typeof window !== "undefined" && !window.__isRedirectingToLogin) {
+          window.__isRedirectingToLogin = true;
+          window.location.href = `/login?revoked=${encodeURIComponent(code)}`;
+        }
+      }, 180);
+    };
+
     // 1. Kiểm tra trạng thái hiện tại của tài khoản đã lưu (nếu bị reload khi đang bị khóa)
     const currentUser = getStoredUser();
     if (
@@ -90,6 +157,7 @@ export function BannedAccountModal() {
     ) {
       triggerBan({
         reason: currentUser.banReason || defaultReason,
+        banExpiresAt: currentUser.banExpiresAt || null,
       });
     }
 
@@ -98,15 +166,20 @@ export function BannedAccountModal() {
     if (socket) {
       socket.on("account_banned", triggerBan);
       socket.on("account:banned", triggerBan);
+      socket.on("session:revoked", handleSessionRevoked);
     }
 
-    // 3. Lắng nghe sự kiện toàn cục CustomEvent (khi API Interceptor bắt được 403)
+    // 3. Lắng nghe sự kiện toàn cục CustomEvent (khi API Interceptor bắt được 403/401)
     const handleWindowEvent = (e) => {
       triggerBan(e?.detail || {});
+    };
+    const handleWindowRevokeEvent = (e) => {
+      handleSessionRevoked(e?.detail || {});
     };
 
     window.addEventListener("account_banned", handleWindowEvent);
     window.addEventListener("vsr:account-banned", handleWindowEvent);
+    window.addEventListener("vsr:session-revoked", handleWindowRevokeEvent);
 
     // 4. Khóa phím Escape khi modal đang mở (Chặn hoàn toàn hành vi tắt)
     const handleKeyDown = (e) => {
@@ -121,9 +194,11 @@ export function BannedAccountModal() {
       if (socket) {
         socket.off("account_banned", triggerBan);
         socket.off("account:banned", triggerBan);
+        socket.off("session:revoked", handleSessionRevoked);
       }
       window.removeEventListener("account_banned", handleWindowEvent);
       window.removeEventListener("vsr:account-banned", handleWindowEvent);
+      window.removeEventListener("vsr:session-revoked", handleWindowRevokeEvent);
       window.removeEventListener("keydown", handleKeyDown, true);
     };
   }, []);
@@ -194,6 +269,18 @@ export function BannedAccountModal() {
           {formattedTime && (
             <p className="mt-2.5 text-[11px] text-rose-400/60 font-mono">
               Thời gian ghi nhận: {formattedTime}
+            </p>
+          )}
+          {banData.banExpiresAt && (
+            <p className="mt-1 text-[11px] text-amber-300/80 font-mono">
+              Tự động mở khóa:{" "}
+              {new Date(banData.banExpiresAt).toLocaleString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              })}
             </p>
           )}
         </div>

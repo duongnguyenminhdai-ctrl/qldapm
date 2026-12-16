@@ -20,6 +20,7 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { adminApi } from "@/lib/api";
+import { AdminRevenueAnalytics } from "./AdminRevenueAnalytics";
 
 const TIME_RANGES = [
   { id: "all", label: "Toàn thời gian" },
@@ -244,6 +245,9 @@ export function AdminOverviewTab({ stats, loading }) {
           </div>
         </div>
       </div>
+
+      {/* Biểu đồ & Bộ chọn lịch doanh thu VNPay VIP */}
+      <AdminRevenueAnalytics />
 
       {/* Bảng Quản lý & Lịch sử Giao dịch VNPAY (Có Toolbar & Phân trang) */}
       <div className="rounded-2xl border border-amber-200/60 dark:border-[#c3a47b]/25 bg-white/85 dark:bg-[#201b18]/80 backdrop-blur-md overflow-hidden shadow-sm">

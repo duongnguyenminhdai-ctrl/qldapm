@@ -134,6 +134,8 @@ export default function ProfileClient() {
       const tabParam = params.get("tab");
       if (tabParam === "cards" || tabParam === "the-bai") {
         setActiveTab("cards");
+      } else if (tabParam === "security" || tabParam === "bao-mat") {
+        setActiveTab("security");
       }
     }
 
@@ -442,11 +444,13 @@ export default function ProfileClient() {
     }
   };
 
-  // Đổi mật khẩu
+  // Đổi mật khẩu (hỗ trợ tài khoản Google đặt mật khẩu lần đầu)
+  const isGoogleNoPassword = user?.hasPassword === false;
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if ((!isGoogleNoPassword && !currentPassword) || !newPassword || !confirmPassword) {
       showToast("Vui lòng nhập đầy đủ các trường mật khẩu.", "error");
       return;
     }
@@ -461,25 +465,37 @@ export default function ProfileClient() {
       return;
     }
 
-    if (newPassword === currentPassword) {
+    if (!isGoogleNoPassword && newPassword === currentPassword) {
       showToast("Mật khẩu mới không được giống mật khẩu cũ.", "error");
       return;
     }
 
     setSavingPassword(true);
     try {
-      const res = await authApi.changePassword({
-        currentPassword,
+      const payload = {
         newPassword,
         confirmPassword,
-      });
-      if (res?.data?.token) {
-        setAuthSession({ token: res.data.token });
+      };
+      if (!isGoogleNoPassword) {
+        payload.currentPassword = currentPassword;
       }
+      const res = await authApi.changePassword(payload);
+      const nextUser = user ? { ...user, hasPassword: true } : user;
+      if (res?.data?.token) {
+        setAuthSession({ token: res.data.token, user: nextUser });
+      } else if (nextUser) {
+        setStoredUser(nextUser);
+      }
+      if (nextUser) setUser(nextUser);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      showToast("Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật.", "success");
+      showToast(
+        isGoogleNoPassword
+          ? "Thiết lập mật khẩu đăng nhập thành công!"
+          : "Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật.",
+        "success"
+      );
     } catch (err) {
       showToast(
         err?.data?.message || err?.message || "Đổi mật khẩu thất bại.",
@@ -871,33 +887,38 @@ export default function ProfileClient() {
                 </div>
               </div>
 
-              {/* Mật khẩu hiện tại */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#4a3f35] dark:text-[#d8c8b4]">
-                  Mật khẩu hiện tại
-                </label>
-                <div className="relative">
-                  <input
-                    type={showCurrent ? "text" : "password"}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu hiện tại"
-                    required
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrent(!showCurrent)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C7E72] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
-                  >
-                    {showCurrent ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
+              {isGoogleNoPassword ? (
+                <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                  Bạn đang đăng nhập bằng tài khoản Google và chưa có mật khẩu riêng. Hãy nhập mật khẩu mới bên dưới để có thể đăng nhập bằng Email bất cứ lúc nào.
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#4a3f35] dark:text-[#d8c8b4]">
+                    Mật khẩu hiện tại
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showCurrent ? "text" : "password"}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Nhập mật khẩu hiện tại"
+                      required
+                      className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrent(!showCurrent)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C7E72] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
+                    >
+                      {showCurrent ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Mật khẩu mới */}
               <div className="space-y-1.5">

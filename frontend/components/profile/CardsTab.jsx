@@ -101,8 +101,9 @@ function ChromaCardItem({ card, count = 0, isOwned = false, onSelect }) {
       {/* Ảnh Thẻ Bài (Tỷ lệ 2/3 chuẩn co giãn tự động không vỡ layout) */}
       <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden bg-[#ece5da] dark:bg-[#100d0b] border border-amber-600/25 dark:border-amber-500/20 shadow-inner">
         <img
-          src={`/image/card/${card.id}.png`}
+          src={`/image/card/${card.id}.webp`}
           alt={card.name}
+          decoding="async"
           className={cn(
             "object-cover w-full h-full transition-transform duration-500 group-hover:scale-105",
             !isOwned && "grayscale opacity-50"
