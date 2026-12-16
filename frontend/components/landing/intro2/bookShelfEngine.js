@@ -130,7 +130,7 @@ function applyFaceMedia(el, media, book, kind, preloadUrls) {
         </div>
         ${
           media.imageUrl
-            ? `<div class="bs3d-themed-cover-art"><img src="${escapeHtml(media.imageUrl)}" alt="" loading="eager" /></div>`
+            ? `<div class="bs3d-themed-cover-art"><img src="${escapeHtml(media.imageUrl)}" alt="" loading="eager" draggable="false" /></div>`
             : `<div class="bs3d-themed-cover-art" style="opacity:0.18;background:${escapeHtml(media.accentColor ?? media.textColor)};"></div>`
         }
         <div class="bs3d-themed-cover-foot">
@@ -307,19 +307,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     }
     preloaders.push(img);
   });
-
-  // 4. Play / Open ring
-  const playBtn = document.createElement("button");
-  playBtn.type = "button";
-  playBtn.className = "bs3d-play-ring";
-  playBtn.setAttribute("aria-label", "Mở chi tiết mục đang chọn");
-  playBtn.dataset.cur = "btn";
-  playBtn.innerHTML = `
-    <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-      <polygon points="2,1 11,6 2,11" />
-    </svg>
-  `;
-  container.appendChild(playBtn);
 
   // 5. Caption
   const caption = document.createElement("div");
@@ -646,9 +633,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
     const shelfRect = shelf.getBoundingClientRect();
     shelfCy = shelfRect.top + shelfRect.height / 2;
-
-    playBtn.style.left = `${W / 2 - 0.5 * d - 6}px`;
-    playBtn.style.top = `${shelfCy + 0.36 * H}px`;
   };
 
   const swapLine = (lineEl, text, dir) => {
@@ -1158,12 +1142,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       T = Math.round(T) + 1;
     }
   };
-  const onPlayRingClick = () => {
-    if (!isIntro && !isOpen && !externalModalOpen) {
-      finishEntranceEarly();
-      openDetail();
-    }
-  };
   const onBackClick = (e) => {
     e.preventDefault();
     if (callbacksRef.current.onBackClick) {
@@ -1177,7 +1155,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     jumpToBookIndex(initialIndex);
   };
   const onCenterActionClick = () => {
-    if (isIntro || isOpen || externalModalOpen) return;
+    if (isOpen || externalModalOpen) return;
     finishEntranceEarly();
     callbacksRef.current.onBackClick?.();
   };
@@ -1189,7 +1167,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
   prevBtn.addEventListener("click", onPrevClick);
   nextBtn.addEventListener("click", onNextClick);
-  playBtn.addEventListener("click", onPlayRingClick);
   backLink?.addEventListener("click", onBackClick);
   centerActionBtn?.addEventListener("click", onCenterActionClick);
   detailCloseBtn.addEventListener("click", onDetailCloseClick);
@@ -1213,6 +1190,9 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
   const onShelfPointerDown = (e) => {
     if (isIntro || isOpen || externalModalOpen || e.button !== 0) return;
+    if (e.pointerType === "mouse") {
+      e.preventDefault();
+    }
     finishEntranceEarly();
     isPointerDown = true;
     isDragging = false;
@@ -1234,7 +1214,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
     if (isPointerDown && e.pointerId === dragPointerId) {
       const dx = e.clientX - dragStartX;
-      if (!isDragging && Math.abs(dx) > 5) {
+      if (!isDragging && Math.abs(dx) > 8) {
         isDragging = true;
         try {
           shelf.setPointerCapture(dragPointerId);
@@ -1257,6 +1237,20 @@ export function mountBookShelf3D(container, props, callbacksRef) {
         shelf.releasePointerCapture(dragPointerId);
       } catch {
         // Ignore
+      }
+    } else if (!isIntro && !isOpen && !externalModalOpen && Math.abs(T - s) < 0.35) {
+      const coverRect = getActiveCoverRect();
+      const hitActiveCoverRect =
+        e.clientX >= coverRect.left - 4 &&
+        e.clientX <= coverRect.right + 4 &&
+        e.clientY >= coverRect.top - 4 &&
+        e.clientY <= coverRect.bottom + 4;
+      const hitCenterZone =
+        Math.abs(e.clientX - W / 2) <= 0.5 * d &&
+        Math.abs(e.clientY - shelfCy) <= 0.5 * H;
+      if (onCover || hitActiveCoverRect || hitCenterZone) {
+        suppressClickUntil = performance.now() + 140;
+        openDetail();
       }
     }
     isPointerDown = false;
@@ -1379,11 +1373,11 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       !externalModalOpen &&
       !hoverBtn &&
       Math.abs(T - s) < 0.3 &&
-      Math.abs(mx - W / 2) <= 0.55 * d &&
-      Math.abs(my - shelfCy) <= 0.55 * H;
+      Math.abs(mx - W / 2) <= 0.5 * d &&
+      Math.abs(my - shelfCy) <= 0.5 * H;
 
     const targetTiltY = onCover
-      ? ((mx - W / 2) / (0.55 * d)) * 9
+      ? ((mx - W / 2) / (0.5 * d)) * 9
       : hasPointer
       ? ((mx - W / 2) / W) * 5
       : 0;
@@ -1394,13 +1388,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     tiltX += (targetTiltX - tiltX) * tiltEase;
 
     renderTapes(dt, now);
-
-    const playScale =
-      entrancePhase !== "done" || isIntro || isOpen || externalModalOpen
-        ? 0
-        : smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
-    playBtn.style.transform = `scale(${playScale.toFixed(4)})`;
-    playBtn.style.pointerEvents = playScale > 0.15 ? "auto" : "none";
 
     if (showCustomCursor && hasPointer) {
       const curEase = reducedMotion ? 1 : 1 - Math.exp(-16 * dt);
@@ -1473,7 +1460,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
       prevBtn.removeEventListener("click", onPrevClick);
       nextBtn.removeEventListener("click", onNextClick);
-      playBtn.removeEventListener("click", onPlayRingClick);
       backLink?.removeEventListener("click", onBackClick);
       centerActionBtn?.removeEventListener("click", onCenterActionClick);
       detailCloseBtn.removeEventListener("click", onDetailCloseClick);

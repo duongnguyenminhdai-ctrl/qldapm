@@ -125,8 +125,8 @@ async function run() {
     });
     await page.waitForURL((url) => url.pathname === "/", { timeout: 10000 });
 
-    // 3. Proceed through CinematicIntro via button click -> /login
-    const proceedBtn = page.getByRole("button", { name: /Đăng Nhập Ngay|Vào Hệ Thống/i });
+    // 3. Proceed through Intro (3D bookshelf) via button click -> /login
+    const proceedBtn = page.getByRole("button", { name: /Đăng nhập|Vào Hệ Thống/i }).first();
     await proceedBtn.waitFor({ state: "visible", timeout: 10000 });
     await proceedBtn.click();
 

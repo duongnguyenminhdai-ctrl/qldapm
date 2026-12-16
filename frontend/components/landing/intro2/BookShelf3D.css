@@ -12,7 +12,6 @@
   --bs-accent-fg: #141210;
   --bs-rule: var(--rule, rgba(195, 164, 123, 0.36));
   --bs-intro-bg: rgba(20, 18, 16, 0.84);
-  --bs-play-bg: rgba(28, 24, 21, 0.85);
   --bs-grain-blend: soft-light;
   --bs-grain-opacity: 0.2;
   --bs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -253,7 +252,6 @@
   border-radius: 3px;
   background-repeat: no-repeat;
   overflow: hidden;
-  contain: layout style;
 }
 
 .bs3d-face::after {
@@ -283,6 +281,12 @@
 }
 
 /* Theme-synced HTML/CSS Spine & Cover mode */
+.bs3d-themed-spine *,
+.bs3d-themed-cover * {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
 .bs3d-themed-spine {
   width: 100%;
   height: 100%;
@@ -408,37 +412,6 @@
   font-family: var(--bs-serif);
   font-size: 20px;
   line-height: 1.1;
-}
-
-/* ── Play Ring ── */
-.bs3d-play-ring {
-  position: fixed;
-  width: 42px;
-  height: 42px;
-  margin: -21px 0 0 -21px;
-  border-radius: 50%;
-  border: 1px solid var(--bs-accent);
-  color: var(--bs-accent);
-  background-color: var(--bs-play-bg);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 25;
-  will-change: transform;
-  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
-}
-
-.bs3d-play-ring:hover {
-  background-color: var(--bs-accent);
-  color: var(--bs-accent-fg);
-}
-
-.bs3d-play-ring svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 2px;
-  display: block;
 }
 
 /* ── Caption ── */

@@ -244,7 +244,6 @@ const DARK_THEME_TOKENS = {
   accentFg: "#141210",
   rule: "rgba(195, 164, 123, 0.36)",
   introBackdrop: "rgba(20, 18, 16, 0.84)",
-  playRingBg: "rgba(28, 24, 21, 0.85)",
   grainBlend: "soft-light",
   grainOpacity: "0.2",
   fontSans: "var(--font-geist-sans), system-ui, sans-serif",
@@ -261,7 +260,6 @@ const LIGHT_THEME_TOKENS = {
   accentFg: "#FAF6EE",
   rule: "rgba(156, 116, 64, 0.42)",
   introBackdrop: "rgba(234, 228, 215, 0.84)",
-  playRingBg: "rgba(242, 237, 226, 0.88)",
   grainBlend: "multiply",
   grainOpacity: "0.4",
   fontSans: "var(--font-geist-sans), system-ui, sans-serif",
@@ -269,7 +267,7 @@ const LIGHT_THEME_TOKENS = {
   fontDisplay: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif',
 };
 
-export function Intro2Experience() {
+export function Intro2Experience({ onComplete } = {}) {
   const router = useRouter();
   const { theme, resolvedTheme } = useTheme();
   const shelfRef = useRef(null);
@@ -304,11 +302,15 @@ export function Intro2Experience() {
   );
 
   const handleEnterPlatform = useCallback(() => {
+    if (onComplete) {
+      onComplete();
+      return;
+    }
     markIntroGatePassed();
     const user = getStoredUser();
     const token = getAuthToken();
     router.push(user && token ? "/dashboard" : "/login");
-  }, [router]);
+  }, [onComplete, router]);
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden">

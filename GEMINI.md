@@ -22,7 +22,7 @@
   - `sockets/index.js` & `sockets/whiteboard.socket.js`: Phòng học realtime, Pomodoro, whiteboard, cờ vua, chat, đếm `totalStudySeconds`, thưởng thẻ bài và cập nhật `streak` / `maxStreak`.
 - **Frontend (`frontend/`):**
   - `app/layout.js`, `components/landing/IntroGate.jsx`, `lib/introGate.js`: Bắt buộc mọi URL nhập trực tiếp đi qua màn hình Intro tại `/` và chỉ chuyển tiếp khi bấm nút hoặc cuộn xuống trên Intro (giữ ngoại lệ VNPay callback `/payment/result` khi có `vnp_TxnRef` & `vnp_SecureHash`).
-  - `app/page.jsx` & `components/landing/CinematicIntro.jsx`: Màn hình Intro đầu trang (chuyển cảnh khi người dùng bấm nút hoặc cuộn xuống/vuốt lên, không auto-redirect khi vừa tải trang).
+  - `app/page.jsx`, `app/intro2/page.jsx` & `components/landing/intro2/Intro2Experience.jsx`: Màn hình Intro chính là kệ sách 3D (`Intro2Experience` — đồng thời giữ nguyên route `/intro2` và `components/landing/CinematicIntro.jsx`; không auto-redirect khi vừa tải trang).
   - `components/auth/`: `AuthSceneLayout.jsx`, `LoginForm.jsx`, `RegisterForm.jsx`, `ForgotPasswordForm.jsx`, `GoogleAuthButton.jsx`, `OtpInput.jsx`.
   - `app/dashboard/page.js` & `components/landing/BookShowcaseHome.jsx`: Sảnh sách chính sau khi đăng nhập.
   - `components/titles/TitlesModal.jsx`, `lib/titlesConfig.js`, `components/profile/ProfileClient.jsx`, `components/home/HomeBentoGrid.jsx`: Hiển thị `streak`, `maxStreak` (Streak cao nhất) và bộ sưu tập danh hiệu.
@@ -36,7 +36,7 @@
    - `OtpVerification.type` hỗ trợ đủ `["REGISTER", "RESET_PASSWORD", "RESET_TOKEN"]`.
 2. **Luồng Intro Gate tại `/`:**
    - Mọi truy cập URL trực tiếp (`/login`, `/register`, `/dashboard`, `/profile`, `/admin`, `/room/...`) khi chưa qua Intro đều chuyển về `/`.
-   - Không tự động redirect khỏi `/` khi vừa tải trang; chỉ mở khóa `introGate` khi người dùng bấm nút hoặc cuộn xuống/vuốt lên trên `CinematicIntro`.
+   - Không tự động redirect khỏi `/` khi vừa tải trang; chỉ mở khóa `introGate` khi người dùng bấm nút chuyển tiếp trên màn hình Intro (`Intro2Experience` / `CinematicIntro`).
    - Sau khi qua Intro và đăng nhập (kể cả Google Sign-In), điều hướng thẳng tới `/dashboard` (hoặc `callbackUrl` hợp lệ khác `/`).
 3. **Streak & Streak cao nhất (`maxStreak`):**
    - `streak` là chuỗi ngày liên tục hiện tại (reset về `1` nếu bỏ lỡ >= 1 ngày); `maxStreak` là kỷ lục cao nhất từng đạt và không bao giờ bị giảm khi reset `streak`.
@@ -75,4 +75,5 @@
   - **Băng chuyền mở thẻ bài học giả + Tối ưu WebP & GPU:** Thêm `frontend/lib/cardRouletteMechanics.js` nâng cấp `CardDrawModal.jsx` sang hiệu ứng băng chuyền trượt ngang `requestAnimationFrame` + Web Audio `tick` + nút bỏ qua; chuyển 8 ảnh thẻ bài sang `.webp` (giảm từ `69.15 MB` -> `2.10 MB`), đổi `overflow-x: hidden` gốc sang `overflow-x: clip` và lược bỏ `will-change` tĩnh dư thừa.
   - **Docker Compose cục bộ (`docker-compose.yml`):** Chạy trọn bộ `mongodb:7` + `backend` + `frontend` bằng 1 lệnh `docker compose up --build -d` (kèm `backend/Dockerfile`, `frontend/Dockerfile` và `.dockerignore`).
   - **Xác minh SĐT bằng Firebase Phone Auth SMS & Khôi phục mật khẩu qua SMS + Tinh chỉnh UI Light Mode / Modal:** Thêm `backend/src/utils/firebaseAdmin.js`, trường `phoneVerified`/`phoneVerifiedAt` + partial unique index trên `User.js`, 4 API xác minh & quên mật khẩu qua SMS (`/api/auth/phone/check-available`, `/api/auth/phone/verify`, `/api/auth/forgot-password-phone/check`, `/api/auth/forgot-password-phone/verify`), thông báo chuông nhắc xác minh SĐT (`PHONE_VERIFY_REMINDER`), cùng `frontend/lib/firebase.js`, `PhoneVerificationBox.jsx`, tab SĐT trên `ForgotPasswordForm.jsx`, sửa tràn ngang modal (`VipStatusModal`, `CardDetailModal`, `PricingModal`), tương phản Markdown V AI ở Light Mode (`MarkdownContent.jsx`, `VAIChatSection.jsx`) và responsive topbar (`BookShowcaseHome.jsx`).
+  - **Thay thế Intro chính tại `/` sang kệ sách 3D (`Intro2Experience`):** Dùng `Intro2Experience` làm màn hình Intro mặc định trên `/` (giữ nguyên không xóa `/intro2` và `CinematicIntro.jsx`), đồng bộ `IntroGate`, `e2e-ci.mjs`, bìa minh họa Dark Academia `.webp`, xóa khung vuông / nút play và sửa click trực tiếp vùng **MỞ XEM**.
 

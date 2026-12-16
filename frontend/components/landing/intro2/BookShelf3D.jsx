@@ -49,7 +49,6 @@ export const BookShelf3D = forwardRef(function BookShelf3D(props, ref) {
     if (t.accentFg) vars["--bs-accent-fg"] = t.accentFg;
     if (t.rule) vars["--bs-rule"] = t.rule;
     if (t.introBackdrop) vars["--bs-intro-bg"] = t.introBackdrop;
-    if (t.playRingBg) vars["--bs-play-bg"] = t.playRingBg;
     if (t.grainBlend) vars["--bs-grain-blend"] = t.grainBlend;
     if (t.grainOpacity !== undefined) vars["--bs-grain-opacity"] = String(t.grainOpacity);
     if (t.fontSans) vars["--bs-sans"] = t.fontSans;
