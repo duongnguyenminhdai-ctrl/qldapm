@@ -222,32 +222,32 @@ export function StudyAITutorPanel({
   return (
     <div
       className={cn(
-        "flex flex-col h-full min-h-0 bg-[#141210] text-[#f5ede3] select-none overflow-hidden",
+        "flex flex-col h-full min-h-0 bg-[#EFE9DC] text-[#2E2620] dark:bg-[#141210] dark:text-[#f5ede3] select-none overflow-hidden",
         className
       )}
     >
       {/* Header thanh công cụ AI Tutor */}
-      <div className="flex shrink-0 items-center justify-between border-b border-amber-900/30 bg-[#161311] px-4 py-2.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4]/85 dark:border-amber-900/30 dark:bg-[#161311] px-4 py-2.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500/20 to-yellow-500/10 border border-amber-500/40 text-amber-400 shadow-sm">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#9C7440]/12 border border-[#9C7440]/35 text-[#8B622D] dark:bg-gradient-to-br dark:from-amber-500/20 dark:to-yellow-500/10 dark:border-amber-500/40 dark:text-amber-400 shadow-sm">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-[#f5ede3]">
+              <span className="text-xs font-semibold text-[#2E2620] dark:text-[#f5ede3]">
                 Study AI Tutor
               </span>
-              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 text-[9px] font-medium text-amber-300 border border-amber-500/20">
+              <span className="rounded-full bg-[#9C7440]/12 px-1.5 py-0.5 text-[9px] font-medium text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/20">
                 Gemini
               </span>
               {isPro && (
-                <span className="flex items-center gap-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[9px] font-bold text-amber-300 border border-amber-500/40">
-                  <Crown className="h-2.5 w-2.5 fill-amber-400" />
+                <span className="flex items-center gap-0.5 rounded-full bg-[#9C7440]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#8B622D] border border-[#9C7440]/35 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40">
+                  <Crown className="h-2.5 w-2.5 fill-current" />
                   <span>VIP</span>
                 </span>
               )}
             </div>
-            <p className="text-[10px] text-[#8C7E72]">
+            <p className="text-[10px] text-[#6B5E53] dark:text-[#8C7E72]">
               {roomSubject ? `Chủ đề: ${roomSubject}` : "Trợ lý học tập thông minh"}
             </p>
           </div>
@@ -257,7 +257,7 @@ export function StudyAITutorPanel({
           <button
             type="button"
             onClick={handleClearHistory}
-            className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[#8C7E72] hover:bg-stone-800/80 hover:text-rose-400 transition cursor-pointer"
+            className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[#6B5E53] hover:bg-[#E3DCCD] hover:text-rose-700 dark:text-[#8C7E72] dark:hover:bg-stone-800/80 dark:hover:text-rose-400 transition cursor-pointer"
             title="Xóa toàn bộ lịch sử trò chuyện"
           >
             <Trash2 className="h-3 w-3" />
@@ -273,13 +273,13 @@ export function StudyAITutorPanel({
       >
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-center px-2 my-auto">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-amber-500/20 bg-amber-500/10 text-amber-400 shadow-inner">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#9C7440]/30 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 shadow-inner">
               <Bot className="h-5 w-5" strokeWidth={1.5} />
             </div>
-            <h4 className="mt-2 text-xs font-semibold text-[#f5ede3]">
+            <h4 className="mt-2 text-xs font-semibold text-[#2E2620] dark:text-[#f5ede3]">
               Trò chuyện cùng Study AI Tutor
             </h4>
-            <p className="mt-1 max-w-[280px] text-[11px] leading-relaxed text-[#a89b8d]">
+            <p className="mt-1 max-w-[280px] text-[11px] leading-relaxed text-[#5D5147] dark:text-[#a89b8d]">
               Trợ lý học tập luôn sẵn sàng giải đáp thắc mắc, phân tích tài liệu và tóm tắt kiến thức.
             </p>
 
@@ -291,7 +291,7 @@ export function StudyAITutorPanel({
                     `Hãy gợi ý cho tôi 3 phương pháp ghi nhớ kiến thức hiệu quả nhất trong môn học này.`
                   )
                 }
-                className="rounded-xl border border-stone-800 bg-[#1c1815] p-2 text-left text-xs text-[#d8c8b4] hover:border-amber-500/40 hover:bg-[#25201c] hover:text-[#f5ede3] transition cursor-pointer"
+                className="rounded-xl border border-[#D4C9B6] bg-[#F7F4EC] p-2 text-left text-xs text-[#2E2620] hover:border-[#9C7440]/50 hover:bg-[#E7E0D2] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#d8c8b4] dark:hover:border-amber-500/40 dark:hover:bg-[#25201c] dark:hover:text-[#f5ede3] transition cursor-pointer"
               >
                 💡 Gợi ý 3 phương pháp ghi nhớ hiệu quả
               </button>
@@ -302,7 +302,7 @@ export function StudyAITutorPanel({
                     `Tạo 3 câu hỏi trắc nghiệm ôn tập nhanh về chủ đề: ${roomSubject || "Tổng quan"}`
                   )
                 }
-                className="rounded-xl border border-stone-800 bg-[#1c1815] p-2 text-left text-xs text-[#d8c8b4] hover:border-amber-500/40 hover:bg-[#25201c] hover:text-[#f5ede3] transition cursor-pointer"
+                className="rounded-xl border border-[#D4C9B6] bg-[#F7F4EC] p-2 text-left text-xs text-[#2E2620] hover:border-[#9C7440]/50 hover:bg-[#E7E0D2] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#d8c8b4] dark:hover:border-amber-500/40 dark:hover:bg-[#25201c] dark:hover:text-[#f5ede3] transition cursor-pointer"
               >
                 ❓ Tạo 3 câu hỏi trắc nghiệm ôn tập
               </button>
@@ -313,7 +313,7 @@ export function StudyAITutorPanel({
                     `Hãy hướng dẫn các bước phân tích và giải quyết bài tập hiệu quả.`
                   )
                 }
-                className="rounded-xl border border-stone-800 bg-[#1c1815] p-2 text-left text-xs text-[#d8c8b4] hover:border-amber-500/40 hover:bg-[#25201c] hover:text-[#f5ede3] transition cursor-pointer"
+                className="rounded-xl border border-[#D4C9B6] bg-[#F7F4EC] p-2 text-left text-xs text-[#2E2620] hover:border-[#9C7440]/50 hover:bg-[#E7E0D2] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#d8c8b4] dark:hover:border-amber-500/40 dark:hover:bg-[#25201c] dark:hover:text-[#f5ede3] transition cursor-pointer"
               >
                 📝 Các bước giải bài tập hiệu quả
               </button>
@@ -331,7 +331,7 @@ export function StudyAITutorPanel({
                 )}
               >
                 {!isUser && (
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 mt-0.5">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
                     <Sparkles className="h-3 w-3" />
                   </div>
                 )}
@@ -340,8 +340,8 @@ export function StudyAITutorPanel({
                   className={cn(
                     "max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-xs transition-all",
                     isUser
-                      ? "rounded-br-xs bg-gradient-to-r from-amber-600 to-amber-700 text-[#fff7df]"
-                      : "rounded-bl-xs border border-stone-800 bg-[#1c1815] text-[#f5ede3]"
+                      ? "rounded-br-xs bg-gradient-to-r from-[#9C7440] to-[#855E2C] text-[#F7F4EC] dark:from-amber-600 dark:to-amber-700 dark:text-[#fff7df]"
+                      : "rounded-bl-xs border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#f5ede3]"
                   )}
                 >
                   {isUser ? (
@@ -349,13 +349,13 @@ export function StudyAITutorPanel({
                       {msg.content}
                     </p>
                   ) : (
-                    <MarkdownContent content={msg.content} tone="dark" />
+                    <MarkdownContent content={msg.content} />
                   )}
 
                   <div
                     className={cn(
                       "mt-1.5 flex items-center gap-1.5 text-[9px]",
-                      isUser ? "text-amber-200/80 justify-end" : "text-[#8C7E72]"
+                      isUser ? "text-[#F7F4EC]/85 dark:text-amber-200/80 justify-end" : "text-[#6B5E53] dark:text-[#8C7E72]"
                     )}
                   >
                     <span>
@@ -374,7 +374,7 @@ export function StudyAITutorPanel({
                 </div>
 
                 {isUser && (
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-stone-700 bg-stone-800 text-[#d8c8b4] mt-0.5">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#5D5147] dark:border-stone-700 dark:bg-stone-800 dark:text-[#d8c8b4] mt-0.5">
                     <User className="h-3 w-3" />
                   </div>
                 )}
@@ -386,17 +386,17 @@ export function StudyAITutorPanel({
         {/* Hiệu ứng AI đang suy nghĩ */}
         {loading && (
           <div className="flex items-start gap-2.5 animate-in fade-in duration-200">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 mt-0.5">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
               <Sparkles className="h-3 w-3 animate-pulse" />
             </div>
-            <div className="rounded-2xl rounded-bl-xs border border-amber-900/40 bg-[#1c1815] px-3.5 py-2.5 shadow-xs">
+            <div className="rounded-2xl rounded-bl-xs border border-[#D4C9B6] bg-[#F7F4EC] dark:border-amber-900/40 dark:bg-[#1c1815] px-3.5 py-2.5 shadow-xs">
               <div className="flex items-center gap-2">
                 <span className="flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce [animation-delay:-0.3s]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce [animation-delay:-0.15s]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-bounce" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#9C7440] dark:bg-amber-400 animate-bounce [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#9C7440] dark:bg-amber-400 animate-bounce [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#9C7440] dark:bg-amber-400 animate-bounce" />
                 </span>
-                <span className="text-[11px] font-medium text-amber-200/90">
+                <span className="text-[11px] font-medium text-[#8B622D] dark:text-amber-200/90">
                   Study AI Tutor đang suy nghĩ...
                 </span>
               </div>
@@ -406,16 +406,16 @@ export function StudyAITutorPanel({
 
         {/* Thông báo lỗi nếu có */}
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-rose-300 bg-rose-50/95 p-3 text-xs text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-300">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
               <div className="flex-1">
                 <span>{error}</span>
               </div>
               <button
                 type="button"
                 onClick={() => handleSendMessage()}
-                className="shrink-0 flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 transition cursor-pointer"
+                className="shrink-0 flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium bg-rose-500/15 text-rose-800 hover:bg-rose-500/25 dark:bg-rose-500/20 dark:text-rose-200 dark:hover:bg-rose-500/30 transition cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Thử lại</span>
@@ -425,14 +425,14 @@ export function StudyAITutorPanel({
         )}
       </div>
 
-      {/* BỔ SUNG KHỐI NHẬP LIỆU Ở ĐÁY: p-3 border-t border-amber-900/30 bg-[#161311] */}
-      <div className="shrink-0 p-3 border-t border-amber-900/30 bg-[#161311]">
+      {/* BỔ SUNG KHỐI NHẬP LIỆU Ở ĐÁY */}
+      <div className="shrink-0 p-3 border-t border-[#D4C9B6] bg-[#E9E2D4]/85 dark:border-amber-900/30 dark:bg-[#161311]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSendMessage();
           }}
-          className="relative flex items-center gap-2 rounded-xl border border-amber-900/40 bg-[#1c1815] p-2 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-400/40 transition-all"
+          className="relative flex items-center gap-2 rounded-xl border border-[#CFC3AE] bg-[#F7F4EC] p-2 focus-within:border-[#9C7440] focus-within:ring-1 focus-within:ring-[#9C7440]/35 dark:border-amber-900/40 dark:bg-[#1c1815] dark:focus-within:border-amber-400 dark:focus-within:ring-amber-400/40 transition-all"
         >
           <textarea
             ref={textareaRef}
@@ -442,7 +442,7 @@ export function StudyAITutorPanel({
             onKeyDown={handleKeyDown}
             placeholder="Hỏi Study AI Tutor bất kỳ điều gì... (Nhấn Enter để gửi)"
             disabled={loading}
-            className="flex-1 resize-none bg-transparent px-2 py-1 text-xs leading-relaxed text-[#f5ede3] placeholder:text-[#8C7E72] focus:outline-none disabled:opacity-50 max-h-24 scrollbar-quiet"
+            className="flex-1 resize-none bg-transparent px-2 py-1 text-xs leading-relaxed text-[#2E2620] placeholder:text-[#6B5E53] dark:text-[#f5ede3] dark:placeholder:text-[#8C7E72] focus:outline-none disabled:opacity-50 max-h-24 scrollbar-quiet"
           />
 
           <button
@@ -451,15 +451,15 @@ export function StudyAITutorPanel({
             className={cn(
               "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-medium transition-all",
               input.trim() && !loading
-                ? "bg-amber-500 text-stone-950 hover:bg-amber-400 active:scale-95 shadow-md shadow-amber-500/20 cursor-pointer"
-                : "bg-stone-800 text-stone-500 cursor-not-allowed"
+                ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 active:scale-95 shadow-md shadow-[#9C7440]/20 dark:shadow-amber-500/20 cursor-pointer"
+                : "bg-[#DDD4C4] text-[#8C7E72] dark:bg-stone-800 dark:text-stone-500 cursor-not-allowed"
             )}
             title="Gửi câu hỏi"
           >
             {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-stone-950" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4 text-stone-950 fill-stone-950" />
+              <Send className="h-4 w-4" />
             )}
           </button>
         </form>

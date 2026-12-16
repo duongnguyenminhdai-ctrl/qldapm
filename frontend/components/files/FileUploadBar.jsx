@@ -35,8 +35,8 @@ export function FileUploadBar(props) {
         "relative flex flex-col gap-1.5 p-3 rounded-2xl border transition-all duration-300 ease-out select-none",
         "animate-in fade-in zoom-in-95 slide-in-from-bottom-2",
         error
-          ? "bg-red-950/40 border-red-500/40 text-red-200 shadow-lg shadow-red-950/20"
-          : "bg-[#181512]/95 dark:bg-[#181512]/95 border-amber-900/30 dark:border-stone-800/80 text-zinc-100 shadow-xl backdrop-blur-md",
+          ? "bg-rose-50 border-rose-300 text-rose-900 shadow-lg dark:bg-red-950/40 dark:border-red-500/40 dark:text-red-200 dark:shadow-red-950/20"
+          : "bg-[#F2EDE2]/95 border-[#D4C9B6] text-[#2E2620] dark:bg-[#181512]/95 dark:border-stone-800/80 dark:text-zinc-100 shadow-xl backdrop-blur-md",
         className
       )}
     >
@@ -51,20 +51,20 @@ export function FileUploadBar(props) {
             <IconComponent className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-sm font-semibold truncate text-zinc-100" title={fileName}>
+            <p className="text-xs sm:text-sm font-semibold truncate text-[#2E2620] dark:text-zinc-100" title={fileName}>
               {fileName}
             </p>
-            <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
+            <div className="flex items-center gap-2 text-[11px] text-[#5D5147] dark:text-zinc-400 mt-0.5">
               <span>{formatFileSize(fileSize)}</span>
               {uploading && (
-                <span className="text-amber-400 flex items-center gap-1.5 font-mono font-medium">
-                  <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                <span className="text-[#8B622D] dark:text-amber-400 flex items-center gap-1.5 font-mono font-medium">
+                  <Loader2 className="w-3 h-3 animate-spin text-[#8B622D] dark:text-amber-400" />
                   Đang tải lên {progress > 0 ? `${progress}%` : "..."}
                 </span>
               )}
               {(uploadedData || props.fileUrl || progress === 100) && !uploading && !error && (
-                <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Đã sẵn sàng
+                <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Đã sẵn sàng
                 </span>
               )}
             </div>
@@ -74,7 +74,7 @@ export function FileUploadBar(props) {
         <button
           type="button"
           onClick={onRemove}
-          className="w-7 h-7 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-100 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-xs active:scale-95"
+          className="w-7 h-7 rounded-full bg-[#E3DCCD] hover:bg-[#DAD1BE] text-[#5D5147] hover:text-[#2E2620] dark:bg-zinc-800/80 dark:hover:bg-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-100 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-xs active:scale-95"
           title="Hủy tệp đính kèm"
           aria-label="Hủy tệp"
         >
@@ -84,16 +84,16 @@ export function FileUploadBar(props) {
 
       {/* Thanh tiến trình upload gradient mượt mà */}
       {uploading && (
-        <div className="w-full h-1.5 bg-zinc-800/90 rounded-full overflow-hidden mt-1 shadow-inner">
+        <div className="w-full h-1.5 bg-[#D4C9B6] dark:bg-zinc-800/90 rounded-full overflow-hidden mt-1 shadow-inner">
           <div
-            className="h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 rounded-full transition-all duration-300 ease-out"
+            className="h-full bg-gradient-to-r from-[#9C7440] via-emerald-600 to-amber-600 dark:from-cyan-500 dark:via-emerald-400 dark:to-amber-400 rounded-full transition-all duration-300 ease-out"
             style={{ width: `${Math.max(6, progress)}%` }}
           />
         </div>
       )}
 
       {error && (
-        <p className="text-[11px] text-red-400 truncate mt-0.5 font-medium">
+        <p className="text-[11px] text-rose-700 dark:text-red-400 truncate mt-0.5 font-medium">
           Lỗi: {error}
         </p>
       )}

@@ -67,7 +67,7 @@ export function RoomLayoutSettingsModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[460px] rounded-2xl bg-white dark:bg-[#202124] text-stone-900 dark:text-[#e3e3e3] shadow-2xl border border-stone-200 dark:border-white/10 overflow-hidden"
+        className="relative w-full max-w-[460px] rounded-2xl bg-[#F2EDE2] dark:bg-[#1c1815] text-[#2E2620] dark:text-[#f5ede3] shadow-2xl border border-[#D4C9B6] dark:border-[#3a3128] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-labelledby="layout-modal-title"
@@ -75,17 +75,17 @@ export function RoomLayoutSettingsModal({
         {/* Top Header */}
         <div className="flex items-start justify-between px-6 pt-5 pb-3">
           <div>
-            <h2 id="layout-modal-title" className="text-lg font-medium text-stone-900 dark:text-stone-100">
+            <h2 id="layout-modal-title" className="text-lg font-medium text-[#2E2620] dark:text-[#f5ede3]">
               Điều chỉnh chế độ xem
             </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            <p className="text-xs text-[#6B5E53] dark:text-[#a89b8d] mt-0.5">
               Đã lưu lựa chọn cho các cuộc họp về sau
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1.5 rounded-full text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-white/10 transition-colors"
+            className="p-1.5 -mr-1.5 rounded-full text-[#6B5E53] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] hover:bg-[#E3DCCD] dark:hover:bg-[#29231f] transition-colors"
             title="Đóng"
           >
             <X className="w-5 h-5" />
@@ -104,8 +104,8 @@ export function RoomLayoutSettingsModal({
                 className={cn(
                   "flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-colors select-none",
                   isSelected
-                    ? "bg-blue-50/70 dark:bg-[#1a73e8]/15"
-                    : "hover:bg-stone-100/80 dark:hover:bg-white/5"
+                    ? "bg-[#9C7440]/15 dark:bg-[#c3a47b]/15"
+                    : "hover:bg-[#E7E0D2] dark:hover:bg-[#26201c]"
                 )}
               >
                 {/* Radio + Title */}
@@ -114,17 +114,17 @@ export function RoomLayoutSettingsModal({
                     className={cn(
                       "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all",
                       isSelected
-                        ? "border-[#1a73e8] dark:border-[#8ab4f8]"
-                        : "border-stone-400 dark:border-stone-500"
+                        ? "border-[#8B622D] dark:border-[#c3a47b]"
+                        : "border-[#CFC3AE] dark:border-[#5c4e40]"
                     )}
                   >
                     {isSelected && (
-                      <div className="w-2.5 h-2.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8]" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#8B622D] dark:bg-[#c3a47b]" />
                     )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                    <span className="text-sm font-medium text-[#2E2620] dark:text-[#f5ede3]">
                       {mode.title}
                     </span>
                   </div>
@@ -133,35 +133,35 @@ export function RoomLayoutSettingsModal({
                 {/* Visual Layout Thumbnail Diagram */}
                 <div className="shrink-0 pl-3">
                   {mode.id === "auto" && (
-                    <div className="w-14 h-9 rounded-md border border-stone-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-800 p-1 flex gap-0.5 items-stretch shadow-inner">
-                      <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
-                      <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
-                      <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
-                      <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
+                    <div className="w-14 h-9 rounded-md border border-[#CFC3AE] dark:border-[#3a3128] bg-[#E7E0D2] dark:bg-[#141210] p-1 flex gap-0.5 items-stretch shadow-inner">
+                      <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
+                      <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
+                      <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
+                      <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
                     </div>
                   )}
 
                   {mode.id === "grid" && (
-                    <div className="w-14 h-9 rounded-md border border-stone-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-800 p-1 grid grid-cols-4 grid-rows-2 gap-0.5 shadow-inner">
+                    <div className="w-14 h-9 rounded-md border border-[#CFC3AE] dark:border-[#3a3128] bg-[#E7E0D2] dark:bg-[#141210] p-1 grid grid-cols-4 grid-rows-2 gap-0.5 shadow-inner">
                       {Array.from({ length: 8 }).map((_, i) => (
-                        <div key={i} className="rounded-sm bg-stone-300 dark:bg-stone-500/60" />
+                        <div key={i} className="rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
                       ))}
                     </div>
                   )}
 
                   {mode.id === "spotlight" && (
-                    <div className="w-14 h-9 rounded-md border border-stone-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-800 p-1 flex items-stretch shadow-inner">
-                      <div className="w-full h-full rounded-sm bg-stone-300 dark:bg-stone-500/60" />
+                    <div className="w-14 h-9 rounded-md border border-[#CFC3AE] dark:border-[#3a3128] bg-[#E7E0D2] dark:bg-[#141210] p-1 flex items-stretch shadow-inner">
+                      <div className="w-full h-full rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
                     </div>
                   )}
 
                   {mode.id === "sidebar" && (
-                    <div className="w-14 h-9 rounded-md border border-stone-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-800 p-1 flex gap-1 items-stretch shadow-inner">
-                      <div className="flex-[3] rounded-sm bg-stone-300 dark:bg-stone-500/60" />
+                    <div className="w-14 h-9 rounded-md border border-[#CFC3AE] dark:border-[#3a3128] bg-[#E7E0D2] dark:bg-[#141210] p-1 flex gap-1 items-stretch shadow-inner">
+                      <div className="flex-[3] rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
                       <div className="flex-[1] flex flex-col gap-0.5">
-                        <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
-                        <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
-                        <div className="flex-1 rounded-sm bg-stone-300 dark:bg-stone-500/60" />
+                        <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
+                        <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
+                        <div className="flex-1 rounded-sm bg-[#CFC3AE] dark:bg-[#3a3128]" />
                       </div>
                     </div>
                   )}
@@ -172,27 +172,27 @@ export function RoomLayoutSettingsModal({
         </div>
 
         {/* Divider */}
-        <div className="h-px bg-stone-200 dark:bg-white/10 mx-6 my-2" />
+        <div className="h-px bg-[#D4C9B6] dark:bg-[#3a3128] mx-6 my-2" />
 
         {/* Section: Số ô (Max Tiles Slider) */}
         <div className="px-6 py-2">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm font-medium text-stone-800 dark:text-stone-200">
+              <div className="text-sm font-medium text-[#2E2620] dark:text-[#f5ede3]">
                 Số ô
               </div>
-              <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              <div className="text-xs text-[#6B5E53] dark:text-[#a89b8d] mt-0.5">
                 Số ô tối đa được hiển thị, tùy vào kích thước cửa sổ.
               </div>
             </div>
-            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-blue-600 dark:text-[#8ab4f8] border border-stone-200 dark:border-white/10">
+            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-[#E3DCCD] dark:bg-[#29231f] text-[#8B622D] dark:text-[#e8cca4] border border-[#CFC3AE] dark:border-[#3a3128]">
               {maxTiles} ô
             </span>
           </div>
 
           {/* Slider with Icons and Tick Marks */}
           <div className="mt-3 flex items-center gap-3">
-            <Grid2X2 className="w-4 h-4 text-stone-400 dark:text-stone-500 shrink-0" />
+            <Grid2X2 className="w-4 h-4 text-[#6B5E53] dark:text-[#75695e] shrink-0" />
             
             <div className="relative flex-1 flex items-center py-2">
               <input
@@ -202,7 +202,7 @@ export function RoomLayoutSettingsModal({
                 step="1"
                 value={currentStepIndex}
                 onChange={handleStepChange}
-                className="w-full h-1.5 bg-stone-200 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#1a73e8] dark:accent-[#8ab4f8]"
+                className="w-full h-1.5 bg-[#D4C9B6] dark:bg-[#3a3128] rounded-lg appearance-none cursor-pointer accent-[#8B622D] dark:accent-[#c3a47b]"
                 aria-label="Số ô tối đa"
               />
               {/* Visual Step Dots */}
@@ -213,28 +213,28 @@ export function RoomLayoutSettingsModal({
                     className={cn(
                       "w-1.5 h-1.5 rounded-full transition-colors",
                       idx <= currentStepIndex
-                        ? "bg-[#1a73e8] dark:bg-[#8ab4f8]"
-                        : "bg-stone-400 dark:bg-stone-600"
+                        ? "bg-[#8B622D] dark:bg-[#c3a47b]"
+                        : "bg-[#CFC3AE] dark:bg-[#5c4e40]"
                     )}
                   />
                 ))}
               </div>
             </div>
 
-            <Grid3X3 className="w-5 h-5 text-stone-500 dark:text-stone-400 shrink-0" />
+            <Grid3X3 className="w-5 h-5 text-[#5D5147] dark:text-[#a89b8d] shrink-0" />
           </div>
         </div>
 
         {/* Divider */}
-        <div className="h-px bg-stone-200 dark:bg-white/10 mx-6 my-2" />
+        <div className="h-px bg-[#D4C9B6] dark:bg-[#3a3128] mx-6 my-2" />
 
         {/* Section: Ẩn ô không có video (Hide Non-Video Toggle) */}
         <div className="px-6 pt-2 pb-5 flex items-center justify-between">
           <div>
-            <div className="text-sm font-medium text-stone-800 dark:text-stone-200">
+            <div className="text-sm font-medium text-[#2E2620] dark:text-[#f5ede3]">
               Ẩn ô không có video
             </div>
-            <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            <div className="text-xs text-[#6B5E53] dark:text-[#a89b8d] mt-0.5">
               Chỉ hiển thị người đang mở camera hoặc đang phát biểu
             </div>
           </div>
@@ -247,14 +247,16 @@ export function RoomLayoutSettingsModal({
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
               hideNonVideo
-                ? "bg-[#1a73e8] dark:bg-[#8ab4f8]"
-                : "bg-stone-300 dark:bg-stone-700"
+                ? "bg-[#8B622D] dark:bg-[#c3a47b]"
+                : "bg-[#CFC3AE] dark:bg-[#3a3128]"
             )}
           >
             <span
               className={cn(
-                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
-                hideNonVideo ? "translate-x-5" : "translate-x-0"
+                "pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-md ring-0 transition duration-200 ease-in-out",
+                hideNonVideo
+                  ? "translate-x-5 bg-[#F7F4EC] dark:bg-[#161311]"
+                  : "translate-x-0 bg-[#F7F4EC] dark:bg-[#f5ede3]"
               )}
             />
           </button>

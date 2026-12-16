@@ -12,21 +12,21 @@ import { roomsApi, getStoredUser } from "@/lib/api";
 // Skeleton loader theo đúng hình dạng của giao diện phòng
 function RoomSkeleton() {
   return (
-    <div className="room-shell bg-[#FAF8F5] dark:bg-[#141210] flex flex-col min-h-[100dvh]">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-[#FAF8F5] dark:border-[#3a3128] dark:bg-[#181513] px-6 py-3">
+    <div className="room-shell flex flex-col min-h-[100dvh]">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/92 dark:border-[#3a3128] dark:bg-[#181513] px-6 py-3">
         <div className="space-y-2">
-          <div className="h-4 w-40 animate-pulse rounded bg-stone-200 dark:bg-[#26201c]" />
-          <div className="h-3 w-20 animate-pulse rounded bg-stone-200 dark:bg-[#26201c]" />
+          <div className="h-4 w-40 animate-pulse rounded bg-[#DDD4C4] dark:bg-[#26201c]" />
+          <div className="h-3 w-20 animate-pulse rounded bg-[#DDD4C4] dark:bg-[#26201c]" />
         </div>
         <div className="flex gap-2">
-          <div className="h-8 w-32 animate-pulse rounded-lg bg-stone-200 dark:bg-[#26201c]" />
-          <div className="h-8 w-20 animate-pulse rounded-lg bg-stone-200 dark:bg-[#26201c]" />
+          <div className="h-8 w-32 animate-pulse rounded-lg bg-[#DDD4C4] dark:bg-[#26201c]" />
+          <div className="h-8 w-20 animate-pulse rounded-lg bg-[#DDD4C4] dark:bg-[#26201c]" />
         </div>
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-stone-300 border-t-[#b3894e] dark:border-[#3a3128] dark:border-t-[#c3a47b]" />
-        <p className="text-sm font-medium text-[#b3894e] dark:text-[#c3a47b]">Đang kết nối vào phòng học...</p>
-        <p className="text-xs text-stone-500 dark:text-[#75695e]">Đang chuẩn bị không gian học tập</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#CFC3AE] border-t-[#8B622D] dark:border-[#3a3128] dark:border-t-[#c3a47b]" />
+        <p className="text-sm font-medium text-[#8B622D] dark:text-[#c3a47b]">Đang kết nối vào phòng học...</p>
+        <p className="text-xs text-[#6B5E53] dark:text-[#75695e]">Đang chuẩn bị không gian học tập</p>
       </main>
     </div>
   );
@@ -35,23 +35,23 @@ function RoomSkeleton() {
 // Màn hình lỗi
 function RoomError({ message, pendingRoomCode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#FAF8F5] dark:bg-[#141210] px-6 text-center">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-[#FAF8F5] text-[#2D241E] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#f5ede3] p-6 space-y-3 shadow-xl">
-        <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl border border-stone-300 bg-stone-100 dark:border-[#3a3128] dark:bg-[#181513]">
-          <ArrowLeft className="h-5 w-5 text-[#b3894e] dark:text-[#c3a47b]" strokeWidth={1.75} />
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#EAE4D7] dark:bg-[#141210] px-6 text-center">
+      <div className="w-full max-w-sm rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#f5ede3] p-6 space-y-3 shadow-xl">
+        <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-2xl border border-[#CFC3AE] bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#181513]">
+          <ArrowLeft className="h-5 w-5 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={1.75} />
         </div>
-        <h1 className="text-base font-serif text-[#2D241E] dark:text-[#f5ede3]">
+        <h1 className="text-base font-serif text-[#2E2620] dark:text-[#f5ede3]">
           Phòng không khả dụng
         </h1>
-        <p className="text-sm text-stone-600 dark:text-[#a89b8d]">
+        <p className="text-sm text-[#5D5147] dark:text-[#a89b8d]">
           {message || "Phòng học không tồn tại hoặc đã kết thúc."}
         </p>
         {pendingRoomCode ? (
-          <Button asChild className="w-full bg-[#c3a47b] text-[#161311] hover:bg-[#d6b88f] font-medium">
+          <Button asChild className="w-full bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] font-medium">
             <Link href={`/room/${pendingRoomCode}`}>Quay lại phòng của bạn ({pendingRoomCode})</Link>
           </Button>
         ) : null}
-        <Button asChild variant={pendingRoomCode ? "outline" : "default"} className={`w-full ${!pendingRoomCode ? "bg-[#c3a47b] text-[#161311] hover:bg-[#d6b88f]" : "border-stone-300 dark:border-[#3a3128]"}`} id="btn-back-to-dashboard">
+        <Button asChild variant={pendingRoomCode ? "outline" : "default"} className={`w-full ${!pendingRoomCode ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f]" : "border-[#CFC3AE] hover:bg-[#E3DCCD] dark:border-[#3a3128]"}`} id="btn-back-to-dashboard">
           <Link href="/dashboard?book=rooms">Quay lại danh sách phòng</Link>
         </Button>
       </div>

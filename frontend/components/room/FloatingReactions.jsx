@@ -58,13 +58,13 @@ export function FloatingReactions({ reactions: externalReactions }) {
           }}
         >
           {/* Biểu tượng Emoji lớn nổi bật */}
-          <span className="text-3xl sm:text-4xl filter drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] transform-gpu hover:scale-110 transition-transform">
+          <span className="text-3xl sm:text-4xl filter drop-shadow-[0_4px_10px_rgba(46,38,32,0.25)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] transform-gpu hover:scale-110 transition-transform">
             {rx.emoji}
           </span>
 
           {/* Nhãn tên người gửi nhỏ tinh tế */}
           {rx.senderName && (
-            <span className="mt-1 max-w-[110px] truncate rounded-full border border-zinc-800/80 bg-zinc-950/85 px-2 py-0.5 text-[10px] font-medium text-zinc-300 shadow-md backdrop-blur-sm">
+            <span className="mt-1 max-w-[110px] truncate rounded-full border border-[#D4C9B6] bg-[#F2EDE2]/95 px-2 py-0.5 text-[10px] font-medium text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/90 dark:text-[#f5ede3] shadow-md backdrop-blur-sm">
               {rx.senderName}
             </span>
           )}

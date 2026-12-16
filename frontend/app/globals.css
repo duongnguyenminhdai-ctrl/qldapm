@@ -349,41 +349,41 @@
 
 @layer components {
   .surface {
-    @apply border border-[#3a3128] bg-[#201b18];
+    @apply border border-[#D4C9B6] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#201b18];
   }
 
   .surface-raised {
-    @apply border border-[#3a3128] bg-[#29231f];
+    @apply border border-[#D4C9B6] bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#29231f];
   }
 
   .surface-blur {
-    @apply border border-[#3a3128] bg-[#1e1916]/95 backdrop-blur-md;
+    @apply border border-[#D4C9B6] bg-[#F2EDE2]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 backdrop-blur-md;
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .surface-blur {
-      @apply bg-[#1e1916] backdrop-blur-none;
+      @apply bg-[#F2EDE2] dark:bg-[#1e1916] backdrop-blur-none;
     }
   }
 
   .hairline {
-    @apply border-[#3a3128];
+    @apply border-[#D4C9B6] dark:border-[#3a3128];
   }
 
   .dock-control {
-    @apply relative flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl text-[#615247] dark:text-[#a89b8d] transition duration-taste ease-taste hover:bg-stone-200/80 hover:text-[#b3894e] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c3a47b];
+    @apply relative flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl text-[#5D5147] dark:text-[#a89b8d] transition duration-taste ease-taste hover:bg-[#E3DCCD] hover:text-[#8B622D] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b];
   }
 
   .dock-control-on {
-    @apply bg-[#c3a47b]/20 text-[#b3894e] dark:text-[#c3a47b] border border-[#c3a47b]/40;
+    @apply bg-[#9C7440]/15 text-[#8B622D] border border-[#9C7440]/40 dark:bg-[#c3a47b]/20 dark:text-[#c3a47b] dark:border-[#c3a47b]/40;
   }
 
   .dock-control-off {
-    @apply text-stone-400 dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#a89b8d];
+    @apply text-[#786A5E] dark:text-[#75695e] hover:text-[#2E2620] dark:hover:text-[#a89b8d];
   }
 
   .dock-control-danger {
-    @apply text-[#615247] dark:text-[#a89b8d] hover:bg-[#8b2626]/20 hover:text-[#dc2626] dark:hover:text-[#f87171] hover:border-[#8b2626]/50;
+    @apply text-[#5D5147] dark:text-[#a89b8d] hover:bg-[#8b2626]/20 hover:text-rose-700 dark:hover:text-[#f87171] hover:border-[#8b2626]/50;
   }
 
   .video-frame {
@@ -391,7 +391,7 @@
   }
 
   .video-frame-speaking {
-    @apply border-[#c3a47b]/80 ring-1 ring-[#c3a47b]/40;
+    @apply border-[#9C7440]/80 ring-1 ring-[#9C7440]/40 dark:border-[#c3a47b]/80 dark:ring-[#c3a47b]/40;
   }
 
   .room-shell {
@@ -399,11 +399,11 @@
   }
 
   .type-meta {
-    @apply text-xs text-[#75695e];
+    @apply text-xs text-[#6B5E53] dark:text-[#75695e];
   }
 
   .type-body {
-    @apply text-sm leading-relaxed text-[#a89b8d];
+    @apply text-sm leading-relaxed text-[#5D5147] dark:text-[#a89b8d];
   }
 }
 

@@ -19,7 +19,7 @@ const SakuraQRScene = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[350px] sm:h-[400px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#D4C9B6]/80 bg-[#efe2dc] text-xs font-medium text-[#984f5c] dark:border-[#3a3128] dark:bg-[#211a19] dark:text-[#f2b8c4]">
+      <div className="flex h-[385px] sm:h-[435px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#D4C9B6]/80 bg-[#efe2dc] text-xs font-medium text-[#984f5c] dark:border-[#3a3128] dark:bg-[#211a19] dark:text-[#f2b8c4]">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#c8707c] border-t-transparent" />
         <span>Đang chuẩn bị Sakura QR 3D…</span>
       </div>
@@ -89,9 +89,15 @@ export function RoomQRCodeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg border-[#D4C9B6] bg-[#F2EDE2] p-4 sm:p-5 text-[#2E2620] shadow-2xl backdrop-blur-md dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3] overflow-hidden">
+      <DialogContent
+        style={{
+          "--sakura-deep": activePalette?.deep || "#b23e5e",
+          "--sakura-tint": activePalette?.tint || "#f6a6bc",
+        }}
+        className="max-w-lg max-h-[92dvh] overflow-y-auto overflow-x-hidden border-[#D4C9B6] bg-[#F2EDE2] p-4 sm:p-5 text-[#2E2620] shadow-2xl backdrop-blur-md dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]"
+      >
         <DialogHeader className="text-center sm:text-center space-y-1">
-          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d4a9af]/60 bg-[#f6e8e5] text-[#b95f6c] dark:border-[#c8707c]/30 dark:bg-[#2a1f20] dark:text-[#f2a7bb]">
+          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d4a9af]/60 bg-[#f6e8e5] text-[var(--sakura-deep)] dark:border-[#c8707c]/30 dark:bg-[#2a1f20] dark:text-[var(--sakura-tint)] transition-colors">
             <QrCode className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <DialogTitle className="font-serif text-lg font-bold text-[#2E2620] dark:text-[#f5ede3]">
@@ -171,7 +177,7 @@ export function RoomQRCodeModal({
               type="button"
               variant="outline"
               onClick={handleShare}
-              className="gap-1.5 border-[#d4a9af]/70 bg-[#f5e6e3] text-xs font-medium text-[#984f5c] hover:bg-[#edd7d3] dark:border-[#c8707c]/35 dark:bg-[#2a1f20] dark:text-[#f2b8c4] dark:hover:bg-[#382729]"
+              className="gap-1.5 border-[#d4a9af]/70 bg-[#f5e6e3] text-xs font-medium text-[var(--sakura-deep)] hover:bg-[#edd7d3] dark:border-[#c8707c]/35 dark:bg-[#2a1f20] dark:text-[var(--sakura-tint)] dark:hover:bg-[#382729] transition-colors"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Chia sẻ</span>
@@ -181,7 +187,10 @@ export function RoomQRCodeModal({
               type="button"
               onClick={handleDownloadQR}
               id="btn-qr-download"
-              className="gap-1.5 bg-gradient-to-r from-[#cf7a86] to-[#b95f6c] text-xs font-semibold text-white hover:brightness-105 shadow-sm"
+              style={{
+                background: `linear-gradient(135deg, ${activePalette?.deep || "#b23e5e"}d9, ${activePalette?.deep || "#b23e5e"})`,
+              }}
+              className="gap-1.5 text-xs font-semibold text-white hover:brightness-105 shadow-sm transition-all"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Tải PNG</span>

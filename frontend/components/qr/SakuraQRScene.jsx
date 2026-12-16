@@ -847,6 +847,7 @@ export function SakuraQRScene({
         const center = box.getCenter(new THREE.Vector3());
         const s = TREE_H / size.y;
 
+        let hasMap = false;
         root.traverse((o) => {
           if (!o.isMesh) return;
           const g = o.geometry.clone();
@@ -864,6 +865,7 @@ export function SakuraQRScene({
             side: THREE.FrontSide,
           });
           if (mat.map) {
+            hasMap = true;
             mat.map.colorSpace = THREE.SRGBColorSpace;
             mat.map.anisotropy = 4;
           }
@@ -873,6 +875,10 @@ export function SakuraQRScene({
           mesh.receiveShadow = true;
           treeGroup.add(mesh);
         });
+
+        if (!hasMap) {
+          colorState.amtTarget = 1;
+        }
 
         const w = size.x * s;
         const d = size.z * s;
@@ -1005,9 +1011,9 @@ export function SakuraQRScene({
       camera.aspect = w / h;
       const uiRect = uiRef.current?.getBoundingClientRect();
       const boxRect = container.getBoundingClientRect();
-      const uiH = uiRect ? Math.max(60, boxRect.bottom - uiRect.top + 8) : 92;
+      const uiH = uiRect ? Math.max(60, boxRect.bottom - uiRect.top + 14) : 96;
       const topPad = Math.min(28, h * 0.04);
-      const avail = Math.max(160, h - uiH - topPad);
+      const avail = Math.max(120, h - uiH - topPad);
       camera.setViewOffset(w, h, 0, (uiH - topPad) / 2, w, h);
       camera.updateProjectionMatrix();
 
@@ -1302,11 +1308,18 @@ export function SakuraQRScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const activePalette = SAKURA_PALETTES[paletteIdx] || SAKURA_PALETTES[0];
+
   return (
     <div
       ref={containerRef}
+      style={{
+        "--sakura-deep": activePalette.deep,
+        "--sakura-tint": activePalette.tint,
+        "--sakura-swatch": activePalette.swatch,
+      }}
       className={cn(
-        "relative w-full h-[350px] sm:h-[400px] overflow-hidden rounded-2xl border border-[#D4C9B6]/80 dark:border-[#3a3128] select-none",
+        "relative w-full h-[385px] sm:h-[435px] overflow-hidden rounded-2xl border border-[#D4C9B6]/80 dark:border-[#3a3128] select-none",
         "bg-[radial-gradient(125%_95%_at_50%_35%,#f7ece7_0%,#efe2dc_52%,#e4d3cc_100%)]",
         "dark:bg-[radial-gradient(125%_95%_at_50%_35%,#2c2322_0%,#211a19_52%,#171212_100%)]",
         className
@@ -1360,7 +1373,7 @@ export function SakuraQRScene({
         <button
           type="button"
           onClick={() => apiRef.current?.toggleQR()}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#d4a9af]/60 bg-[#f6e8e5]/85 px-3.5 py-1.5 text-xs font-semibold text-[#984f5c] shadow-sm backdrop-blur-md transition hover:brightness-95 active:scale-95 dark:border-[#c8707c]/35 dark:bg-[#2a1f20]/85 dark:text-[#f2b8c4] cursor-pointer"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#d4a9af]/65 bg-[#faf2ef]/90 px-3.5 py-1.5 text-xs font-semibold text-[var(--sakura-deep)] shadow-sm backdrop-blur-md transition hover:brightness-95 active:scale-95 dark:border-[#c8707c]/35 dark:bg-[#2a1f20]/90 dark:text-[var(--sakura-tint)] cursor-pointer"
         >
           <svg
             className="h-3.5 w-3.5 shrink-0"
@@ -1392,7 +1405,7 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               swatchesOpen
-                ? "bg-[#faf5f3] text-[#6f484e] shadow-xs dark:bg-[#3a2a2c] dark:text-[#f8dce2]"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
                 : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
             )}
           >
@@ -1415,7 +1428,7 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               autoBloom
-                ? "bg-[#faf5f3] text-[#6f484e] shadow-xs dark:bg-[#3a2a2c] dark:text-[#f8dce2]"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
                 : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
             )}
           >
@@ -1439,7 +1452,7 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               breeze
-                ? "bg-[#faf5f3] text-[#6f484e] shadow-xs dark:bg-[#3a2a2c] dark:text-[#f8dce2]"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
                 : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
             )}
           >
@@ -1468,7 +1481,7 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center justify-center rounded-full px-2.5 py-1.5 transition cursor-pointer",
               soundOn
-                ? "bg-[#faf5f3] text-[#6f484e] shadow-xs dark:bg-[#3a2a2c] dark:text-[#f8dce2]"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
                 : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
             )}
           >
@@ -1510,8 +1523,10 @@ export function SakuraQRScene({
           role="radiogroup"
           aria-label="Chọn sắc hoa Sakura"
           className={cn(
-            "pointer-events-auto flex items-center justify-center gap-2.5 overflow-hidden transition-all duration-300",
-            swatchesOpen ? "max-h-10 py-1 opacity-100" : "max-h-0 py-0 opacity-0"
+            "flex items-center justify-center gap-2.5 rounded-full border px-3 backdrop-blur-md transition-all duration-300",
+            swatchesOpen
+              ? "pointer-events-auto max-h-16 overflow-visible border-[#d6bbb7]/75 bg-[#faf2ef]/90 py-2 opacity-100 shadow-sm dark:border-[#c8707c]/30 dark:bg-[#231a1b]/90"
+              : "pointer-events-none max-h-0 overflow-hidden border-transparent bg-transparent py-0 opacity-0"
           )}
         >
           {SAKURA_PALETTES.map((pal, i) => (
@@ -1523,11 +1538,15 @@ export function SakuraQRScene({
               aria-label={pal.name}
               title={pal.name}
               onClick={() => apiRef.current?.applyPalette(i, true)}
-              style={{ backgroundColor: pal.swatch }}
+              style={{
+                backgroundColor: pal.swatch,
+                "--sw-ring": pal.deep,
+                "--sw-ring-dark": pal.tint,
+              }}
               className={cn(
-                "h-5 w-5 rounded-full shadow-inner transition-transform cursor-pointer",
+                "h-6 w-6 shrink-0 rounded-full border border-[#2E2620]/25 dark:border-white/35 shadow-inner transition-transform cursor-pointer",
                 paletteIdx === i
-                  ? "scale-110 ring-2 ring-[#b95f6c] ring-offset-2 ring-offset-[#f0e0dc] dark:ring-[#f2a7bb] dark:ring-offset-[#231a1b]"
+                  ? "scale-110 outline outline-2 outline-offset-2 outline-[var(--sw-ring)] dark:outline-[var(--sw-ring-dark)]"
                   : "hover:scale-110"
               )}
             />

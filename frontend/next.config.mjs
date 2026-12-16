@@ -51,7 +51,7 @@ const nextConfig = {
               "img-src 'self' data: blob: https: http:",
               "font-src 'self' data: https: http:",
               "media-src 'self' data: blob: https: http:",
-              "connect-src 'self' https: http: ws: wss: *",
+              "connect-src 'self' data: blob: https: http: ws: wss: *",
               "frame-src 'self' https: http:",
               "frame-ancestors 'self'",
               "object-src 'none'",

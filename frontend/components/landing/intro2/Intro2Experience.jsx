@@ -34,7 +34,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#d6b88f",
       kicker: "LIVEKIT · POMODORO",
       badge: "TRỰC TUYẾN",
-      imageUrl: "/image/card/1.webp",
+      imageUrl: "/image/intro2/study-rooms.webp",
     },
   },
   {
@@ -62,7 +62,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#e8cca4",
       kicker: "V AI · STUDY TUTOR",
       badge: "HỎI ĐÁP 24/7",
-      imageUrl: "/image/card/4.webp",
+      imageUrl: "/image/intro2/ai-tutor.webp",
     },
   },
   {
@@ -90,7 +90,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#d6b88f",
       kicker: "CHÉP LỜI AI",
       badge: "TÓM TẮT",
-      imageUrl: "/image/card/5.webp",
+      imageUrl: "/image/intro2/live-transcription.webp",
     },
   },
   {
@@ -118,7 +118,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#e8cca4",
       kicker: "DANH HIỆU & GIỜ HỌC",
       badge: "GMT+7",
-      imageUrl: "/image/card/2.webp",
+      imageUrl: "/image/intro2/streak-titles.webp",
     },
   },
   {
@@ -146,7 +146,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#e8cca4",
       kicker: "WHITEBOARD · CHESS",
       badge: "CỘNG TÁC",
-      imageUrl: "/image/card/3.webp",
+      imageUrl: "/image/intro2/whiteboard-chess.webp",
     },
   },
   {
@@ -174,7 +174,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#d6b88f",
       kicker: "AMBIENT MIXER",
       badge: "LOFI & THIÊN NHIÊN",
-      imageUrl: "/image/card/6.webp",
+      imageUrl: "/image/intro2/ambient-sounds.webp",
     },
   },
   {
@@ -230,7 +230,7 @@ const STUDY_SHELF_BOOKS = [
       accentColor: "#d6b88f",
       kicker: "BẠN HỌC · QR PHÒNG",
       badge: "KẾT NỐI",
-      imageUrl: "/image/card/8.webp",
+      imageUrl: "/image/intro2/study-community.webp",
     },
   },
 ];

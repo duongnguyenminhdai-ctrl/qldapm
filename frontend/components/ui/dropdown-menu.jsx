@@ -18,7 +18,7 @@ const DropdownMenuSubTrigger = React.forwardRef(
     <DropdownMenuPrimitive.SubTrigger
       ref={ref}
       className={cn(
-        "flex cursor-default select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-none focus:bg-zinc-800 data-[state=open]:bg-zinc-800",
+        "flex cursor-default select-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-[#2E2620] outline-none hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#2E2620] data-[state=open]:bg-[#E3DCCD] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:focus:bg-[#26201c] dark:focus:text-[#f5ede3] dark:data-[state=open]:bg-[#26201c]",
         inset && "pl-8",
         className
       )}
@@ -37,7 +37,7 @@ const DropdownMenuSubContent = React.forwardRef(
     <DropdownMenuPrimitive.SubContent
       ref={ref}
       className={cn(
-        "z-[60] min-w-[8rem] overflow-hidden rounded-xl border border-stone-200 bg-[#FAF8F5] p-1 text-[#2D241E] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
+        "z-[60] min-w-[8rem] overflow-hidden rounded-xl border border-[#D4C9B6] bg-[#F2EDE2] p-1 text-[#2E2620] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ const DropdownMenuContent = React.forwardRef(
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
-          "z-[60] min-w-[10rem] overflow-hidden rounded-xl border border-stone-200 bg-[#FAF8F5] p-1 text-[#2D241E] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
+          "z-[60] min-w-[10rem] overflow-hidden rounded-xl border border-[#D4C9B6] bg-[#F2EDE2] p-1 text-[#2E2620] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
           className
         )}
         {...props}
@@ -69,7 +69,7 @@ const DropdownMenuItem = React.forwardRef(
     <DropdownMenuPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[#2D241E] outline-none transition-colors hover:bg-stone-200/70 focus:bg-stone-200/70 focus:text-[#2D241E] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:focus:bg-[#26201c] dark:focus:text-[#f5ede3] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-default select-none items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[#2E2620] outline-none transition-colors hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:focus:bg-[#26201c] dark:focus:text-[#f5ede3] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         inset && "pl-8",
         className
       )}
@@ -84,7 +84,7 @@ const DropdownMenuCheckboxItem = React.forwardRef(
     <DropdownMenuPrimitive.CheckboxItem
       ref={ref}
       className={cn(
-        "relative flex cursor-default select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-zinc-800 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm text-[#2E2620] outline-none transition-colors hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:focus:bg-[#26201c] dark:focus:text-[#f5ede3] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       checked={checked}
@@ -107,7 +107,7 @@ const DropdownMenuRadioItem = React.forwardRef(
     <DropdownMenuPrimitive.RadioItem
       ref={ref}
       className={cn(
-        "relative flex cursor-default select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-zinc-800 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-lg py-1.5 pl-8 pr-2 text-sm text-[#2E2620] outline-none transition-colors hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:focus:bg-[#26201c] dark:focus:text-[#f5ede3] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}
@@ -128,7 +128,7 @@ const DropdownMenuLabel = React.forwardRef(
     <DropdownMenuPrimitive.Label
       ref={ref}
       className={cn(
-        "px-2 py-1.5 text-xs font-medium text-zinc-500",
+        "px-2 py-1.5 text-xs font-medium text-[#6B5E53] dark:text-[#75695e]",
         inset && "pl-8",
         className
       )}
@@ -142,7 +142,7 @@ const DropdownMenuSeparator = React.forwardRef(
   ({ className, ...props }, ref) => (
     <DropdownMenuPrimitive.Separator
       ref={ref}
-      className={cn("-mx-1 my-1 h-px bg-zinc-800/60", className)}
+      className={cn("-mx-1 my-1 h-px bg-[#D4C9B6] dark:bg-[#2d2620]", className)}
       {...props}
     />
   )
@@ -152,7 +152,7 @@ DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
 function DropdownMenuShortcut({ className, ...props }) {
   return (
     <span
-      className={cn("ml-auto text-xs tracking-widest text-zinc-500", className)}
+      className={cn("ml-auto text-xs tracking-widest text-[#6B5E53] dark:text-[#75695e]", className)}
       {...props}
     />
   );

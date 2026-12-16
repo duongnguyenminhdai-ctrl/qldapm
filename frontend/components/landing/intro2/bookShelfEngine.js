@@ -221,17 +221,12 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   }
 
   // 2. Category tabs
-  let tabInd = null;
   const tabBtns = new Map();
   const highlightableTabs = new Set();
   if (tabs.length > 0) {
     const tabsNav = document.createElement("nav");
     tabsNav.className = "bs3d-tabs";
     tabsNav.setAttribute("aria-label", "Danh mục tính năng");
-    tabInd = document.createElement("div");
-    tabInd.className = "bs3d-tab-ind";
-    tabInd.setAttribute("aria-hidden", "true");
-    tabsNav.appendChild(tabInd);
 
     for (const tab of tabs) {
       const btn = document.createElement("button");
@@ -653,26 +648,15 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   let toastTimer = null;
   let toastAnim = null;
 
-  const updateCategoryIndicator = (category, immediate = false) => {
-    if (!tabInd || tabBtns.size === 0) return;
+  const updateCategoryIndicator = (category) => {
+    if (tabBtns.size === 0) return;
     const isHighlightable = highlightableTabs.has(category);
-    const activeTab = isHighlightable ? tabBtns.get(category) : undefined;
     tabBtns.forEach((btn, key) => {
       btn.classList.toggle("is-active", isHighlightable && key === category);
     });
-    if (!activeTab) return;
-    if (immediate) {
-      tabInd.style.transition = "none";
-    }
-    tabInd.style.width = `${activeTab.offsetWidth}px`;
-    tabInd.style.transform = `translateX(${activeTab.offsetLeft}px)`;
-    if (immediate) {
-      void tabInd.offsetWidth;
-      tabInd.style.transition = "";
-    }
   };
 
-  const measure = (immediateTabs = false) => {
+  const measure = () => {
     W = window.innerWidth;
     VH = window.innerHeight;
     const measuredH = probe.getBoundingClientRect().height;
@@ -690,7 +674,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     playBtn.style.left = `${W / 2 - 0.5 * d - 6}px`;
     playBtn.style.top = `${shelfCy + 0.36 * H}px`;
 
-    updateCategoryIndicator(books[active].category, immediateTabs);
+    updateCategoryIndicator(books[active].category);
   };
 
   const swapLine = (lineEl, text, dir) => {
@@ -742,12 +726,12 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       capTitleLine.firstElementChild.textContent = book.title;
       capSubLine.firstElementChild.textContent = subText;
       capYearLine.firstElementChild.textContent = badgeText;
-      updateCategoryIndicator(book.category, true);
+      updateCategoryIndicator(book.category);
     } else {
       swapLine(capTitleLine, book.title, dir);
       swapLine(capSubLine, subText, dir);
       swapLine(capYearLine, badgeText, dir);
-      updateCategoryIndicator(book.category, false);
+      updateCategoryIndicator(book.category);
       callbacksRef.current.onBookChange?.(book, idx);
     }
   };
@@ -1367,7 +1351,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     }
   };
 
-  const onResize = () => measure(true);
+  const onResize = () => measure();
   const onReducedMotionChange = (e) => {
     reducedMotion = e.matches;
   };
@@ -1382,9 +1366,9 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   window.addEventListener("resize", onResize);
   reducedMotionQuery.addEventListener("change", onReducedMotionChange);
 
-  measure(true);
+  measure();
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => measure(true));
+    document.fonts.ready.then(() => measure());
   }
 
   // ── Single requestAnimationFrame Loop ──

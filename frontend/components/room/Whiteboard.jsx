@@ -23,6 +23,26 @@ const COLORS = [
 
 const STROKE_WIDTHS = [2, 4, 8, 14];
 
+function isDarkTheme() {
+  if (typeof document === "undefined") return true;
+  const cl = document.documentElement.classList;
+  if (cl.contains("light")) return false;
+  if (cl.contains("dark")) return true;
+  return true;
+}
+
+function resolveInkColor(rawColor, dark) {
+  const upper = String(rawColor || "#F5EDE3").toUpperCase();
+  if (!dark) {
+    if (upper === "#F5EDE3" || upper === "#FFFFFF" || upper === "#FFF") return "#2E2620";
+    if (upper === "#E8CCA4") return "#8B622D";
+    if (upper === "#C3A47B") return "#9C7440";
+    return rawColor || "#2E2620";
+  }
+  if (upper === "#2E2620" || upper === "#000000" || upper === "#000") return "#F5EDE3";
+  return rawColor || "#FFFFFF";
+}
+
 /**
  * Nén nhẹ ảnh trước khi đưa lên canvas & socket để tối ưu hóa băng thông
  */
@@ -84,6 +104,18 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
   const [images, setImages] = useState([]);
   const [selectedImageId, setSelectedImageId] = useState(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isDark, setIsDark] = useState(() => isDarkTheme());
+
+  useEffect(() => {
+    const sync = () => setIsDark(isDarkTheme());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   // Ref theo dõi thao tác kéo/resize ảnh
   const draggingActionRef = useRef(null); // { type: 'move' | 'resize', id, handle, startX, startY, origX, origY, origW, origH, aspectRatio }
@@ -113,7 +145,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
       ctx.lineWidth = (data.width || 3) * 3;
     } else {
       ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = data.color || "#FFFFFF";
+      ctx.strokeStyle = resolveInkColor(data.color, isDarkTheme());
       ctx.lineWidth = data.width || 3;
     }
 
@@ -181,6 +213,13 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
       window.removeEventListener("resize", handleResize);
     };
   }, [open, setupCanvasSize]);
+
+  // Vẽ lại nét mực phù hợp khi người dùng chuyển Light / Dark mode
+  useEffect(() => {
+    if (open) {
+      redrawAllStrokes();
+    }
+  }, [isDark, open, redrawAllStrokes]);
 
   // Thêm ảnh mới vào bảng và emit qua Socket
   const addImageToBoard = useCallback(
@@ -663,8 +702,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
 
     exportCtx.scale(scale, scale);
 
-    // 1. Vẽ nền tối toàn bộ bảng vẽ
-    exportCtx.fillStyle = "#141210";
+    // 1. Vẽ nền theo chế độ sáng / tối hiện tại
+    exportCtx.fillStyle = isDarkTheme() ? "#141210" : "#F2EDE2";
     exportCtx.fillRect(0, 0, width, height);
 
     // 2. Vẽ tất cả các ảnh ở lớp dưới
@@ -744,15 +783,15 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
       aria-modal="true"
       aria-label="Bảng vẽ chung"
     >
-      <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-[#FAF8F5] dark:border-[#3a3128] dark:bg-[#1c1815] shadow-2xl">
+      <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#1c1815] shadow-2xl">
         {/* Header bảng vẽ */}
-        <div className="flex h-13 items-center justify-between border-b border-stone-200 bg-[#F7F4EB] dark:border-[#2d2620] dark:bg-[#181513] px-4 py-2.5">
+        <div className="flex h-13 items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4] dark:border-[#2d2620] dark:bg-[#181513] px-4 py-2.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-2 w-2 rounded-full bg-[#b3894e] dark:bg-[#c3a47b]" />
-            <h2 className="font-serif text-base font-semibold tracking-tight text-[#2D241E] dark:text-[#f5ede3]">
+            <span className="flex h-2 w-2 rounded-full bg-[#8B622D] dark:bg-[#c3a47b]" />
+            <h2 className="font-serif text-base font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]">
               Bảng vẽ chung
             </h2>
-            <span className="hidden rounded-full border border-stone-300 bg-[#ECE5DA] px-2.5 py-0.5 font-mono text-[11px] text-[#966f38] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#c3a47b] sm:inline-block">
+            <span className="hidden rounded-full border border-[#CFC3AE] bg-[#E3DCCD] px-2.5 py-0.5 font-mono text-[11px] text-[#8B622D] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#c3a47b] sm:inline-block">
               Phòng: {roomCode}
             </span>
           </div>
@@ -762,7 +801,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               type="button"
               onClick={handleDownload}
               title="Tải ảnh bảng vẽ (JPG)"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#615247] transition-colors hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5D5147] transition-colors hover:bg-[#DDD4C4] hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
             >
               <Download className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -770,7 +809,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               type="button"
               onClick={onClose}
               title="Đóng bảng vẽ"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#615247] transition-colors hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5D5147] transition-colors hover:bg-[#DDD4C4] hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -787,14 +826,14 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
             }
           }}
           className={cn(
-            "relative flex-1 select-none overflow-hidden bg-[#FAF8F5] dark:bg-[#141210]",
+            "relative flex-1 select-none overflow-hidden bg-[#F7F4EC] dark:bg-[#141210]",
             tool === "select" ? "cursor-default" : "cursor-crosshair"
           )}
         >
           {/* Subtle Floating Toolbar */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="pointer-events-auto absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-stone-200 bg-[#FAF8F5]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 p-1.5 shadow-xl backdrop-blur-md"
+            className="pointer-events-auto absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 p-1.5 shadow-xl backdrop-blur-md"
           >
             {/* Chế độ 1: Chọn / Kéo thả ảnh (Select & Transform) */}
             <button
@@ -807,8 +846,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
                 tool === "select"
-                  ? "bg-[#b3894e] text-white dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
-                  : "text-[#8C7E72] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+                  ? "bg-[#8B622D] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                  : "text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               )}
             >
               <MousePointer className="h-4 w-4" strokeWidth={1.75} />
@@ -826,8 +865,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
                 tool === "pen"
-                  ? "bg-[#b3894e] text-white dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
-                  : "text-[#8C7E72] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+                  ? "bg-[#8B622D] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                  : "text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               )}
             >
               <PenLine className="h-4 w-4" strokeWidth={1.75} />
@@ -845,14 +884,14 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-xl transition-all",
                 tool === "eraser"
-                  ? "bg-[#b3894e] text-white dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
-                  : "text-[#8C7E72] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+                  ? "bg-[#8B622D] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                  : "text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               )}
             >
               <Eraser className="h-4 w-4" strokeWidth={1.75} />
             </button>
 
-            <span className="mx-1 h-4 w-px bg-stone-300 dark:bg-[#3a3128]" aria-hidden />
+            <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
             {/* Chèn ảnh: Upload từ máy tính */}
             <input
@@ -871,36 +910,39 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               onClick={() => fileInputRef.current?.click()}
               aria-label="Tải ảnh lên"
               title="Tải ảnh từ máy tính (hoặc Ctrl+V để dán)"
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-[#8C7E72] transition-all hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-[#5D5147] transition-all hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
             >
               <ImagePlus className="h-4 w-4" strokeWidth={1.75} />
             </button>
 
-            <span className="mx-1 h-4 w-px bg-stone-300 dark:bg-[#3a3128]" aria-hidden />
+            <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
             {/* Bảng màu tinh tế 5 màu */}
             <div className="flex items-center gap-1.5 px-1">
-              {COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  onClick={() => {
-                    setColor(c.value);
-                    if (tool === "eraser" || tool === "select") setTool("pen");
-                  }}
-                  title={c.name}
-                  style={{ backgroundColor: c.value }}
-                  className={cn(
-                    "h-4 w-4 rounded-full transition-transform hover:scale-110 shadow-xs",
-                    color === c.value && tool === "pen"
-                      ? "ring-2 ring-[#c3a47b] ring-offset-2 ring-offset-[#FAF8F5] dark:ring-offset-[#1e1916]"
-                      : "opacity-80"
-                  )}
-                />
-              ))}
+              {COLORS.map((c) => {
+                const visibleColor = resolveInkColor(c.value, isDark);
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => {
+                      setColor(c.value);
+                      if (tool === "eraser" || tool === "select") setTool("pen");
+                    }}
+                    title={c.value === "#F5EDE3" && !isDark ? "Mực mặc định" : c.name}
+                    style={{ backgroundColor: visibleColor }}
+                    className={cn(
+                      "h-4 w-4 rounded-full border border-[#2E2620]/25 dark:border-white/25 transition-transform hover:scale-110 shadow-xs",
+                      color === c.value && tool === "pen"
+                        ? "ring-2 ring-[#8B622D] dark:ring-[#c3a47b] ring-offset-2 ring-offset-[#F2EDE2] dark:ring-offset-[#1e1916]"
+                        : "opacity-85"
+                    )}
+                  />
+                );
+              })}
             </div>
 
-            <span className="mx-1 h-4 w-px bg-stone-300 dark:bg-[#3a3128]" aria-hidden />
+            <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
             {/* Kích thước nét vẽ */}
             <div className="flex items-center gap-1 px-1">
@@ -913,8 +955,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                   className={cn(
                     "flex h-7 w-7 items-center justify-center rounded-lg text-xs transition-colors",
                     strokeWidth === w
-                      ? "border border-[#b3894e]/50 bg-[#ECE5DA] text-[#966f38] dark:border-[#c3a47b]/40 dark:bg-[#29231f] dark:text-[#c3a47b]"
-                      : "text-[#8C7E72] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3]"
+                      ? "border border-[#9C7440]/50 bg-[#E3DCCD] text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#29231f] dark:text-[#c3a47b]"
+                      : "text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3]"
                   )}
                 >
                   <span
@@ -925,7 +967,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               ))}
             </div>
 
-            <span className="mx-1 h-4 w-px bg-stone-300 dark:bg-[#3a3128]" aria-hidden />
+            <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
             {/* Nút xóa bảng */}
             {showClearConfirm ? (
@@ -933,14 +975,14 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                 <button
                   type="button"
                   onClick={handleClearBoard}
-                  className="rounded-lg border border-[#8b2626]/50 bg-[#8b2626]/25 px-2 py-1 text-xs font-medium text-[#f5ede3] hover:bg-[#8b2626]/40"
+                  className="rounded-lg border border-rose-600/45 bg-rose-600 px-2 py-1 text-xs font-medium text-white hover:bg-rose-700 dark:border-[#8b2626]/50 dark:bg-[#8b2626]/25 dark:text-[#f5ede3] dark:hover:bg-[#8b2626]/40"
                 >
                   Xóa hết?
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(false)}
-                  className="rounded-lg px-2 py-1 text-xs text-[#8C7E72] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:text-[#a89b8d] dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3]"
+                  className="rounded-lg px-2 py-1 text-xs text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3]"
                 >
                   Hủy
                 </button>
@@ -951,7 +993,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                 onClick={() => setShowClearConfirm(true)}
                 title="Xóa toàn bộ bảng"
                 aria-label="Xóa toàn bộ bảng"
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#8C7E72] transition-colors hover:bg-[#ECE5DA] hover:text-[#8b2626] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#8b2626]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#5D5147] transition-colors hover:bg-[#E3DCCD] hover:text-rose-700 dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-rose-400"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -987,7 +1029,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                   className={cn(
                     "absolute select-none",
                     tool === "select" ? "cursor-move" : "cursor-crosshair",
-                    isSelected && "ring-1 ring-[#c3a47b]"
+                    isSelected && "ring-1 ring-[#9C7440] dark:ring-[#c3a47b]"
                   )}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1002,32 +1044,32 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                   {isSelected && (
                     <>
                       {/* Bounding box viền đứt thanh mảnh */}
-                      <div className="pointer-events-none absolute inset-0 border border-dashed border-[#c3a47b]/80 rounded" />
+                      <div className="pointer-events-none absolute inset-0 border border-dashed border-[#9C7440]/80 dark:border-[#c3a47b]/80 rounded" />
 
                       {/* 4 Handles ở 4 góc */}
                       {/* Top-Left */}
                       <div
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => handleResizeHandleDown(e, img, "nw")}
-                        className="absolute -left-1.5 -top-1.5 h-3 w-3 cursor-nwse-resize rounded-full border border-[#141210] bg-[#c3a47b] shadow"
+                        className="absolute -left-1.5 -top-1.5 h-3 w-3 cursor-nwse-resize rounded-full border border-[#F2EDE2] bg-[#8B622D] dark:border-[#141210] dark:bg-[#c3a47b] shadow"
                       />
                       {/* Top-Right */}
                       <div
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => handleResizeHandleDown(e, img, "ne")}
-                        className="absolute -right-1.5 -top-1.5 h-3 w-3 cursor-nesw-resize rounded-full border border-[#141210] bg-[#c3a47b] shadow"
+                        className="absolute -right-1.5 -top-1.5 h-3 w-3 cursor-nesw-resize rounded-full border border-[#F2EDE2] bg-[#8B622D] dark:border-[#141210] dark:bg-[#c3a47b] shadow"
                       />
                       {/* Bottom-Left */}
                       <div
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => handleResizeHandleDown(e, img, "sw")}
-                        className="absolute -bottom-1.5 -left-1.5 h-3 w-3 cursor-nesw-resize rounded-full border border-[#141210] bg-[#c3a47b] shadow"
+                        className="absolute -bottom-1.5 -left-1.5 h-3 w-3 cursor-nesw-resize rounded-full border border-[#F2EDE2] bg-[#8B622D] dark:border-[#141210] dark:bg-[#c3a47b] shadow"
                       />
                       {/* Bottom-Right */}
                       <div
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => handleResizeHandleDown(e, img, "se")}
-                        className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-full border border-[#141210] bg-[#c3a47b] shadow"
+                        className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-full border border-[#F2EDE2] bg-[#8B622D] dark:border-[#141210] dark:bg-[#c3a47b] shadow"
                       />
 
                       {/* Nút xóa ảnh nổi bên trên */}
@@ -1038,7 +1080,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                           handleDeleteSelectedImage();
                         }}
                         title="Xóa ảnh này (Delete)"
-                        className="absolute -top-7 right-0 flex h-6 w-6 items-center justify-center rounded-md bg-[#1e1916] border border-[#3a3128] text-[#a89b8d] hover:text-rose-400 hover:bg-[#26201c] shadow"
+                        className="absolute -top-7 right-0 flex h-6 w-6 items-center justify-center rounded-md bg-[#F2EDE2] border border-[#D4C9B6] text-[#5D5147] hover:text-rose-700 hover:bg-[#E3DCCD] dark:bg-[#1e1916] dark:border-[#3a3128] dark:text-[#a89b8d] dark:hover:text-rose-400 dark:hover:bg-[#26201c] shadow"
                       >
                         <Trash className="h-3 w-3" strokeWidth={1.75} />
                       </button>

@@ -15,28 +15,37 @@ const ICONS = {
   warning: AlertTriangle,
   error: AlertCircle,
   join_request: ShieldCheck,
+  info: MessageSquare,
+  focus: CheckCircle2,
+  join: CheckCircle2,
 };
 
 const COLORS = {
-  message: "border-stone-200 bg-[#FAF8F5]/95 text-[#2D241E] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
-  leave: "border-stone-200 bg-[#FAF8F5]/95 text-[#2D241E] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
-  host_closed: "border-[#c3a47b]/40 bg-amber-50/95 text-[#2D241E] dark:bg-[#292019]/95 dark:text-[#f5ede3]",
-  hand: "border-[#c3a47b]/40 bg-[#FAF8F5]/95 text-[#2D241E] shadow-lg shadow-[#c3a47b]/10 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
-  success: "border-emerald-500/40 bg-emerald-50/95 text-emerald-950 dark:border-[#c3a47b]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
-  warning: "border-amber-500/40 bg-amber-50/95 text-amber-950 dark:border-[#c3a47b]/40 dark:bg-[#292019]/95 dark:text-[#f5ede3]",
-  error: "border-rose-400/50 bg-rose-50/95 text-rose-950 dark:border-[#8b2626]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
-  join_request: "border-[#c3a47b]/50 bg-[#FAF8F5]/95 text-[#2D241E] shadow-xl shadow-[#c3a47b]/10 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  message: "border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  leave: "border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  host_closed: "border-[#9C7440]/45 bg-[#EFE6D5]/95 text-[#2E2620] dark:border-[#c3a47b]/40 dark:bg-[#292019]/95 dark:text-[#f5ede3]",
+  hand: "border-[#9C7440]/45 bg-[#F2EDE2]/95 text-[#2E2620] shadow-lg shadow-[#9C7440]/10 dark:border-[#c3a47b]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  success: "border-emerald-600/35 bg-[#EDF4EC]/95 text-emerald-950 dark:border-[#c3a47b]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  warning: "border-amber-600/40 bg-[#F5EDD9]/95 text-amber-950 dark:border-[#c3a47b]/40 dark:bg-[#292019]/95 dark:text-[#f5ede3]",
+  error: "border-rose-600/35 bg-[#F8EAE8]/95 text-rose-950 dark:border-[#8b2626]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  join_request: "border-[#9C7440]/50 bg-[#F2EDE2]/95 text-[#2E2620] shadow-xl shadow-[#9C7440]/10 dark:border-[#c3a47b]/50 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  info: "border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  focus: "border-[#9C7440]/40 bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#c3a47b]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
+  join: "border-emerald-600/35 bg-[#EDF4EC]/95 text-emerald-950 dark:border-[#c3a47b]/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3]",
 };
 
 const ICON_COLORS = {
-  message: "text-[#c3a47b]",
-  leave: "text-[#a89b8d]",
-  host_closed: "text-[#c3a47b]",
-  hand: "text-[#e8cca4]",
-  success: "text-[#c3a47b]",
-  warning: "text-[#e8cca4]",
-  error: "text-rose-400",
-  join_request: "text-[#c3a47b]",
+  message: "text-[#8B622D] dark:text-[#c3a47b]",
+  leave: "text-[#6B5E53] dark:text-[#a89b8d]",
+  host_closed: "text-[#8B622D] dark:text-[#c3a47b]",
+  hand: "text-[#8B622D] dark:text-[#e8cca4]",
+  success: "text-emerald-700 dark:text-[#c3a47b]",
+  warning: "text-amber-700 dark:text-[#e8cca4]",
+  error: "text-rose-600 dark:text-rose-400",
+  join_request: "text-[#8B622D] dark:text-[#c3a47b]",
+  info: "text-[#8B622D] dark:text-[#c3a47b]",
+  focus: "text-[#8B622D] dark:text-[#c3a47b]",
+  join: "text-emerald-700 dark:text-[#c3a47b]",
 };
 
 /**
@@ -73,7 +82,7 @@ function ToastItem({ id, type = "message", title, body, actionLabel, onAction, o
       aria-live="polite"
       className={cn(
         "relative flex w-72 items-start gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur-md transition-all duration-300",
-        COLORS[type],
+        COLORS[type] || COLORS.message,
         visible && !exiting
           ? "translate-x-0 opacity-100"
           : "-translate-x-4 opacity-0"
@@ -81,13 +90,13 @@ function ToastItem({ id, type = "message", title, body, actionLabel, onAction, o
     >
       {/* Progress bar ở đáy */}
       <div
-        className="absolute bottom-0 left-0 h-[2px] rounded-b-2xl bg-[#3a3128]/60"
+        className="absolute bottom-0 left-0 h-[2px] rounded-b-2xl bg-[#D4C9B6]/80 dark:bg-[#3a3128]/60"
         style={{ width: "100%" }}
       >
         <div
           className={cn(
             "h-full rounded-b-2xl transition-none",
-            "bg-[#c3a47b]/70"
+            "bg-[#8B622D]/80 dark:bg-[#c3a47b]/70"
           )}
           style={{
             animation: `toast-shrink ${TOAST_DURATION}ms linear forwards`,
@@ -97,16 +106,16 @@ function ToastItem({ id, type = "message", title, body, actionLabel, onAction, o
 
       {/* Icon */}
       <div className="mt-0.5 shrink-0">
-        <Icon className={cn("h-4 w-4", ICON_COLORS[type])} strokeWidth={1.75} />
+        <Icon className={cn("h-4 w-4", ICON_COLORS[type] || ICON_COLORS.message)} strokeWidth={1.75} />
       </div>
 
       {/* Content */}
       <div className="min-w-0 flex-1">
         {title && (
-          <p className="truncate text-xs font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3]">{title}</p>
+          <p className="truncate text-xs font-serif font-semibold text-[#2E2620] dark:text-[#f5ede3]">{title}</p>
         )}
         {body && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-[#615247] dark:text-[#a89b8d] leading-relaxed">
+          <p className="mt-0.5 line-clamp-2 text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed">
             {body}
           </p>
         )}
@@ -119,7 +128,7 @@ function ToastItem({ id, type = "message", title, body, actionLabel, onAction, o
                 onAction();
                 handleDismiss();
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#c3a47b] px-2.5 py-1 text-xs font-semibold text-[#161311] shadow-sm hover:bg-[#d6b88f] transition active:scale-95"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#9C7440] px-2.5 py-1 text-xs font-semibold text-[#F7F4EC] shadow-sm hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition active:scale-95"
             >
               <Check className="h-3 w-3" strokeWidth={2} />
               <span>{actionLabel}</span>
@@ -132,7 +141,7 @@ function ToastItem({ id, type = "message", title, body, actionLabel, onAction, o
       <button
         type="button"
         onClick={handleDismiss}
-        className="mt-0.5 shrink-0 rounded p-0.5 text-stone-400 hover:text-[#2D241E] dark:text-[#75695e] dark:hover:text-[#f5ede3]"
+        className="mt-0.5 shrink-0 rounded p-0.5 text-[#786A5E] hover:text-[#2E2620] dark:text-[#75695e] dark:hover:text-[#f5ede3]"
         aria-label="Đóng thông báo"
       >
         <X className="h-3 w-3" />

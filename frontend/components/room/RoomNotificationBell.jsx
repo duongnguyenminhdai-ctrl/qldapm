@@ -564,42 +564,42 @@ export function RoomNotificationBell({
   const getNotificationIcon = (type) => {
     switch (type) {
       case "CARD_REWARD":
-        return <Gift className="h-4 w-4 text-amber-400" strokeWidth={ICON_STROKE} />;
+        return <Gift className="h-4 w-4 text-amber-700 dark:text-amber-400" strokeWidth={ICON_STROKE} />;
       case "FRIEND_REQUEST":
-        return <UserPlus className="h-4 w-4 text-amber-400" strokeWidth={ICON_STROKE} />;
+        return <UserPlus className="h-4 w-4 text-amber-700 dark:text-amber-400" strokeWidth={ICON_STROKE} />;
       case "FRIEND_ACCEPTED":
-        return <UserCheck className="h-4 w-4 text-emerald-400" strokeWidth={ICON_STROKE} />;
+        return <UserCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" strokeWidth={ICON_STROKE} />;
       case "JOIN_REQUEST":
-        return <ShieldCheck className="h-4 w-4 text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
+        return <ShieldCheck className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
       case "FILE_SHARED":
-        return <FileText className="h-4 w-4 text-[#d8c8b4]" strokeWidth={ICON_STROKE} />;
+        return <FileText className="h-4 w-4 text-[#5D5147] dark:text-[#d8c8b4]" strokeWidth={ICON_STROKE} />;
       case "IMAGE_SHARED":
-        return <ImageIcon className="h-4 w-4 text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
+        return <ImageIcon className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
       case "HAND_RAISED":
-        return <Hand className="h-4 w-4 text-[#e8cca4]" strokeWidth={ICON_STROKE} />;
+        return <Hand className="h-4 w-4 text-[#8B622D] dark:text-[#e8cca4]" strokeWidth={ICON_STROKE} />;
       case "CHAT_MESSAGE":
       default:
-        return <MessageSquare className="h-4 w-4 text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
+        return <MessageSquare className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />;
     }
   };
 
   const getNotificationBadgeStyle = (type) => {
     switch (type) {
       case "FRIEND_REQUEST":
-        return "border-amber-500/40 bg-amber-500/20 text-amber-300";
+        return "border-amber-600/35 bg-amber-500/12 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300";
       case "FRIEND_ACCEPTED":
-        return "border-emerald-500/40 bg-emerald-500/20 text-emerald-300";
+        return "border-emerald-600/35 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300";
       case "JOIN_REQUEST":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#e8cca4]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
       case "FILE_SHARED":
-        return "border-[#3a3128] bg-[#201b18] text-[#d8c8b4]";
+        return "border-[#CFC3AE] bg-[#E3DCCD] text-[#5D5147] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4]";
       case "IMAGE_SHARED":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
       case "HAND_RAISED":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#e8cca4]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
       case "CHAT_MESSAGE":
       default:
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
     }
   };
 
@@ -611,9 +611,9 @@ export function RoomNotificationBell({
         onClick={() => setOpen(!open)}
         aria-label="Thông báo phòng học"
         title="Thông báo hoạt động phòng học"
-        className={`relative flex h-8 w-8 items-center justify-center rounded-xl border border-[#3a3128] bg-[#201b18] text-[#d8c8b4] shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-[#26201c] hover:text-[#f5ede3] active:scale-95 ${
+        className={`relative flex h-8 w-8 items-center justify-center rounded-xl border border-[#CFC3AE] bg-[#F2EDE2]/80 text-[#2E2620] shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] active:scale-95 ${
           isBouncing
-            ? "animate-bell-bounce animate-wiggle text-[#c3a47b] border-[#c3a47b]/50 shadow-[0_0_12px_rgba(195,164,123,0.35)]"
+            ? "animate-bell-bounce animate-wiggle text-[#8B622D] border-[#9C7440]/50 dark:text-[#c3a47b] dark:border-[#c3a47b]/50 shadow-[0_0_12px_rgba(156,116,64,0.28)] dark:shadow-[0_0_12px_rgba(195,164,123,0.35)]"
             : ""
         }`}
       >
@@ -621,7 +621,7 @@ export function RoomNotificationBell({
 
         {/* Badge số lượng thông báo chưa đọc */}
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#c3a47b] px-1 text-[10px] font-bold text-[#161311] shadow-sm ring-2 ring-[#181513] animate-in zoom-in-75">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#9C7440] text-[#F7F4EC] ring-[#E9E2D4] dark:bg-[#c3a47b] px-1 text-[10px] font-bold dark:text-[#161311] shadow-sm ring-2 dark:ring-[#181513] animate-in zoom-in-75">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -629,16 +629,16 @@ export function RoomNotificationBell({
 
       {/* Popover Dropdown Thông báo phòng học */}
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-80 sm:w-92 rounded-2xl border border-[#3a3128] bg-[#1c1815] p-3 shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 top-10 z-50 w-80 sm:w-96 rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3] p-3 shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150">
           {/* Header Popover */}
-          <div className="flex items-center justify-between border-b border-[#2d2620] pb-2.5 px-0.5">
+          <div className="flex items-center justify-between border-b border-[#D4C9B6] dark:border-[#2d2620] pb-2.5 px-0.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-2 w-2 rounded-full bg-[#c3a47b] animate-pulse" />
-              <h3 className="font-serif text-xs font-semibold tracking-tight text-[#f5ede3]">
+              <span className="flex h-2 w-2 rounded-full bg-[#9C7440] dark:bg-[#c3a47b] animate-pulse" />
+              <h3 className="font-serif text-xs font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]">
                 Thông báo phòng học
               </h3>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-[#c3a47b]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#e8cca4]">
+                <span className="rounded-full bg-[#9C7440]/15 text-[#8B622D] dark:bg-[#c3a47b]/20 px-1.5 py-0.5 text-[9px] font-bold dark:text-[#e8cca4]">
                   {unreadCount} mới
                 </span>
               )}
@@ -649,10 +649,10 @@ export function RoomNotificationBell({
                 <button
                   type="button"
                   onClick={handleMarkAllAsRead}
-                  className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-medium text-[#a89b8d] transition hover:bg-[#201b18] hover:text-[#f5ede3]"
+                  className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-medium text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] transition dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3]"
                   title="Đánh dấu tất cả là đã đọc"
                 >
-                  <CheckCheck className="h-3 w-3 text-[#c3a47b]" />
+                  <CheckCheck className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b]" />
                   <span>Đã đọc</span>
                 </button>
               )}
@@ -660,7 +660,7 @@ export function RoomNotificationBell({
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="rounded-lg p-1 text-[10px] text-[#75695e] transition hover:bg-[#201b18] hover:text-rose-400"
+                  className="rounded-lg p-1 text-[10px] text-[#6B5E53] hover:bg-[#E3DCCD] hover:text-rose-700 dark:text-[#75695e] transition dark:hover:bg-[#201b18] dark:hover:text-rose-400"
                   title="Xóa tất cả thông báo trong phòng"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -673,9 +673,9 @@ export function RoomNotificationBell({
           <div className="mt-2 max-h-[360px] overflow-y-auto space-y-1.5 pr-0.5 scrollbar-thin">
             {notifications.length === 0 ? (
               <div className="py-7 text-center">
-                <Bell className="mx-auto h-6 w-6 text-zinc-600" strokeWidth={1.5} />
-                <p className="mt-2 text-xs text-zinc-500">Chưa có thông báo nào trong phiên học</p>
-                <p className="mt-0.5 text-[10px] text-zinc-600">
+                <Bell className="mx-auto h-6 w-6 text-[#6B5E53] dark:text-[#75695e]" strokeWidth={1.5} />
+                <p className="mt-2 text-xs text-[#5D5147] dark:text-[#a89b8d]">Chưa có thông báo nào trong phiên học</p>
+                <p className="mt-0.5 text-[10px] text-[#6B5E53] dark:text-[#75695e]">
                   Lời mời kết bạn, tin nhắn, tài liệu chia sẻ và giơ tay sẽ hiển thị tại đây
                 </p>
               </div>
@@ -691,8 +691,8 @@ export function RoomNotificationBell({
                     onClick={() => handleItemClick(notif)}
                     className={`group relative flex flex-col gap-1.5 rounded-xl border p-2.5 transition-all cursor-pointer ${
                       isUnread
-                        ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15"
-                        : "border-transparent bg-transparent hover:bg-zinc-900/60"
+                        ? "border-[#9C7440]/40 bg-[#9C7440]/10 hover:bg-[#9C7440]/15 dark:border-amber-500/30 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
+                        : "border-transparent bg-transparent hover:bg-[#E3DCCD]/75 dark:hover:bg-[#201b18]/80"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -703,10 +703,10 @@ export function RoomNotificationBell({
                             <img
                               src={notif.senderAvatar}
                               alt={notif.senderName || "sender"}
-                              className="h-8 w-8 rounded-lg object-cover border border-zinc-800"
+                              className="h-8 w-8 rounded-lg object-cover border border-[#CFC3AE] dark:border-[#3a3128]"
                             />
                             <span
-                              className={`absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-zinc-950 ${getNotificationBadgeStyle(
+                              className={`absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#F2EDE2] dark:border-[#1c1815] ${getNotificationBadgeStyle(
                                 notif.type
                               )}`}
                             >
@@ -730,20 +730,20 @@ export function RoomNotificationBell({
                           <h4
                             className={`truncate text-xs ${
                               isUnread
-                                ? "font-semibold text-zinc-100"
-                                : "font-medium text-zinc-300"
+                                ? "font-semibold text-[#2E2620] dark:text-[#f5ede3]"
+                                : "font-medium text-[#4A3F35] dark:text-[#d8c8b4]"
                             }`}
                           >
                             {isFriendRequest
                               ? `${notif.senderName} đã gửi lời mời kết bạn`
                               : notif.title}
                           </h4>
-                          <span className="shrink-0 text-[10px] text-zinc-500">
+                          <span className="shrink-0 text-[10px] text-[#6B5E53] dark:text-[#75695e]">
                             {formatRelativeTime(notif.createdAt || notif.timestamp)}
                           </span>
                         </div>
 
-                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#5D5147] dark:text-[#a89b8d]">
                           {isFriendRequest && notif.status === "accepted"
                             ? "Đã trở thành bạn bè"
                             : isFriendRequest && notif.status === "rejected"
@@ -754,8 +754,8 @@ export function RoomNotificationBell({
                         {/* Chấm tròn báo chưa đọc */}
                         {isUnread && (
                           <div className="mt-1 flex items-center gap-1.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                            <span className="text-[10px] font-medium text-amber-400">Mới</span>
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#8B622D] dark:bg-amber-400 animate-pulse" />
+                            <span className="text-[10px] font-medium text-[#8B622D] dark:text-amber-400">Mới</span>
                           </div>
                         )}
                       </div>
@@ -765,7 +765,7 @@ export function RoomNotificationBell({
                         type="button"
                         onClick={(e) => handleDeleteNotification(notifId, e)}
                         title="Xóa"
-                        className="shrink-0 opacity-0 group-hover:opacity-100 flex h-5 w-5 items-center justify-center rounded-md text-zinc-500 hover:text-rose-400 transition"
+                        className="shrink-0 opacity-0 group-hover:opacity-100 flex h-5 w-5 items-center justify-center rounded-md text-[#6B5E53] hover:text-rose-700 dark:text-[#75695e] dark:hover:text-rose-400 transition"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -773,14 +773,14 @@ export function RoomNotificationBell({
 
                     {/* Vùng hành động Chấp nhận / Từ chối riêng cho Lời mời kết bạn */}
                     {isFriendRequest && (
-                      <div className="mt-1 border-t border-[#2d2620] pt-2">
+                      <div className="mt-1 border-t border-[#D4C9B6] dark:border-[#2d2620] pt-2">
                         {notif.status === "accepted" ? (
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                             <UserCheck className="h-3.5 w-3.5" />
                             <span>Đã trở thành bạn bè</span>
                           </div>
                         ) : notif.status === "rejected" ? (
-                          <div className="flex items-center gap-1.5 text-xs text-stone-400">
+                          <div className="flex items-center gap-1.5 text-xs text-[#6B5E53] dark:text-[#a89b8d]">
                             <UserX className="h-3.5 w-3.5" />
                             <span>Đã từ chối</span>
                           </div>
@@ -793,7 +793,7 @@ export function RoomNotificationBell({
                                 e.stopPropagation();
                                 handleRejectFriend(notif);
                               }}
-                              className="border border-stone-600 hover:bg-stone-800 text-stone-300 text-xs px-2 py-1 rounded-md transition disabled:opacity-50"
+                              className="border border-[#CFC3AE] hover:bg-[#E3DCCD] text-[#2E2620] dark:border-[#3a3128] dark:hover:bg-[#29231f] dark:text-[#d8c8b4] text-xs px-2 py-1 rounded-md transition disabled:opacity-50"
                             >
                               Từ chối
                             </button>
@@ -804,7 +804,7 @@ export function RoomNotificationBell({
                                 e.stopPropagation();
                                 handleAcceptFriend(notif);
                               }}
-                              className="flex items-center gap-1 bg-amber-600 hover:bg-amber-500 text-white text-xs px-2.5 py-1 rounded-md transition shadow-sm disabled:opacity-50"
+                              className="flex items-center gap-1 bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-600 dark:hover:bg-amber-500 dark:text-white text-xs px-2.5 py-1 rounded-md transition shadow-sm disabled:opacity-50"
                             >
                               {actionLoading[notifId] === "accept" ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -826,7 +826,7 @@ export function RoomNotificationBell({
           </div>
 
           {/* Footer ghi chú phiên học */}
-          <div className="mt-2.5 border-t border-[#2d2620] pt-2 text-center text-[10px] text-[#75695e]">
+          <div className="mt-2.5 border-t border-[#D4C9B6] dark:border-[#2d2620] pt-2 text-center text-[10px] text-[#6B5E53] dark:text-[#75695e]">
             Thông báo phòng học tự động cập nhật theo thời gian thực.
           </div>
         </div>

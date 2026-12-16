@@ -553,7 +553,7 @@ export function ChessStage({
   if (!isMounted) {
     return (
       <div className="flex h-full w-full items-center justify-center p-4">
-        <div className="flex items-center justify-center h-96 text-amber-500 font-medium">
+        <div className="flex items-center justify-center h-96 text-[#8B622D] dark:text-amber-500 font-medium">
           Đang tải bàn cờ...
         </div>
       </div>
@@ -563,7 +563,7 @@ export function ChessStage({
   return (
     <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-start md:justify-center overflow-y-auto overflow-x-hidden p-2 py-4">
       {/* 1. THẺ VIDEO ĐỐI THỦ: Cố định góc trên bên trái */}
-      <div className="fixed top-20 left-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all hover:border-amber-400">
+      <div className="fixed top-20 left-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
         {opponentMember ? (
           <VideoTile
             member={opponentMember}
@@ -572,15 +572,15 @@ export function ChessStage({
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center">
-            <Users className="mb-1.5 h-6 w-6 animate-pulse text-amber-400/60" />
-            <p className="text-xs font-medium text-amber-200/90">Đang chờ đối thủ...</p>
-            <span className="text-[10px] text-zinc-400">Ghế Đen chưa có người</span>
+            <Users className="mb-1.5 h-6 w-6 animate-pulse text-[#8B622D]/75 dark:text-amber-400/60" />
+            <p className="text-xs font-medium text-[#2E2620] dark:text-amber-200/90">Đang chờ đối thủ...</p>
+            <span className="text-[10px] text-[#6B5E53] dark:text-zinc-400">Ghế Đen chưa có người</span>
           </div>
         )}
       </div>
 
       {/* 2. THẺ VIDEO BẢN THÂN: Cố định góc dưới bên phải */}
-      <div className="fixed bottom-24 right-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all hover:border-amber-400">
+      <div className="fixed bottom-24 right-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
         {selfMember ? (
           <VideoTile
             member={selfMember}
@@ -588,7 +588,7 @@ export function ChessStage({
             className="h-full w-full rounded-2xl border-0"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-zinc-400">
+          <div className="flex h-full w-full items-center justify-center text-xs text-[#6B5E53] dark:text-zinc-400">
             Bạn
           </div>
         )}
@@ -606,40 +606,40 @@ export function ChessStage({
                 className="h-44 w-44" 
               />
             ) : (
-              <div className="relative flex h-36 w-36 items-center justify-center rounded-full border-4 border-amber-500/30">
-                <Swords className="h-16 w-16 animate-pulse text-amber-400" />
+              <div className="relative flex h-36 w-36 items-center justify-center rounded-full border-4 border-[#9C7440]/35 dark:border-amber-500/30">
+                <Swords className="h-16 w-16 animate-pulse text-[#8B622D] dark:text-amber-400" />
               </div>
             )}
           </div>
 
-          <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-wide text-amber-100 drop-shadow">
+          <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-wide text-[#2E2620] dark:text-amber-100 drop-shadow-xs">
             Đang chờ đối thủ vào phòng...
           </h3>
-          <p className="mt-2 max-w-sm text-sm text-amber-200/70">
+          <p className="mt-2 max-w-sm text-sm text-[#5D5147] dark:text-amber-200/70">
             Phòng thi đấu cờ vua 1v1 tự động giới hạn tối đa 2 người. Chia sẻ mã phòng cho bạn bè để bắt đầu ván cờ.
           </p>
 
           <button
             onClick={handleCopyCode}
-            className="mt-6 flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-950/40 px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-amber-200 shadow-lg backdrop-blur hover:bg-amber-900/60 hover:text-white transition-all cursor-pointer active:scale-95"
+            className="mt-6 flex items-center gap-2 rounded-full border border-[#9C7440]/45 bg-[#F2EDE2]/95 px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-[#2E2620] hover:bg-[#E3DCCD] dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200 shadow-lg backdrop-blur dark:hover:bg-amber-900/60 dark:hover:text-white transition-all cursor-pointer active:scale-95"
           >
             {hasCopiedCode ? (
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
             ) : (
-              <Copy className="h-4 w-4 text-amber-300" />
+              <Copy className="h-4 w-4 text-[#8B622D] dark:text-amber-300" />
             )}
-            <span>Mã phòng: <strong className="font-mono text-amber-300">{roomCode}</strong></span>
+            <span>Mã phòng: <strong className="font-mono text-[#8B622D] dark:text-amber-300">{roomCode}</strong></span>
           </button>
         </div>
       ) : (
         /* TRẠNG THÁI THI ĐẤU CỜ VUA (2 người) */
         <div className="relative flex flex-col items-center justify-center pt-16 md:pt-20 w-full my-auto">
-          {/* Thanh công cụ & Đồng hồ ván đấu (Dark Academia Header Card) */}
-          <div className="w-full max-w-[min(85vw,70vh)] mb-3 px-4 py-2.5 rounded-xl bg-[#1c1815]/90 border border-amber-500/20 backdrop-blur-sm shadow-lg shrink-0 flex items-center justify-between gap-2 z-10">
+          {/* Thanh công cụ & Đồng hồ ván đấu (Warm Linen / Dark Academia Header Card) */}
+          <div className="w-full max-w-[min(85vw,70vh)] mb-3 px-4 py-2.5 rounded-xl bg-[#F2EDE2]/95 border border-[#D4C9B6] dark:bg-[#1c1815]/90 dark:border-amber-500/20 backdrop-blur-sm shadow-lg shrink-0 flex items-center justify-between gap-2 z-10">
             {/* Cụm bên trái: Đồng hồ & Trạng thái ván đấu */}
             <div className="flex items-center gap-3 min-w-0">
               {/* Đồng hồ 10:00 */}
-              <div className="flex items-center gap-1.5 text-[#F59E0B]">
+              <div className="flex items-center gap-1.5 text-[#8B622D] dark:text-[#F59E0B]">
                 <Clock
                   className={cn("h-4 w-4 shrink-0", gameStatus === "playing" && "animate-spin")}
                   style={{ animationDuration: "3s" }}
@@ -650,19 +650,19 @@ export function ChessStage({
               </div>
 
               {/* Dấu phân cách */}
-              <div className="h-4 w-px bg-amber-500/20 shrink-0" />
+              <div className="h-4 w-px bg-[#D4C9B6] dark:bg-amber-500/20 shrink-0" />
 
               {/* Trạng thái ván cờ */}
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className={cn(
-                    "inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/40",
+                    "inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-[#2E2620]/40 dark:border-black/40",
                     currentTurn === "w"
-                      ? "bg-amber-100 shadow-[0_0_8px_#fef3c7]"
-                      : "bg-zinc-800 shadow-[0_0_8px_#3f3f46]"
+                      ? "bg-[#FFFBEB] dark:bg-amber-100 shadow-[0_0_8px_rgba(156,116,64,0.45)] dark:shadow-[0_0_8px_#fef3c7]"
+                      : "bg-[#2E2620] dark:bg-zinc-800 shadow-[0_0_8px_#3f3f46]"
                   )}
                 />
-                <span className="truncate text-xs font-medium text-amber-200/90">
+                <span className="truncate text-xs font-medium text-[#2E2620] dark:text-amber-200/90">
                   {isRolling
                     ? "Đang bốc thăm màu cờ..."
                     : gameStatus === "playing"
@@ -690,8 +690,8 @@ export function ChessStage({
             <div className="flex items-center gap-2 shrink-0">
               {/* Badge "Đối thủ đã sẵn sàng!" */}
               {gameStatus !== "playing" && isOpponentReady && (
-                <span className="bg-emerald-950/60 border border-emerald-500/40 text-emerald-400 text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm animate-pulse whitespace-nowrap">
-                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="bg-emerald-500/15 border border-emerald-600/35 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-500/40 dark:text-emerald-400 text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm animate-pulse whitespace-nowrap">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   <span className="hidden sm:inline">Đối thủ đã sẵn sàng!</span>
                   <span className="sm:hidden">Sẵn sàng</span>
                 </span>
@@ -702,7 +702,7 @@ export function ChessStage({
                 <button
                   type="button"
                   onClick={handleResign}
-                  className="flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-950/50 px-3.5 py-1.5 text-xs font-medium text-red-200 shadow-md hover:bg-red-900/60 hover:text-white transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 text-rose-800 hover:bg-rose-600 hover:text-white dark:border-red-500/40 dark:bg-red-950/50 px-3.5 py-1.5 text-xs font-medium dark:text-red-200 shadow-md dark:hover:bg-red-900/60 dark:hover:text-white transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Flag className="h-3.5 w-3.5 shrink-0" />
                   <span>Đầu hàng</span>
@@ -711,9 +711,9 @@ export function ChessStage({
                 <button
                   type="button"
                   disabled
-                  className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-950/40 px-3.5 py-1.5 text-xs font-medium text-amber-300/90 opacity-90 cursor-not-allowed shadow-md whitespace-nowrap"
+                  className="flex items-center gap-1.5 rounded-lg border border-[#9C7440]/40 bg-[#9C7440]/15 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-950/40 px-3.5 py-1.5 text-xs font-medium dark:text-amber-300/90 opacity-90 cursor-not-allowed shadow-md whitespace-nowrap"
                 >
-                  <Clock className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-400" />
+                  <Clock className="h-3.5 w-3.5 shrink-0 animate-spin text-[#8B622D] dark:text-amber-400" />
                   <span>
                     {gameStatus === "finished" ? "Chờ đối thủ..." : "Đã sẵn sàng - Chờ đối thủ..."}
                   </span>
@@ -722,7 +722,7 @@ export function ChessStage({
                 <button
                   type="button"
                   onClick={handlePlayerReady}
-                  className="bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-600 dark:hover:bg-amber-500 dark:text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   {gameStatus === "finished" ? (
                     <RotateCcw className="h-3.5 w-3.5 shrink-0" />
@@ -735,8 +735,8 @@ export function ChessStage({
             </div>
           </div>
 
-          {/* Bàn cờ vua 2D phong cách Dark Academia */}
-          <div className="relative z-10 pointer-events-auto flex items-center justify-center p-2 rounded-2xl border-4 border-[#3d2f23] bg-[#1a1410] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden w-full max-w-[min(85vw,70vh)] aspect-square mx-auto">
+          {/* Bàn cờ vua 2D phong cách Warm Linen / Dark Academia */}
+          <div className="relative z-10 pointer-events-auto flex items-center justify-center p-2 rounded-2xl border-4 border-[#9C7440]/55 bg-[#E3DCCD] shadow-[0_14px_34px_rgba(46,38,32,0.18)] dark:border-[#3d2f23] dark:bg-[#1a1410] dark:shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden w-full max-w-[min(85vw,70vh)] aspect-square mx-auto">
             <div className="relative z-10 pointer-events-auto w-full aspect-square">
               <ChessBoard
                 game={game}

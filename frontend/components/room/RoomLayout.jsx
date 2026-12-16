@@ -47,7 +47,7 @@ const ChessStage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-96 text-amber-500 font-medium">
+      <div className="flex items-center justify-center h-96 text-[#8B622D] dark:text-[#c3a47b] font-medium">
         Đang tải bàn cờ...
       </div>
     ),
@@ -2184,7 +2184,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         suppressHydrationWarning={true}
       >
         <div className="flex flex-1 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-stone-300 border-t-[#b3894e] dark:border-[#3a3128] dark:border-t-[#c3a47b]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D4C9B6] border-t-[#8B622D] dark:border-[#3a3128] dark:border-t-[#c3a47b]" />
         </div>
       </div>
     );
@@ -2259,10 +2259,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               {!isHost && isLocked && (
                 <Badge
                   variant="outline"
-                  className="border-[#8b2626]/40 bg-[#8b2626]/20 text-[#f5ede3] gap-1 text-[11px] font-normal py-0.5 px-2"
+                  className="border-rose-600/35 bg-rose-500/12 text-rose-800 dark:border-[#8b2626]/40 dark:bg-[#8b2626]/20 dark:text-[#f5ede3] gap-1 text-[11px] font-normal py-0.5 px-2"
                   title="Phòng đang bị khóa bởi chủ phòng"
                 >
-                  <Lock className="h-3 w-3 text-[#c3a47b]" />
+                  <Lock className="h-3 w-3 text-rose-700 dark:text-[#c3a47b]" />
                   <span className="hidden sm:inline">Phòng bị khóa</span>
                 </Badge>
               )}
@@ -2275,11 +2275,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                 title="Sao chép mã phòng"
                 aria-label="Sao chép mã phòng"
                 id="btn-copy-room-code"
-                className="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-stone-500 hover:text-[#b3894e] dark:text-[#a89b8d] dark:hover:text-[#c3a47b] transition"
+                className="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-[#6B5E53] hover:text-[#8B622D] dark:text-[#a89b8d] dark:hover:text-[#c3a47b] transition"
               >
                 <span className="tracking-widest">{displayCode}</span>
                 {copiedCode ? (
-                  <Check className="h-3 w-3 text-[#c3a47b]" strokeWidth={2} />
+                  <Check className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={2} />
                 ) : (
                   <Copy className="h-3 w-3" strokeWidth={1.75} />
                 )}
@@ -2300,8 +2300,8 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               className={cn(
                 "gap-1.5 text-xs transition-colors",
                 isLocked
-                  ? "border-[#8b2626]/50 bg-[#8b2626]/25 text-[#f5ede3] hover:bg-[#8b2626]/40"
-                  : "border-stone-300 text-[#2D241E] hover:bg-stone-200 dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
+                  ? "border-rose-600/45 bg-rose-600/15 text-rose-900 hover:bg-rose-600/25 dark:border-[#8b2626]/50 dark:bg-[#8b2626]/25 dark:text-[#f5ede3] dark:hover:bg-[#8b2626]/40"
+                  : "border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
               )}
               title={
                 isLocked
@@ -2311,12 +2311,12 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             >
               {isLocked ? (
                 <>
-                  <Lock className="h-3.5 w-3.5 text-[#f5ede3]" />
+                  <Lock className="h-3.5 w-3.5 text-rose-700 dark:text-[#f5ede3]" />
                   <span className="hidden sm:inline">Phòng đã khóa</span>
                 </>
               ) : (
                 <>
-                  <Unlock className="h-3.5 w-3.5 text-[#c3a47b]" />
+                  <Unlock className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
                   <span className="hidden sm:inline">Khóa phòng</span>
                 </>
               )}
@@ -2335,10 +2335,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={handleToggleTitle}
             id="btn-toggle-title-header"
-            className="gap-1.5 text-xs border-[#3a3128] transition-colors"
+            className="gap-1.5 text-xs border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors"
             title={showTitle ? "Tắt hiển thị danh hiệu của bạn" : "Bật hiển thị danh hiệu của bạn"}
           >
-            <Award className={cn("h-3.5 w-3.5", showTitle ? "text-[#c3a47b]" : "text-[#75695e]")} />
+            <Award className={cn("h-3.5 w-3.5", showTitle ? "text-[#8B622D] dark:text-[#c3a47b]" : "text-[#6B5E53] dark:text-[#75695e]")} />
             <span className="hidden sm:inline">
               {showTitle ? "Danh hiệu: Bật" : "Danh hiệu: Tắt"}
             </span>
@@ -2350,17 +2350,17 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={handleCopyLink}
             id="btn-copy-room-link"
-            className="hidden gap-1.5 sm:inline-flex border-[#3a3128] text-[#d8c8b4] hover:text-[#f5ede3] hover:bg-[#201b18]"
+            className="hidden gap-1.5 sm:inline-flex border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#201b18]/80 dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#29231f]"
             aria-label="Sao chép liên kết phòng"
           >
             {copiedLink ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#c3a47b]" strokeWidth={2} />
+                <Check className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={2} />
                 Đã sao chép
               </>
             ) : (
               <>
-                <Link2 className="h-3.5 w-3.5 text-[#c3a47b]" strokeWidth={ICON_STROKE} />
+                <Link2 className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />
                 Sao chép liên kết
               </>
             )}
@@ -2373,7 +2373,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={() => setIsQRModalOpen(true)}
             id="btn-room-qr-code"
-            className="gap-1.5 text-xs border-[#CFC3AE] text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
+            className="gap-1.5 text-xs border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
             title="Sakura QR 3D mời vào phòng"
           >
             <QrCode className="h-3.5 w-3.5 text-[#b95f6c] dark:text-[#f2a7bb]" strokeWidth={1.75} />
@@ -2387,7 +2387,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={() => setTheme(isDark ? "light" : "dark")}
             id="btn-toggle-room-theme"
-            className="gap-1.5 text-xs border-stone-300 text-stone-700 hover:bg-stone-200 dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors"
+            className="gap-1.5 text-xs border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors"
             title={isDark ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối"}
           >
             {isDark ? (
@@ -2397,7 +2397,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               </>
             ) : (
               <>
-                <Moon className="h-3.5 w-3.5 text-indigo-500" />
+                <Moon className="h-3.5 w-3.5 text-indigo-600" />
                 <span className="hidden sm:inline">Tối</span>
               </>
             )}
@@ -2417,12 +2417,12 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             className={cn(
               "gap-1.5 text-xs transition-colors",
               isPipActive
-                ? "border-amber-500/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-                : "border-stone-300 text-stone-700 hover:bg-stone-200 dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
+                ? "border-[#9C7440]/50 bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 dark:border-amber-500/50 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30"
+                : "border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
             )}
             title={isPipActive ? "Đang mở cửa sổ thu nhỏ Meet PiP" : "Thu nhỏ thành thanh dọc (Google Meet PiP) khi chuyển tab"}
           >
-            <PictureInPicture2 className="h-3.5 w-3.5 text-[#c3a47b]" />
+            <PictureInPicture2 className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
             <span className="hidden md:inline">Thu nhỏ (PiP)</span>
           </Button>
 
@@ -2433,10 +2433,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={() => setIsLayoutSettingsOpen(true)}
             id="btn-room-change-layout-header"
-            className="gap-1.5 text-xs border-stone-300 text-stone-700 hover:bg-stone-200 dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors"
+            className="gap-1.5 text-xs border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors"
             title="Điều chỉnh chế độ xem (Google Meet)"
           >
-            <LayoutGrid className="h-3.5 w-3.5 text-blue-500 dark:text-[#8ab4f8]" />
+            <LayoutGrid className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#8ab4f8]" />
             <span className="hidden md:inline">
               Bố cục ({layoutMode === "auto" ? "Tự động" : layoutMode === "grid" ? "Ô" : layoutMode === "spotlight" ? "Tiêu điểm" : "Thanh bên"})
             </span>
@@ -2472,7 +2472,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             type="button"
             onClick={() => setPanelOpen(true)}
             id="btn-open-panel"
-            className="border border-stone-300 bg-[#EAE3D5] text-[#2D241E] hover:bg-stone-200 dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+            className="border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
           >
             Panel
           </Button>
@@ -2481,15 +2481,15 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
       {/* Banner thông báo quyền thiết bị */}
       {permissionError && (
-        <div className="relative z-30 mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-950/80 px-4 py-2.5 text-xs text-rose-200 backdrop-blur sm:mx-6">
+        <div className="relative z-30 mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50/95 px-4 py-2.5 text-xs text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/80 dark:text-rose-200 backdrop-blur sm:mx-6">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <span>{permissionError}</span>
           </div>
           <button
             type="button"
             onClick={() => setPermissionError("")}
-            className="rounded p-0.5 text-rose-400 transition hover:text-rose-200"
+            className="rounded p-0.5 text-rose-600 hover:text-rose-900 dark:text-rose-400 transition dark:hover:text-rose-200"
             aria-label="Đóng thông báo"
           >
             <X className="h-4 w-4" />
@@ -2632,14 +2632,14 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
       {/* Banner thông báo kết thúc phiên họp khi người dùng đang giữ bảng chép lời */}
       {isSessionEnded && transcriptionOn && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border border-amber-500/40 bg-zinc-950/92 px-4 py-2 shadow-2xl backdrop-blur-sm animate-in fade-in slide-in-from-top-4">
-          <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-          <span className="text-xs text-zinc-200">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full border border-[#9C7440]/45 bg-[#F2EDE2]/95 px-4 py-2 text-[#2E2620] dark:border-amber-500/40 dark:bg-[#1c1815]/95 dark:text-[#f5ede3] shadow-2xl backdrop-blur-sm animate-in fade-in slide-in-from-top-4">
+          <span className="flex h-2 w-2 rounded-full bg-[#8B622D] dark:bg-amber-400 animate-pulse" />
+          <span className="text-xs text-[#2E2620] dark:text-[#f5ede3]">
             Phiên học đã kết thúc. Bản chép lời của bạn đã được bảo toàn ở góc phải.
           </span>
           <button
             onClick={() => router.push("/dashboard?book=rooms")}
-            className="rounded-full bg-amber-500 hover:bg-amber-400 px-3 py-1 text-xs font-semibold text-zinc-950 transition"
+            className="rounded-full bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-500 dark:hover:bg-amber-400 px-3 py-1 text-xs font-semibold dark:text-zinc-950 transition"
           >
             Về sảnh chính
           </button>
@@ -2703,28 +2703,28 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         const remainingCount = Math.max(0, totalMembers - previewList.length);
 
         return (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-            <div className="relative w-full max-w-[420px] rounded-[32px] border border-white/10 bg-[#131314] text-[#e3e3e3] shadow-2xl overflow-hidden flex flex-col">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 dark:bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+            <div className="relative w-full max-w-[420px] rounded-[32px] border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3] shadow-2xl overflow-hidden flex flex-col">
               {/* Top Navigation Bar: Back arrow, room code, close */}
               <div className="flex items-center justify-between px-5 pt-4 pb-2">
                 <button
                   type="button"
                   onClick={handleCancelSwitchDevice}
-                  className="p-2 -ml-2 rounded-full hover:bg-white/10 text-stone-300 transition-colors"
+                  className="p-2 -ml-2 rounded-full hover:bg-[#E3DCCD] text-[#5D5147] dark:hover:bg-[#29231f] dark:text-[#d8c8b4] transition-colors"
                   title="Quay lại"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
 
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#202124] border border-white/10 text-xs font-mono font-medium text-stone-300 shadow-sm">
-                  <Link2 className="w-3.5 h-3.5 text-blue-400" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3DCCD] border border-[#CFC3AE] text-xs font-mono font-medium text-[#2E2620] dark:bg-[#201b18] dark:border-[#3a3128] dark:text-[#d8c8b4] shadow-sm">
+                  <Link2 className="w-3.5 h-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
                   <span className="tracking-wide lowercase">{targetCode}</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleCancelSwitchDevice}
-                  className="p-2 -mr-2 rounded-full hover:bg-white/10 text-stone-400 hover:text-stone-200 transition-colors"
+                  className="p-2 -mr-2 rounded-full hover:bg-[#E3DCCD] text-[#6B5E53] hover:text-[#2E2620] dark:hover:bg-[#29231f] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] transition-colors"
                   title="Đóng"
                 >
                   <X className="w-5 h-5" />
@@ -2733,14 +2733,14 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
               {/* Header Title & Participant Overview */}
               <div className="px-6 pt-2 pb-3 text-center">
-                <h3 className="text-base sm:text-lg font-medium text-white tracking-tight">
+                <h3 className="text-base sm:text-lg font-medium text-[#2E2620] dark:text-[#f5ede3] tracking-tight">
                   {targetTitle}
                 </h3>
-                <p className="text-xs text-stone-400 mt-1 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-[#6B5E53] dark:text-[#a89b8d] mt-1 line-clamp-2 leading-relaxed">
                   {previewList.length > 0 ? (
                     <>
                       Đang tham gia cuộc gọi:{" "}
-                      <span className="text-stone-200 font-medium">
+                      <span className="text-[#2E2620] dark:text-[#f5ede3] font-medium">
                         {previewList.join(", ")}
                       </span>
                       {remainingCount > 0 && (
@@ -2755,11 +2755,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
               {/* Central Video Preview Card */}
               <div className="px-6 py-2">
-                <div className="mx-auto w-[240px] sm:w-[260px] h-[300px] sm:h-[320px] rounded-[28px] bg-[#1e1f20] border border-white/10 relative flex flex-col items-center justify-between p-4 shadow-xl overflow-hidden">
+                <div className="mx-auto w-[240px] sm:w-[260px] h-[300px] sm:h-[320px] rounded-[28px] bg-[#E3DCCD] border border-[#D4C9B6] dark:bg-[#201b18] dark:border-[#3a3128] relative flex flex-col items-center justify-between p-4 shadow-xl overflow-hidden">
                   {/* Subtle top indicator */}
                   <div className="w-full flex justify-end">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-medium border border-emerald-500/30">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 border-emerald-600/30 dark:bg-emerald-500/20 dark:text-emerald-300 text-[10px] font-medium border dark:border-emerald-500/30">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
                       Đang online
                     </span>
                   </div>
@@ -2770,10 +2770,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                       <img
                         src={userAvatar}
                         alt={displayName}
-                        className="w-28 h-28 rounded-full object-cover shadow-2xl ring-4 ring-black/40"
+                        className="w-28 h-28 rounded-full object-cover shadow-2xl ring-4 ring-[#CFC3AE]/70 dark:ring-black/40"
                       />
                     ) : (
-                      <div className="w-28 h-28 rounded-full bg-[#00897b] text-white text-5xl font-light flex items-center justify-center shadow-2xl ring-4 ring-black/40 select-none">
+                      <div className="w-28 h-28 rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] text-5xl font-light flex items-center justify-center shadow-2xl ring-4 ring-[#CFC3AE]/70 dark:ring-black/40 select-none">
                         {userInitial}
                       </div>
                     )}
@@ -2783,19 +2783,19 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                   <div className="w-full flex flex-col items-center gap-2">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-11 h-11 rounded-full bg-[#f2b8b5] text-[#601410] flex items-center justify-center shadow-md select-none"
+                        className="w-11 h-11 rounded-full bg-rose-100 text-rose-700 border border-rose-300 dark:bg-[#f2b8b5] dark:text-[#601410] dark:border-transparent flex items-center justify-center shadow-md select-none"
                         title="Camera đang tắt"
                       >
                         <VideoOff className="w-5 h-5" />
                       </div>
                       <div
-                        className="w-11 h-11 rounded-full bg-[#f2b8b5] text-[#601410] flex items-center justify-center shadow-md select-none"
+                        className="w-11 h-11 rounded-full bg-rose-100 text-rose-700 border border-rose-300 dark:bg-[#f2b8b5] dark:text-[#601410] dark:border-transparent flex items-center justify-center shadow-md select-none"
                         title="Microphone đang tắt"
                       >
                         <MicOff className="w-5 h-5" />
                       </div>
                     </div>
-                    <div className="text-xs font-medium text-stone-300 tracking-wide truncate max-w-[220px] text-center pt-1">
+                    <div className="text-xs font-medium text-[#2E2620] dark:text-[#d8c8b4] tracking-wide truncate max-w-[220px] text-center pt-1">
                       {displayName}
                     </div>
                   </div>
@@ -2803,11 +2803,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
                 {/* User Account Capsule Pill */}
                 <div className="mt-3 flex justify-center">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#202124] border border-white/10 text-xs text-stone-300 max-w-[90%] shadow-sm">
-                    <div className="w-4 h-4 rounded-full bg-[#00897b] text-[10px] text-white flex items-center justify-center font-bold shrink-0">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E3DCCD] border border-[#CFC3AE] text-xs text-[#2E2620] dark:bg-[#201b18] dark:border-[#3a3128] dark:text-[#d8c8b4] max-w-[90%] shadow-sm">
+                    <div className="w-4 h-4 rounded-full bg-[#9C7440] text-[10px] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] flex items-center justify-center font-bold shrink-0">
                       {userInitial}
                     </div>
-                    <span className="truncate font-mono text-[11px] text-stone-300">
+                    <span className="truncate font-mono text-[11px] text-[#5D5147] dark:text-[#d8c8b4]">
                       {displayEmail}
                     </span>
                   </div>
@@ -2815,22 +2815,22 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               </div>
 
               {/* Bottom Sheet Action Drawer */}
-              <div className="mt-3 p-5 pt-3 bg-[#1e1f20] border-t border-white/10 space-y-3.5">
+              <div className="mt-3 p-5 pt-3 bg-[#E7E0D2] border-t border-[#D4C9B6] dark:bg-[#201b18] dark:border-[#3a3128] space-y-3.5">
                 {/* Drawer handle */}
-                <div className="w-9 h-1 rounded-full bg-white/20 mx-auto mb-1" />
+                <div className="w-9 h-1 rounded-full bg-[#CFC3AE] dark:bg-white/20 mx-auto mb-1" />
 
                 {/* Option 1: Hero Button - Đồng thời tham gia tại đây (2 thiết bị cùng vào 1 user) */}
                 <div className="space-y-1.5">
                   <button
                     type="button"
                     onClick={handleConfirmJoinBothDevices}
-                    className="w-full py-3.5 px-6 rounded-full bg-[#a8c7fa] hover:bg-[#b8d4ff] active:scale-[0.98] text-[#041e49] font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-blue-500/20"
+                    className="w-full py-3.5 px-6 rounded-full bg-[#9C7440] hover:bg-[#8B622D] active:scale-[0.98] text-[#F7F4EC] dark:bg-[#c3a47b] dark:hover:bg-[#d6b88f] dark:text-[#161311] font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-[#9C7440]/20 dark:shadow-[#c3a47b]/20"
                     id="btn-confirm-join-multi-device"
                   >
                     <Video className="w-5 h-5 fill-current" />
                     <span className="font-semibold tracking-tight">Đồng thời tham gia tại đây</span>
                   </button>
-                  <p className="text-[11px] text-center text-stone-400 leading-tight">
+                  <p className="text-[11px] text-center text-[#6B5E53] dark:text-[#a89b8d] leading-tight">
                     2 thiết bị dùng 1 tài khoản, hiển thị là 1 user và cùng tham gia cuộc họp
                   </p>
                 </div>
@@ -2840,18 +2840,18 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                   <button
                     type="button"
                     onClick={handleConfirmSwitchDevice}
-                    className="flex-1 py-2.5 px-3 rounded-full bg-[#2a2b2e] hover:bg-[#35363a] active:scale-[0.98] border border-white/10 text-stone-200 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                    className="flex-1 py-2.5 px-3 rounded-full bg-[#F2EDE2] hover:bg-[#DAD1BE] active:scale-[0.98] border border-[#CFC3AE] text-[#2E2620] dark:bg-[#29231f] dark:hover:bg-[#332b26] dark:border-[#3a3128] dark:text-[#f5ede3] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                     id="btn-confirm-switch-device"
                     title="Thiết bị ban đầu tự động rời khỏi phòng họp"
                   >
-                    <Cast className="w-4 h-4 text-stone-400 shrink-0" />
+                    <Cast className="w-4 h-4 text-[#6B5E53] dark:text-[#a89b8d] shrink-0" />
                     <span className="truncate">Chuyển qua thiết bị này</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleCancelSwitchDevice}
-                    className="py-2.5 px-4 rounded-full hover:bg-white/5 border border-white/10 text-stone-400 hover:text-stone-200 text-xs font-medium transition-colors"
+                    className="py-2.5 px-4 rounded-full hover:bg-[#DAD1BE] border border-[#CFC3AE] text-[#5D5147] hover:text-[#2E2620] dark:hover:bg-[#29231f] dark:border-[#3a3128] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] text-xs font-medium transition-colors"
                     id="btn-cancel-switch-device"
                   >
                     Ở lại ngoài này
@@ -2865,22 +2865,22 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
       {/* Màn hình thông báo bị ngắt phiên do chuyển sang thiết bị khác */}
       {isForceEvicted && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 backdrop-blur-lg p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 dark:bg-black/85 backdrop-blur-lg p-4 animate-in fade-in duration-300">
           <div className="w-full max-w-md rounded-2xl border border-[#CFC3AE] bg-[#F2EDE2] p-6 shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-500">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 dark:text-[#c3a47b]">
               <Laptop className="h-7 w-7" />
             </div>
-            <h3 className="font-serif text-lg font-bold text-[#2D241E] dark:text-[#f5ede3]">
+            <h3 className="font-serif text-lg font-bold text-[#2E2620] dark:text-[#f5ede3]">
               Đã chuyển phiên học
             </h3>
-            <p className="text-sm leading-relaxed text-stone-600 dark:text-[#a89b8d]">
+            <p className="text-sm leading-relaxed text-[#5D5147] dark:text-[#a89b8d]">
               {evictedReason || "Bạn đã rời phòng học do tài khoản vừa được chuyển sang sử dụng trên một thiết bị khác."}
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={() => router.push("/dashboard?book=rooms")}
-                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#c3a47b] text-stone-950 hover:bg-[#d6b88f] transition-colors shadow-md"
+                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition-colors shadow-md"
               >
                 Quay lại danh sách phòng
               </button>

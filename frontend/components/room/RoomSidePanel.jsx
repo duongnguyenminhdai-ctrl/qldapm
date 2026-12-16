@@ -581,13 +581,13 @@ export function RoomSidePanel({
             e.preventDefault();
           }}
         >
-          <SheetHeader className="shrink-0 border-b border-stone-200 dark:border-[#2d2620] pb-3 px-5 pt-4">
-            <SheetTitle className="text-[#2D241E] dark:text-[#f5ede3] font-serif">Không gian phòng</SheetTitle>
-            <SheetDescription className="text-stone-500 dark:text-[#75695e]">{roomName || "Virtual Study Room"}</SheetDescription>
+          <SheetHeader className="shrink-0 border-b border-[#D4C9B6] dark:border-[#2d2620] pb-3 px-5 pt-4">
+            <SheetTitle className="text-[#2E2620] dark:text-[#f5ede3] font-serif">Không gian phòng</SheetTitle>
+            <SheetDescription className="text-[#6B5E53] dark:text-[#75695e]">{roomName || "Virtual Study Room"}</SheetDescription>
           </SheetHeader>
 
           {/* Đồng hồ Pomodoro đồng bộ */}
-          <div className="shrink-0 space-y-3 border-b border-stone-200 bg-stone-100/60 dark:border-[#2d2620] dark:bg-[#201b18]/60 px-5 py-3">
+          <div className="shrink-0 space-y-3 border-b border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-[#2d2620] dark:bg-[#201b18]/60 px-5 py-3">
             <PomodoroWidget
               minutes={pomodoroMinutes}
               seconds={pomodoroSeconds}
@@ -599,8 +599,8 @@ export function RoomSidePanel({
             />
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="type-meta text-stone-500 dark:text-[#75695e]">Thời lượng phiên</span>
-                <span className="font-mono text-xs tabular-nums text-[#2D241E] dark:text-[#d8c8b4]">
+                <span className="type-meta text-[#6B5E53] dark:text-[#75695e]">Thời lượng phiên</span>
+                <span className="font-mono text-xs tabular-nums text-[#2E2620] dark:text-[#d8c8b4]">
                   {focusMinutes?.[0] ?? 25} phút
                 </span>
               </div>
@@ -616,7 +616,7 @@ export function RoomSidePanel({
           </div>
 
           {/* Tabs */}
-          <div className="shrink-0 flex gap-1 border-b border-stone-200 px-4 py-2 bg-stone-100/70 dark:border-[#2d2620] dark:bg-[#181513]/40">
+          <div className="shrink-0 flex gap-1 overflow-x-auto scrollbar-quiet border-b border-[#D4C9B6] px-4 py-2 bg-[#E9E2D4]/75 dark:border-[#2d2620] dark:bg-[#181513]/40">
             <TabButton
               active={tab === "chat"}
               onClick={() => setTab("chat")}
@@ -636,14 +636,14 @@ export function RoomSidePanel({
               className={cn(
                 "flex items-center gap-1",
                 tab === "ai"
-                  ? "border-b-2 border-violet-500 text-violet-300 font-semibold"
-                  : "text-zinc-400 hover:text-violet-300"
+                  ? "text-[#8B622D] dark:text-[#e8cca4] font-semibold"
+                  : ""
               )}
             >
-              <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              <Sparkles className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
               <span>AI Tutor</span>
               {!isPro && (
-                <span className="ml-1 rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold text-amber-300 border border-amber-500/30 leading-none">
+                <span className="ml-1 rounded bg-[#9C7440]/15 px-1 py-0.5 text-[9px] font-bold text-[#8B622D] border border-[#9C7440]/35 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30 leading-none">
                   VIP
                 </span>
               )}
@@ -677,13 +677,13 @@ export function RoomSidePanel({
                 id="panel-tab-approval"
                 className={cn(
                   "relative flex items-center gap-1",
-                  tab === "approval" ? "text-amber-400 font-semibold" : ""
+                  tab === "approval" ? "text-[#8B622D] dark:text-amber-400 font-semibold" : ""
                 )}
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400" />
                 <span>Duyệt</span>
                 {pendingMembers.length > 0 && (
-                  <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[9px] font-bold text-white shadow-sm shadow-rose-500/50 animate-pulse">
+                  <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[9px] font-bold text-white shadow-sm shadow-rose-500/40 animate-pulse">
                     {pendingMembers.length}
                   </span>
                 )}
@@ -713,17 +713,17 @@ export function RoomSidePanel({
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                   {/* Thanh điều phối đầu danh sách cho Chủ phòng */}
                   {isCurrentUserHost && (
-                    <div className="border-b border-zinc-800/60 bg-zinc-950/40 px-3 py-2">
+                    <div className="border-b border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-zinc-800/60 dark:bg-zinc-950/40 px-3 py-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={onForceMuteAll}
                         id="btn-mute-all-participants"
-                        className="w-full h-8 gap-2 border-zinc-800 bg-zinc-900/80 text-xs font-medium text-zinc-300 hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-950/20 transition"
+                        className="w-full h-8 gap-2 border-[#CFC3AE] bg-[#F7F4EC] text-xs font-medium text-[#2E2620] hover:text-rose-700 hover:border-rose-400 hover:bg-rose-50 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 dark:hover:text-rose-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-950/20 transition"
                         title="Tắt mic toàn bộ thành viên trong phòng (ngoại trừ bạn)"
                       >
-                        <MicOff className="h-3.5 w-3.5 text-zinc-400" />
+                        <MicOff className="h-3.5 w-3.5 text-[#6B5E53] dark:text-zinc-400" />
                         <span>Tắt mic tất cả thành viên</span>
                       </Button>
                     </div>
@@ -731,7 +731,7 @@ export function RoomSidePanel({
 
                   <ul className="scrollbar-quiet flex-1 space-y-1 overflow-y-auto px-3 py-3">
                     {sortedMembers.length === 0 ? (
-                      <li className="py-6 text-center text-sm text-zinc-600">
+                      <li className="py-6 text-center text-sm text-[#6B5E53] dark:text-zinc-600">
                         Chưa có thành viên nào.
                       </li>
                     ) : (
@@ -747,23 +747,23 @@ export function RoomSidePanel({
                             className={cn(
                               "flex items-center gap-3 rounded-xl px-2 py-2 transition",
                               isHandRaised
-                                ? "bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/15"
-                                : "hover:bg-zinc-900/80"
+                                ? "bg-[#9C7440]/12 border border-[#9C7440]/35 hover:bg-[#9C7440]/18 dark:bg-amber-500/10 dark:border-amber-500/30 dark:hover:bg-amber-500/15"
+                                : "hover:bg-[#E3DCCD]/80 dark:hover:bg-zinc-900/80"
                             )}
                           >
-                            <Avatar className={cn("h-8 w-8 shrink-0", isHandRaised && "ring-1 ring-amber-400/60")}>
+                            <Avatar className={cn("h-8 w-8 shrink-0", isHandRaised && "ring-1 ring-[#9C7440]/60 dark:ring-amber-400/60")}>
                               <AvatarImage src={member.avatar} alt="" />
-                              <AvatarFallback className="bg-zinc-800 text-xs text-zinc-300">
+                              <AvatarFallback className="bg-[#E3DCCD] text-xs text-[#2E2620] dark:bg-zinc-800 dark:text-zinc-300">
                                 {initialsFrom(member.name)}
                               </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="truncate text-sm font-medium text-zinc-100">
+                                <span className="truncate text-sm font-medium text-[#2E2620] dark:text-zinc-100">
                                   {member.name}
                                 </span>
                                 {member.isYou ? (
-                                  <span className="text-xs font-normal text-zinc-500">
+                                  <span className="text-xs font-normal text-[#6B5E53] dark:text-zinc-500">
                                     (Bạn)
                                   </span>
                                 ) : null}
@@ -789,9 +789,9 @@ export function RoomSidePanel({
                             {isHandRaised && (
                               <Badge
                                 variant="outline"
-                                className="shrink-0 border-amber-500/60 bg-amber-500/20 text-amber-300 gap-1 text-[11px] font-medium py-0.5 px-2"
+                                className="shrink-0 border-[#9C7440]/50 bg-[#9C7440]/15 text-[#8B622D] dark:border-amber-500/60 dark:bg-amber-500/20 dark:text-amber-300 gap-1 text-[11px] font-medium py-0.5 px-2"
                               >
-                                <Hand className="h-3 w-3 text-amber-400 animate-pulse" strokeWidth={2.2} />
+                                <Hand className="h-3 w-3 text-[#8B622D] dark:text-amber-400 animate-pulse" strokeWidth={2.2} />
                                 Giơ tay
                               </Badge>
                             )}
@@ -799,14 +799,14 @@ export function RoomSidePanel({
                             {isHost ? (
                               <Badge
                                 variant="outline"
-                                className="shrink-0 border-zinc-700 text-zinc-400 text-[10px]"
+                                className="shrink-0 border-[#CFC3AE] bg-[#E3DCCD]/60 text-[#5D5147] dark:border-zinc-700 dark:bg-transparent dark:text-zinc-400 text-[10px]"
                               >
                                 Chủ phòng
                               </Badge>
                             ) : (
                               <Badge
                                 variant="outline"
-                                className="shrink-0 border-zinc-800 text-zinc-500 text-[10px]"
+                                className="shrink-0 border-[#D4C9B6] bg-transparent text-[#6B5E53] dark:border-zinc-800 dark:text-zinc-500 text-[10px]"
                               >
                                 Thành viên
                               </Badge>
@@ -818,17 +818,17 @@ export function RoomSidePanel({
                                 <button
                                   type="button"
                                   onClick={() => setUnfriendMember(member)}
-                                  className="group inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 hover:bg-rose-950/40 text-emerald-400 hover:text-rose-400 border border-emerald-500/30 hover:border-rose-600/40 transition shrink-0 cursor-pointer shadow-sm active:scale-95"
+                                  className="group inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/12 hover:bg-rose-500/12 text-emerald-800 hover:text-rose-700 border border-emerald-600/35 hover:border-rose-500/40 dark:bg-emerald-500/10 dark:hover:bg-rose-950/40 dark:text-emerald-400 dark:hover:text-rose-400 dark:border-emerald-500/30 dark:hover:border-rose-600/40 transition shrink-0 cursor-pointer shadow-sm active:scale-95"
                                   title={`Đã là bạn bè với ${member.name}. Bấm để hủy kết bạn.`}
                                 >
                                   <UserCheck className="h-3 w-3 group-hover:hidden" />
                                   <span className="group-hover:hidden">Bạn bè</span>
-                                  <UserMinus className="h-3 w-3 hidden group-hover:inline text-rose-400" />
-                                  <span className="hidden group-hover:inline text-rose-400 font-semibold">✕ Hủy kết bạn</span>
+                                  <UserMinus className="h-3 w-3 hidden group-hover:inline text-rose-700 dark:text-rose-400" />
+                                  <span className="hidden group-hover:inline text-rose-700 dark:text-rose-400 font-semibold">✕ Hủy kết bạn</span>
                                 </button>
                               ) : pendingSentSet.has(String(member.id)) ? (
                                 <span
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700 shrink-0 opacity-75"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E3DCCD] text-[#5D5147] border border-[#CFC3AE] dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700 shrink-0 opacity-85"
                                   title="Đã gửi lời mời kết bạn"
                                 >
                                   <Clock className="h-3 w-3" />
@@ -839,7 +839,7 @@ export function RoomSidePanel({
                                   type="button"
                                   disabled={sendingFriendId === String(member.id)}
                                   onClick={() => handleAddFriend(member)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-amber-200 border border-amber-500/30 transition shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#9C7440]/15 hover:bg-[#9C7440]/25 text-[#8B622D] hover:text-[#6B4A1E] border border-[#9C7440]/35 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:hover:text-amber-200 dark:border-amber-500/30 transition shrink-0 cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
                                   title={`Kết bạn với ${member.name}`}
                                 >
                                   <UserPlus className="h-3 w-3" />
@@ -855,7 +855,7 @@ export function RoomSidePanel({
                                   type="button"
                                   onClick={() => onForceMuteUser && onForceMuteUser(member.id)}
                                   title="Tắt mic thành viên này"
-                                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-amber-400 transition"
+                                  className="rounded-lg p-1.5 text-[#6B5E53] hover:bg-[#E3DCCD] hover:text-[#8B622D] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-amber-400 transition"
                                 >
                                   <MicOff className="h-4 w-4" strokeWidth={1.75} />
                                 </button>
@@ -866,31 +866,31 @@ export function RoomSidePanel({
                                     <button
                                       type="button"
                                       title="Tùy chọn quản trị"
-                                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition"
+                                      className="rounded-lg p-1.5 text-[#6B5E53] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition"
                                     >
                                       <MoreVertical className="h-4 w-4" strokeWidth={1.75} />
                                     </button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-52 bg-zinc-900 border-zinc-800 p-1 shadow-xl">
+                                  <DropdownMenuContent align="end" className="w-52 border-[#D4C9B6] bg-[#F2EDE2] dark:bg-zinc-900 dark:border-zinc-800 p-1 shadow-xl">
                                     <DropdownMenuItem
                                       onClick={() => setTransferHostTarget(member)}
-                                      className="gap-2 text-xs text-amber-300 cursor-pointer hover:bg-zinc-800 focus:bg-zinc-800 focus:text-amber-200"
+                                      className="gap-2 text-xs text-[#8B622D] cursor-pointer hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#6B4A1E] dark:text-amber-300 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 dark:focus:text-amber-200"
                                     >
-                                      <Crown className="h-3.5 w-3.5 text-amber-400" />
+                                      <Crown className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400" />
                                       <span>Chỉ định làm Chủ phòng</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       onClick={() => setActionModal({ type: "kick", member })}
-                                      className="gap-2 text-xs text-zinc-300 cursor-pointer hover:bg-zinc-800 focus:bg-zinc-800 focus:text-zinc-100"
+                                      className="gap-2 text-xs text-[#2E2620] cursor-pointer hover:bg-[#E3DCCD] focus:bg-[#E3DCCD] focus:text-[#2E2620] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 dark:focus:text-zinc-100"
                                     >
-                                      <UserX className="h-3.5 w-3.5 text-zinc-400" />
+                                      <UserX className="h-3.5 w-3.5 text-[#5D5147] dark:text-zinc-400" />
                                       <span>Mời ra khỏi phòng</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       onClick={() => setActionModal({ type: "ban", member })}
-                                      className="gap-2 text-xs text-rose-400 cursor-pointer hover:bg-rose-950/40 focus:bg-rose-950/40 focus:text-rose-300"
+                                      className="gap-2 text-xs text-rose-700 cursor-pointer hover:bg-rose-500/12 focus:bg-rose-500/12 focus:text-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:focus:bg-rose-950/40 dark:focus:text-rose-300"
                                     >
-                                      <Ban className="h-3.5 w-3.5 text-rose-400" />
+                                      <Ban className="h-3.5 w-3.5 text-rose-700 dark:text-rose-400" />
                                       <span>Cấm vào phòng này</span>
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
@@ -908,13 +908,13 @@ export function RoomSidePanel({
           ) : tab === "approval" ? (
             /* Nội dung tab Phê duyệt thành viên (Host Approval Panel) */
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex items-center justify-between border-b border-zinc-800/60 bg-zinc-950/30 px-4 py-3">
+              <div className="flex items-center justify-between border-b border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-zinc-800/60 dark:bg-zinc-950/30 px-4 py-3">
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#8B622D] dark:text-amber-400 flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4" />
                     <span>Hàng đợi xét duyệt</span>
                   </h4>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-[#6B5E53] dark:text-zinc-500">
                     {pendingMembers.length > 0
                       ? `${pendingMembers.length} người đang chờ duyệt`
                       : "Không có ai đang chờ"}
@@ -927,7 +927,7 @@ export function RoomSidePanel({
                     size="sm"
                     variant="outline"
                     onClick={onApproveAllJoinRequests}
-                    className="h-8 gap-1.5 border-emerald-500/30 bg-emerald-950/20 text-xs font-medium text-emerald-300 hover:bg-emerald-900/40 hover:text-emerald-200"
+                    className="h-8 gap-1.5 border-emerald-600/35 bg-emerald-500/12 text-xs font-medium text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-300 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-200"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     <span>Duyệt tất cả</span>
@@ -937,12 +937,12 @@ export function RoomSidePanel({
 
               <div className="scrollbar-quiet flex-1 space-y-2 overflow-y-auto p-3">
                 {pendingMembers.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center py-16 text-center text-zinc-500">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-800/80 bg-zinc-900/60 mb-3 text-zinc-600">
+                  <div className="flex h-full flex-col items-center justify-center py-16 text-center text-[#6B5E53] dark:text-zinc-500">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D4C9B6] bg-[#E3DCCD] dark:border-zinc-800/80 dark:bg-zinc-900/60 mb-3 text-[#6B5E53] dark:text-zinc-600">
                       <ShieldCheck className="h-6 w-6" strokeWidth={1.5} />
                     </div>
-                    <p className="text-sm font-medium text-zinc-300">Không có yêu cầu chờ duyệt</p>
-                    <p className="text-xs text-zinc-500 max-w-[240px] mt-1 leading-relaxed">
+                    <p className="text-sm font-medium text-[#2E2620] dark:text-zinc-300">Không có yêu cầu chờ duyệt</p>
+                    <p className="text-xs text-[#6B5E53] dark:text-zinc-500 max-w-[240px] mt-1 leading-relaxed">
                       Người tham gia mới khi vào phòng sẽ hiển thị tại đây để bạn phê duyệt.
                     </p>
                   </div>
@@ -952,22 +952,22 @@ export function RoomSidePanel({
                     return (
                       <div
                         key={pId}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-3 transition hover:border-zinc-700/80"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#D4C9B6] bg-[#F7F4EC] p-3 transition hover:border-[#CFC3AE] dark:border-zinc-800/80 dark:bg-zinc-900/50 dark:hover:border-zinc-700/80"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <Avatar className="h-9 w-9 shrink-0 rounded-xl border border-zinc-700/60">
+                          <Avatar className="h-9 w-9 shrink-0 rounded-xl border border-[#CFC3AE] dark:border-zinc-700/60">
                             {p.avatar ? (
                               <AvatarImage src={p.avatar} alt={p.name} />
                             ) : null}
-                            <AvatarFallback className="rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">
+                            <AvatarFallback className="rounded-xl bg-[#E3DCCD] text-xs font-bold text-[#2E2620] dark:bg-zinc-800 dark:text-zinc-300">
                               {initialsFrom(p.name || "U")}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-zinc-100">
+                            <p className="truncate text-sm font-medium text-[#2E2620] dark:text-zinc-100">
                               {p.name || "Người dùng"}
                             </p>
-                            <p className="truncate text-xs text-zinc-500 font-mono">
+                            <p className="truncate text-xs text-[#6B5E53] dark:text-zinc-500 font-mono">
                               {p.email || "Đang chờ duyệt vào phòng"}
                             </p>
                           </div>
@@ -978,7 +978,7 @@ export function RoomSidePanel({
                             type="button"
                             size="sm"
                             onClick={() => onApproveJoinRequest && onApproveJoinRequest(pId)}
-                            className="h-8 gap-1 bg-emerald-600 px-2.5 text-xs font-medium text-white hover:bg-emerald-500 shadow-sm shadow-emerald-950"
+                            className="h-8 gap-1 bg-emerald-600 px-2.5 text-xs font-medium text-white hover:bg-emerald-700 dark:hover:bg-emerald-500 shadow-sm dark:shadow-emerald-950"
                             title="Đồng ý cho vào phòng"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -989,7 +989,7 @@ export function RoomSidePanel({
                             size="sm"
                             variant="ghost"
                             onClick={() => onRejectJoinRequest && onRejectJoinRequest(pId)}
-                            className="h-8 w-8 p-0 text-zinc-400 hover:bg-rose-950/40 hover:text-rose-400"
+                            className="h-8 w-8 p-0 text-[#6B5E53] hover:bg-rose-500/12 hover:text-rose-700 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                             title="Từ chối"
                           >
                             <X className="h-4 w-4" />
@@ -1015,12 +1015,12 @@ export function RoomSidePanel({
           ) : tab === "files" ? (
             /* Nội dung tab Tài liệu phòng học */
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex items-center justify-between border-b border-zinc-800/60 bg-zinc-950/30 px-4 py-3">
+              <div className="flex items-center justify-between border-b border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-zinc-800/60 dark:bg-zinc-950/30 px-4 py-3">
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5D5147] dark:text-zinc-400">
                     Tài liệu phòng học
                   </h4>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-[#6B5E53] dark:text-zinc-500">
                     {filesPagination.totalItems > 0
                       ? `${filesPagination.totalItems} tệp đã chia sẻ`
                       : "Chưa có tài liệu"}
@@ -1040,7 +1040,7 @@ export function RoomSidePanel({
                   variant="outline"
                   onClick={() => resourceFileInputRef.current?.click()}
                   disabled={directFileUploading?.uploading}
-                  className="h-8 gap-1.5 border-zinc-800 bg-zinc-900/80 text-xs text-zinc-200 hover:bg-zinc-800 hover:text-zinc-100"
+                  className="h-8 gap-1.5 border-[#CFC3AE] bg-[#F7F4EC] text-xs text-[#2E2620] hover:bg-[#E3DCCD] dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                 >
                   <UploadCloud className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Chia sẻ tệp
@@ -1048,11 +1048,11 @@ export function RoomSidePanel({
               </div>
 
               {/* Toolbar: Tìm kiếm & Sắp xếp tệp */}
-              <div className="border-b border-zinc-800/60 bg-zinc-950/20 px-3 py-2 space-y-2">
+              <div className="border-b border-[#D4C9B6] bg-[#EAE4D7]/55 dark:border-zinc-800/60 dark:bg-zinc-950/20 px-3 py-2 space-y-2">
                 <div className="flex items-center gap-1.5">
                   <div className="relative flex-1">
                     <Search
-                      className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-zinc-500"
+                      className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#6B5E53] dark:text-zinc-500"
                       strokeWidth={1.5}
                     />
                     <input
@@ -1060,13 +1060,13 @@ export function RoomSidePanel({
                       value={fileSearch}
                       onChange={(e) => setFileSearch(e.target.value)}
                       placeholder="Tìm theo tên tệp..."
-                      className="h-7 w-full rounded-md border border-zinc-800 bg-zinc-900/80 pl-7 pr-6 text-[11px] text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+                      className="h-7 w-full rounded-md border border-[#CFC3AE] bg-[#F7F4EC] pl-7 pr-6 text-[11px] text-[#2E2620] placeholder:text-[#6B5E53] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-200 dark:placeholder:text-zinc-600 dark:focus:ring-zinc-600"
                     />
                     {fileSearch && (
                       <button
                         type="button"
                         onClick={() => setFileSearch("")}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#6B5E53] hover:text-[#2E2620] dark:text-zinc-500 dark:hover:text-zinc-300"
                       >
                         <X className="h-3 w-3" strokeWidth={1.75} />
                       </button>
@@ -1079,7 +1079,7 @@ export function RoomSidePanel({
                       setFileSort(e.target.value);
                       setFilePage(1);
                     }}
-                    className="h-7 rounded-md border border-zinc-800 bg-zinc-900/80 px-1.5 text-[11px] text-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-600 cursor-pointer"
+                    className="h-7 rounded-md border border-[#CFC3AE] bg-[#F7F4EC] px-1.5 text-[11px] text-[#2E2620] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 dark:focus:ring-zinc-600 cursor-pointer"
                   >
                     <option value="latest">Mới nhất</option>
                     <option value="oldest">Cũ nhất</option>
@@ -1108,8 +1108,8 @@ export function RoomSidePanel({
                         }}
                         className={`whitespace-nowrap px-2 py-0.5 text-[10px] rounded-md transition ${
                           isSelected
-                            ? "bg-zinc-200 text-zinc-950 font-semibold"
-                            : "bg-zinc-900/60 text-zinc-400 border border-zinc-800/80 hover:bg-zinc-800 hover:text-zinc-200"
+                            ? "bg-[#9C7440] text-[#F7F4EC] font-semibold dark:bg-zinc-200 dark:text-zinc-950"
+                            : "bg-[#E3DCCD] text-[#5D5147] border border-[#CFC3AE] hover:bg-[#DAD1BE] hover:text-[#2E2620] dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-800/80 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                         }`}
                       >
                         {filter.label}
@@ -1121,7 +1121,7 @@ export function RoomSidePanel({
 
               {/* Progress bar khi tải trực tiếp trong tab Tài liệu */}
               {directFileUploading && (
-                <div className="border-b border-zinc-800/60 bg-zinc-900/40 px-4 py-2.5">
+                <div className="border-b border-[#D4C9B6] bg-[#E7E0D2]/60 dark:border-zinc-800/60 dark:bg-zinc-900/40 px-4 py-2.5">
                   <FileUploadBar
                     fileName={directFileUploading.name}
                     fileSize={directFileUploading.size}
@@ -1140,22 +1140,22 @@ export function RoomSidePanel({
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className="animate-pulse rounded-xl border border-zinc-800/40 bg-zinc-900/30 p-3"
+                        className="animate-pulse rounded-xl border border-[#D4C9B6] bg-[#E7E0D2]/60 dark:border-zinc-800/40 dark:bg-zinc-900/30 p-3"
                       >
-                        <div className="mb-2 h-4 w-32 rounded bg-zinc-800/50" />
-                        <div className="h-10 w-full rounded bg-zinc-800/30" />
+                        <div className="mb-2 h-4 w-32 rounded bg-[#D4C9B6] dark:bg-zinc-800/50" />
+                        <div className="h-10 w-full rounded bg-[#DDD4C4] dark:bg-zinc-800/30" />
                       </div>
                     ))}
                   </div>
                 ) : filesList.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center py-12 text-center text-zinc-500">
-                    <FolderOpen className="mb-2.5 h-8 w-8 text-zinc-700" strokeWidth={1.5} />
-                    <p className="text-sm font-medium text-zinc-400">
+                  <div className="flex h-full flex-col items-center justify-center py-12 text-center text-[#6B5E53] dark:text-zinc-500">
+                    <FolderOpen className="mb-2.5 h-8 w-8 text-[#8C7E72] dark:text-zinc-700" strokeWidth={1.5} />
+                    <p className="text-sm font-medium text-[#2E2620] dark:text-zinc-400">
                       {fileSearch || fileTypeFilter !== "all"
                         ? "Không tìm thấy tệp phù hợp"
                         : "Chưa có tài liệu nào"}
                     </p>
-                    <p className="mt-1 max-w-[240px] text-xs text-zinc-600">
+                    <p className="mt-1 max-w-[240px] text-xs text-[#6B5E53] dark:text-zinc-600">
                       {fileSearch || fileTypeFilter !== "all"
                         ? "Thử thay đổi từ khóa tìm kiếm hoặc bỏ chọn lọc loại tệp."
                         : "Chia sẻ tài liệu, giáo trình hoặc ảnh để các thành viên cùng tham khảo."}
@@ -1175,22 +1175,22 @@ export function RoomSidePanel({
                     return (
                       <div
                         key={f._id || idx}
-                        className="group rounded-xl border border-zinc-800/60 bg-zinc-900/40 p-3 transition hover:border-zinc-700/60 hover:bg-zinc-900/70"
+                        className="group rounded-xl border border-[#D4C9B6] bg-[#F2EDE2]/90 p-3 transition hover:border-[#CFC3AE] hover:bg-[#F7F4EC] dark:border-zinc-800/60 dark:bg-zinc-900/40 dark:hover:border-zinc-700/60 dark:hover:bg-zinc-900/70"
                       >
                         <div className="mb-2.5 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <Avatar className="h-5 w-5 shrink-0">
                               <AvatarImage src={senderAvatar} alt="" />
-                              <AvatarFallback className="bg-zinc-800 text-[9px] text-zinc-400">
+                              <AvatarFallback className="bg-[#E3DCCD] text-[9px] text-[#2E2620] dark:bg-zinc-800 dark:text-zinc-400">
                                 {initialsFrom(senderName)}
                               </AvatarFallback>
                             </Avatar>
-                            <span className="truncate text-xs font-medium text-zinc-300">
+                            <span className="truncate text-xs font-medium text-[#2E2620] dark:text-zinc-300">
                               {senderName}
                             </span>
                           </div>
                           {createdAtStr && (
-                            <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                            <span className="shrink-0 font-mono text-[10px] text-[#6B5E53] dark:text-zinc-500">
                               {createdAtStr}
                             </span>
                           )}
@@ -1208,7 +1208,7 @@ export function RoomSidePanel({
               </div>
 
               {/* Phân trang tài liệu */}
-              <div className="border-t border-zinc-800/60 px-3 py-2 bg-zinc-950/30">
+              <div className="border-t border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-zinc-800/60 px-3 py-2 dark:bg-zinc-950/30">
                 <PaginationControl
                   currentPage={filesPagination.currentPage}
                   totalPages={filesPagination.totalPages}
@@ -1224,30 +1224,30 @@ export function RoomSidePanel({
             <div className="flex min-h-0 flex-1 flex-col">
               {/* Thanh Banner ghim tin nhắn / tài liệu */}
               {pinnedItem && (
-                <div className="flex items-center justify-between border-b border-zinc-800/80 bg-zinc-950/90 px-3.5 py-2 backdrop-blur-md">
+                <div className="flex items-center justify-between border-b border-[#D4C9B6] bg-[#E7E0D2]/90 dark:border-zinc-800/80 dark:bg-zinc-950/90 px-3.5 py-2 backdrop-blur-md">
                   <div
                     onClick={() => {
                       const targetEl = document.getElementById(`msg-${pinnedItem.id}`);
                       if (targetEl) {
                         targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-                        targetEl.classList.add("ring-2", "ring-amber-400/50");
-                        setTimeout(() => targetEl.classList.remove("ring-2", "ring-amber-400/50"), 1500);
+                        targetEl.classList.add("ring-2", "ring-[#9C7440]/50");
+                        setTimeout(() => targetEl.classList.remove("ring-2", "ring-[#9C7440]/50"), 1500);
                       }
                     }}
                     className="flex items-center gap-2 min-w-0 cursor-pointer group flex-1"
                     title="Bấm để cuộn tới tin nhắn được ghim"
                   >
-                    <Pin className="h-3.5 w-3.5 text-amber-400 shrink-0 -rotate-45" />
+                    <Pin className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400 shrink-0 -rotate-45" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8B622D] dark:text-amber-400">
                           Tin nhắn đã ghim
                         </span>
-                        <span className="text-[11px] text-zinc-400 truncate">
+                        <span className="text-[11px] text-[#6B5E53] dark:text-zinc-400 truncate">
                           · {pinnedItem.senderName}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-200 truncate group-hover:text-amber-200 transition">
+                      <p className="text-xs text-[#2E2620] dark:text-zinc-200 truncate group-hover:text-[#8B622D] dark:group-hover:text-amber-200 transition">
                         {pinnedItem.type === "file"
                           ? `📎 ${pinnedItem.fileName || "Tài liệu"}`
                           : pinnedItem.text}
@@ -1262,7 +1262,7 @@ export function RoomSidePanel({
                       type="button"
                       onClick={onUnpinItem}
                       title="Bỏ ghim"
-                      className="rounded-lg p-1 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition shrink-0 ml-2"
+                      className="rounded-lg p-1 text-[#6B5E53] hover:text-[#2E2620] hover:bg-[#DAD1BE] dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 transition shrink-0 ml-2"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1272,10 +1272,10 @@ export function RoomSidePanel({
 
               <div className="scrollbar-quiet flex-1 space-y-3 overflow-y-auto px-4 py-4">
                 {messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center py-12 text-center text-zinc-500">
-                    <MessageSquare className="mb-2 h-7 w-7 text-zinc-700" strokeWidth={1.5} />
-                    <p className="text-sm font-medium text-zinc-400">Chưa có tin nhắn</p>
-                    <p className="text-xs text-zinc-600 mt-0.5">
+                  <div className="flex h-full flex-col items-center justify-center py-12 text-center text-[#6B5E53] dark:text-zinc-500">
+                    <MessageSquare className="mb-2 h-7 w-7 text-[#8C7E72] dark:text-zinc-700" strokeWidth={1.5} />
+                    <p className="text-sm font-medium text-[#2E2620] dark:text-zinc-400">Chưa có tin nhắn</p>
+                    <p className="text-xs text-[#6B5E53] dark:text-zinc-600 mt-0.5">
                       Gửi tin nhắn hoặc tài liệu để cùng thảo luận
                     </p>
                   </div>
@@ -1284,7 +1284,7 @@ export function RoomSidePanel({
                     if (msg.system) {
                       return (
                         <div key={msg.id || idx} className="flex justify-center py-1">
-                          <span className="rounded-full border border-zinc-800/60 bg-zinc-900/80 px-3 py-1 text-[11px] text-zinc-400">
+                          <span className="rounded-full border border-[#D4C9B6] bg-[#E3DCCD] px-3 py-1 text-[11px] text-[#5D5147] dark:border-zinc-800/60 dark:bg-zinc-900/80 dark:text-zinc-400">
                             {msg.text}
                           </span>
                         </div>
@@ -1331,15 +1331,15 @@ export function RoomSidePanel({
                         return (
                           <div key={msg.id || idx} id={`msg-${msg.id}`} className="flex flex-col items-end gap-1">
                             <div className="flex items-baseline gap-1.5">
-                              <span className="font-mono text-[10px] text-zinc-600">
+                              <span className="font-mono text-[10px] text-[#6B5E53] dark:text-zinc-600">
                                 {msg.time}
                               </span>
-                              <span className="text-xs font-medium text-zinc-500">
+                              <span className="text-xs font-medium text-[#5D5147] dark:text-zinc-500">
                                 Bạn
                               </span>
                             </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-zinc-700/60 bg-transparent px-3 py-1.5 text-xs italic text-zinc-500 select-none">
-                              <RotateCcw className="h-3 w-3 shrink-0 text-zinc-600" />
+                            <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-[#CFC3AE] bg-transparent px-3 py-1.5 text-xs italic text-[#6B5E53] dark:border-zinc-700/60 dark:text-zinc-500 select-none">
+                              <RotateCcw className="h-3 w-3 shrink-0 text-[#6B5E53] dark:text-zinc-600" />
                               <span>Bạn đã thu hồi một tin nhắn</span>
                             </div>
                           </div>
@@ -1349,23 +1349,23 @@ export function RoomSidePanel({
                       const senderName = msg.sender?.name || msg.author || "Người dùng";
                       return (
                         <div key={msg.id || idx} id={`msg-${msg.id}`} className="flex items-start gap-2.5">
-                          <Avatar className="mt-0.5 h-7 w-7 shrink-0 opacity-50">
+                          <Avatar className="mt-0.5 h-7 w-7 shrink-0 opacity-60">
                             <AvatarImage src={msg.sender?.avatar} alt="" />
-                            <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-500">
+                            <AvatarFallback className="bg-[#E3DCCD] text-[10px] text-[#5D5147] dark:bg-zinc-800 dark:text-zinc-500">
                               {initialsFrom(senderName)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex min-w-0 max-w-[85%] flex-col gap-1">
                             <div className="flex items-baseline gap-1.5">
-                              <span className="truncate text-xs font-medium text-zinc-500">
+                              <span className="truncate text-xs font-medium text-[#5D5147] dark:text-zinc-500">
                                 {senderName}
                               </span>
-                              <span className="shrink-0 font-mono text-[10px] text-zinc-600">
+                              <span className="shrink-0 font-mono text-[10px] text-[#6B5E53] dark:text-zinc-600">
                                 {msg.time}
                               </span>
                             </div>
-                            <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-zinc-700/60 bg-transparent px-3 py-1.5 text-xs italic text-zinc-500 select-none">
-                              <RotateCcw className="h-3 w-3 shrink-0 text-zinc-600" />
+                            <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-[#CFC3AE] bg-transparent px-3 py-1.5 text-xs italic text-[#6B5E53] dark:border-zinc-700/60 dark:text-zinc-500 select-none">
+                              <RotateCcw className="h-3 w-3 shrink-0 text-[#6B5E53] dark:text-zinc-600" />
                               <span>{senderName} đã thu hồi một tin nhắn</span>
                             </div>
                           </div>
@@ -1394,18 +1394,18 @@ export function RoomSidePanel({
                                 const targetEl = document.getElementById(`msg-${msg.replyTo.messageId}`);
                                 if (targetEl) {
                                   targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-                                  targetEl.classList.add("ring-2", "ring-amber-400/50");
-                                  setTimeout(() => targetEl.classList.remove("ring-2", "ring-amber-400/50"), 1500);
+                                  targetEl.classList.add("ring-2", "ring-[#9C7440]/50");
+                                  setTimeout(() => targetEl.classList.remove("ring-2", "ring-[#9C7440]/50"), 1500);
                                 }
                               }}
-                              className="cursor-pointer mb-0.5 flex items-center gap-1.5 rounded-xl border-l-2 border-[#c3a47b] bg-[#201b18] px-2.5 py-1 text-[11px] text-[#d8c8b4] transition hover:bg-[#26201c] max-w-[85%]"
+                              className="cursor-pointer mb-0.5 flex items-center gap-1.5 rounded-xl border-l-2 border-[#9C7440] bg-[#E7E0D2] text-[#2E2620] hover:bg-[#DDD4C4] dark:border-[#c3a47b] dark:bg-[#201b18] px-2.5 py-1 text-[11px] dark:text-[#d8c8b4] transition dark:hover:bg-[#26201c] max-w-[85%]"
                               title="Bấm để cuộn tới tin nhắn gốc"
                             >
-                              <CornerUpLeft className="h-3 w-3 text-[#c3a47b] shrink-0" />
-                              <span className="font-semibold text-[#f5ede3] shrink-0">
+                              <CornerUpLeft className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b] shrink-0" />
+                              <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3] shrink-0">
                                 {msg.replyTo.senderName}:
                               </span>
-                              <span className="truncate text-[#a89b8d]">
+                              <span className="truncate text-[#5D5147] dark:text-[#a89b8d]">
                                 {msg.replyTo.contentPreview}
                               </span>
                             </div>
@@ -1423,7 +1423,7 @@ export function RoomSidePanel({
                                 })
                               }
                               title="Trả lời tin nhắn"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-[#c3a47b] hover:bg-[#26201c] focus:opacity-100"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c] focus:opacity-100"
                             >
                               <CornerUpLeft className="h-3 w-3" />
                             </button>
@@ -1443,7 +1443,7 @@ export function RoomSidePanel({
                                   })
                                 }
                                 title="Ghim tin nhắn này"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-[#c3a47b] hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <Pin className="h-3 w-3 -rotate-45" />
                               </button>
@@ -1455,15 +1455,15 @@ export function RoomSidePanel({
                                 type="button"
                                 onClick={() => setRecallTargetMsg(msg)}
                                 title="Thu hồi với mọi người"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-rose-400 hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <RotateCcw className="h-3 w-3" />
                               </button>
                             )}
-                            <span className="font-mono text-[10px] text-[#75695e]">
+                            <span className="font-mono text-[10px] text-[#6B5E53] dark:text-[#75695e]">
                               {msg.time}
                             </span>
-                            <span className="text-xs font-medium text-[#a89b8d]">
+                            <span className="text-xs font-medium text-[#5D5147] dark:text-[#a89b8d]">
                               Bạn
                             </span>
                           </div>
@@ -1479,7 +1479,7 @@ export function RoomSidePanel({
                           )}
 
                           {msg.text ? (
-                            <div className="max-w-[85%] rounded-2xl rounded-tr-xs border border-[#c3a47b]/40 bg-[#b3894e]/15 text-[#2D241E] dark:border-[#c3a47b]/30 dark:bg-[#29231f] dark:text-[#f5ede3] px-3.5 py-2 text-sm leading-relaxed shadow-sm break-words">
+                            <div className="max-w-[85%] rounded-2xl rounded-tr-xs border border-[#9C7440]/35 bg-[#9C7440]/14 text-[#2E2620] dark:border-[#c3a47b]/30 dark:bg-[#29231f] dark:text-[#f5ede3] px-3.5 py-2 text-sm leading-relaxed shadow-sm break-words">
                               {msg.text}
                             </div>
                           ) : null}
@@ -1492,7 +1492,7 @@ export function RoomSidePanel({
                       <div key={msg.id || idx} id={`msg-${msg.id}`} className="group relative flex items-start gap-2.5">
                         <Avatar className="mt-0.5 h-7 w-7 shrink-0">
                           <AvatarImage src={msg.sender?.avatar} alt="" />
-                          <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-300">
+                          <AvatarFallback className="bg-[#E3DCCD] text-[10px] text-[#2E2620] dark:bg-zinc-800 dark:text-zinc-300">
                             {initialsFrom(senderName)}
                           </AvatarFallback>
                         </Avatar>
@@ -1504,28 +1504,28 @@ export function RoomSidePanel({
                                 const targetEl = document.getElementById(`msg-${msg.replyTo.messageId}`);
                                 if (targetEl) {
                                   targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-                                  targetEl.classList.add("ring-2", "ring-amber-400/50");
-                                  setTimeout(() => targetEl.classList.remove("ring-2", "ring-amber-400/50"), 1500);
+                                  targetEl.classList.add("ring-2", "ring-[#9C7440]/50");
+                                  setTimeout(() => targetEl.classList.remove("ring-2", "ring-[#9C7440]/50"), 1500);
                                 }
                               }}
-                              className="cursor-pointer mb-0.5 flex items-center gap-1.5 rounded-xl border-l-2 border-[#b3894e] bg-stone-200/70 text-[#2D241E] dark:border-[#c3a47b] dark:bg-[#201b18] dark:text-[#d8c8b4] px-2.5 py-1 text-[11px] transition hover:bg-stone-200 dark:hover:bg-[#26201c] max-w-full"
+                              className="cursor-pointer mb-0.5 flex items-center gap-1.5 rounded-xl border-l-2 border-[#9C7440] bg-[#E3DCCD]/80 text-[#2E2620] dark:border-[#c3a47b] dark:bg-[#201b18] dark:text-[#d8c8b4] px-2.5 py-1 text-[11px] transition hover:bg-[#DDD4C4] dark:hover:bg-[#26201c] max-w-full"
                               title="Bấm để cuộn tới tin nhắn gốc"
                             >
-                              <CornerUpLeft className="h-3 w-3 text-[#b3894e] dark:text-[#c3a47b] shrink-0" />
-                              <span className="font-semibold text-[#2D241E] dark:text-[#f5ede3] shrink-0">
+                              <CornerUpLeft className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b] shrink-0" />
+                              <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3] shrink-0">
                                 {msg.replyTo.senderName}:
                               </span>
-                              <span className="truncate text-[#615247] dark:text-[#a89b8d]">
+                              <span className="truncate text-[#5D5147] dark:text-[#a89b8d]">
                                 {msg.replyTo.contentPreview}
                               </span>
                             </div>
                           )}
 
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-medium text-[#2D241E] dark:text-[#f5ede3]">
+                            <span className="truncate text-xs font-medium text-[#2E2620] dark:text-[#f5ede3]">
                               {senderName}
                             </span>
-                            <span className="shrink-0 font-mono text-[10px] text-stone-500 dark:text-[#75695e]">
+                            <span className="shrink-0 font-mono text-[10px] text-[#6B5E53] dark:text-[#75695e]">
                               {msg.time}
                             </span>
 
@@ -1540,7 +1540,7 @@ export function RoomSidePanel({
                                 })
                               }
                               title="Trả lời tin nhắn này"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-[#c3a47b] hover:bg-[#26201c] focus:opacity-100"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c] focus:opacity-100"
                             >
                               <CornerUpLeft className="h-3 w-3" />
                             </button>
@@ -1560,7 +1560,7 @@ export function RoomSidePanel({
                                   })
                                 }
                                 title="Ghim tin nhắn này"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-[#c3a47b] hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <Pin className="h-3 w-3 -rotate-45" />
                               </button>
@@ -1572,7 +1572,7 @@ export function RoomSidePanel({
                                 type="button"
                                 onClick={() => setRecallTargetMsg(msg)}
                                 title="Chủ phòng: Thu hồi tin nhắn này"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#75695e] hover:text-rose-400 hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <RotateCcw className="h-3 w-3" />
                               </button>
@@ -1590,7 +1590,7 @@ export function RoomSidePanel({
                           )}
 
                           {msg.text ? (
-                            <div className="rounded-2xl rounded-tl-xs border border-[#D4C9B6] bg-[#F5F0E6] text-[#2E2620] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#a89b8d] px-3.5 py-2 text-sm leading-relaxed shadow-xs break-words">
+                            <div className="rounded-2xl rounded-tl-xs border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#e5d8c8] px-3.5 py-2 text-sm leading-relaxed shadow-xs break-words">
                               {msg.text}
                             </div>
                           ) : null}
@@ -1605,24 +1605,24 @@ export function RoomSidePanel({
               {/* Form chat & đính kèm file */}
               <form
                 onSubmit={handleSend}
-                className="flex flex-col border-t border-stone-200 bg-[#F2ECE1]/60 dark:border-[#2d2620] dark:bg-[#141210]/60 p-3 sm:p-4 gap-2"
+                className="flex flex-col border-t border-[#D4C9B6] bg-[#E9E2D4]/75 dark:border-[#2d2620] dark:bg-[#141210]/60 p-3 sm:p-4 gap-2"
               >
                 {/* Thanh preview Đang trả lời */}
                 {replyingTo && (
                   <div className="flex items-center justify-between rounded-xl border border-[#CFC3AE] bg-[#E7E0D2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1e1916] dark:text-[#d8c8b4] px-3 py-1.5 text-xs shadow-sm backdrop-blur animate-in fade-in slide-in-from-bottom-1 duration-200">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <CornerUpLeft className="h-3.5 w-3.5 text-[#b3894e] dark:text-[#c3a47b] shrink-0" />
-                      <span className="font-semibold text-[#2D241E] dark:text-[#f5ede3] shrink-0">
+                      <CornerUpLeft className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b] shrink-0" />
+                      <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3] shrink-0">
                         Đang trả lời {replyingTo.senderName}:
                       </span>
-                      <span className="truncate text-[#615247] dark:text-[#a89b8d] text-[11px] italic">
+                      <span className="truncate text-[#5D5147] dark:text-[#a89b8d] text-[11px] italic">
                         {replyingTo.contentPreview}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setReplyingTo(null)}
-                      className="p-1 text-stone-400 hover:text-[#2D241E] dark:text-[#75695e] dark:hover:text-[#f5ede3] hover:bg-stone-200 dark:hover:bg-[#201b18] rounded transition"
+                      className="p-1 text-[#6B5E53] hover:text-[#2E2620] dark:text-[#75695e] dark:hover:text-[#f5ede3] hover:bg-[#DAD1BE] dark:hover:bg-[#201b18] rounded transition"
                       title="Hủy trả lời"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -1657,7 +1657,7 @@ export function RoomSidePanel({
                     onClick={() => chatFileInputRef.current?.click()}
                     title="Đính kèm tệp (ảnh, tài liệu tối đa 15MB)"
                     disabled={chatFileUploading?.uploading}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-[#EAE3D5] text-[#2D241E] hover:bg-stone-200 dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition disabled:opacity-50"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition disabled:opacity-50"
                   >
                     <Paperclip className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -1667,7 +1667,7 @@ export function RoomSidePanel({
                     type="button"
                     onClick={() => setPollModalOpen(true)}
                     title="Tạo bình chọn nhanh (Quick Poll)"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-[#EAE3D5] text-[#2D241E] hover:bg-stone-200 dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition"
                   >
                     <BarChart2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -1684,7 +1684,7 @@ export function RoomSidePanel({
                         : "Nhập tin nhắn..."
                     }
                     maxLength={500}
-                    className="h-10 flex-1 rounded-lg border border-[#CFC3AE] bg-[#F5F0E6] px-3 text-sm text-[#2E2620] placeholder:text-[#7A6E63] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
+                    className="h-10 flex-1 rounded-lg border border-[#CFC3AE] bg-[#F7F4EC] px-3 text-sm text-[#2E2620] placeholder:text-[#6B5E53] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
                     aria-label="Tin nhắn"
                   />
                   <Button
@@ -1755,13 +1755,13 @@ export function RoomSidePanel({
             open={Boolean(recallTargetMsg)}
             onOpenChange={(open) => !open && setRecallTargetMsg(null)}
           >
-            <DialogContent className="border-[#3a3128] bg-[#1c1815] text-[#f5ede3] sm:max-w-md">
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#f5ede3]">
-                  <RotateCcw className="h-4 w-4 text-[#c3a47b]" />
+                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
+                  <RotateCcw className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
                   Thu hồi tin nhắn với mọi người?
                 </DialogTitle>
-                <DialogDescription className="text-xs text-[#a89b8d] leading-relaxed pt-1">
+                <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
                   Tin nhắn này (bao gồm văn bản, hình ảnh hoặc tệp đính kèm) sẽ bị gỡ bỏ với tất cả thành viên trong phòng học. Tệp gốc trên hệ thống đám mây sẽ được dọn dẹp sạch sẽ.
                 </DialogDescription>
               </DialogHeader>
@@ -1771,7 +1771,7 @@ export function RoomSidePanel({
                   variant="ghost"
                   size="sm"
                   onClick={() => setRecallTargetMsg(null)}
-                  className="text-[#a89b8d] hover:text-[#f5ede3] hover:bg-[#201b18] text-xs"
+                  className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
                 >
                   Hủy
                 </Button>
@@ -1799,14 +1799,14 @@ export function RoomSidePanel({
             open={Boolean(transferHostTarget)}
             onOpenChange={(open) => !open && setTransferHostTarget(null)}
           >
-            <DialogContent className="border-[#3a3128] bg-[#1c1815] text-[#f5ede3] sm:max-w-md">
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#f5ede3]">
-                  <Crown className="h-4 w-4 text-[#c3a47b]" />
+                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
+                  <Crown className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
                   Chuyển giao quyền Chủ phòng
                 </DialogTitle>
-                <DialogDescription className="text-xs text-[#a89b8d] leading-relaxed pt-1">
-                  Bạn có chắc muốn chỉ định <span className="font-semibold text-[#f5ede3]">&quot;{transferHostTarget?.name}&quot;</span> làm Chủ phòng học mới? Toàn bộ quyền điều phối và quản trị sẽ được chuyển giao ngay lập tức.
+                <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
+                  Bạn có chắc muốn chỉ định <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3]">&quot;{transferHostTarget?.name}&quot;</span> làm Chủ phòng học mới? Toàn bộ quyền điều phối và quản trị sẽ được chuyển giao ngay lập tức.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
@@ -1815,7 +1815,7 @@ export function RoomSidePanel({
                   variant="ghost"
                   size="sm"
                   onClick={() => setTransferHostTarget(null)}
-                  className="text-[#a89b8d] hover:text-[#f5ede3] hover:bg-[#201b18] text-xs"
+                  className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
                 >
                   Hủy
                 </Button>
@@ -1828,7 +1828,7 @@ export function RoomSidePanel({
                     }
                     setTransferHostTarget(null);
                   }}
-                  className="bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs gap-1.5"
+                  className="bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-600 dark:hover:bg-amber-500 dark:text-white font-medium text-xs gap-1.5"
                 >
                   <Crown className="h-3.5 w-3.5" />
                   Xác nhận chỉ định
@@ -1875,17 +1875,18 @@ export function RoomSidePanel({
   );
 }
 
-function TabButton({ active, onClick, children, id }) {
+function TabButton({ active, onClick, children, id, className }) {
   return (
     <button
       type="button"
       onClick={onClick}
       id={id}
       className={cn(
-        "inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium transition duration-150 ease-out",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition duration-150 ease-out focus:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b]",
         active
-          ? "border border-[#c3a47b]/40 bg-stone-200 text-[#2D241E] dark:bg-[#29231f] dark:text-[#f5ede3] shadow-xs"
-          : "text-stone-500 hover:bg-stone-200/60 hover:text-[#2D241E] dark:text-[#75695e] dark:hover:bg-[#201b18] dark:hover:text-[#d8c8b4]"
+          ? "border border-[#9C7440]/45 bg-[#F7F4EC] text-[#2E2620] dark:border-[#c3a47b]/40 dark:bg-[#29231f] dark:text-[#f5ede3] shadow-xs"
+          : "text-[#5D5147] hover:bg-[#E3DCCD]/80 hover:text-[#2E2620] dark:text-[#75695e] dark:hover:bg-[#201b18] dark:hover:text-[#d8c8b4]",
+        className
       )}
     >
       {children}

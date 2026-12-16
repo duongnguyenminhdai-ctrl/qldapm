@@ -301,14 +301,14 @@ export function TranscriptionOverlay({
         summaryData ? "w-[360px] sm:w-[460px]" : "w-[330px] sm:w-[400px]"
       )}
     >
-      <div className="relative flex flex-col rounded-2xl border border-[#3a3128] bg-[#1c1815]/95 shadow-2xl backdrop-blur-sm overflow-hidden">
+      <div className="relative flex flex-col rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/96 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] shadow-2xl backdrop-blur-sm overflow-hidden">
         {/* Banner cảnh báo an toàn khi phiên họp kết thúc */}
         {isSessionEnded && (
-          <div className="flex items-center gap-2 bg-gradient-to-r from-[#c3a47b]/20 via-[#c3a47b]/10 to-transparent border-b border-[#3a3128] px-3.5 py-2 text-xs text-[#e8cca4]">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#c3a47b]" />
+          <div className="flex items-center gap-2 bg-gradient-to-r from-[#9C7440]/18 via-[#9C7440]/8 to-transparent border-b border-[#D4C9B6] text-[#8B622D] dark:from-[#c3a47b]/20 dark:via-[#c3a47b]/10 dark:border-[#3a3128] px-3.5 py-2 text-xs dark:text-[#e8cca4]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#8B622D] dark:text-[#c3a47b]" />
             <div className="flex-1 min-w-0">
               <span className="font-semibold">Phiên họp đã kết thúc!</span>
-              <p className="text-[11px] text-[#d8c8b4] truncate">
+              <p className="text-[11px] text-[#5D5147] dark:text-[#d8c8b4] truncate">
                 Bản chép lời được bảo toàn để bạn sao chép hoặc tải .txt
               </p>
             </div>
@@ -317,7 +317,7 @@ export function TranscriptionOverlay({
                 setIsDismissed(true);
                 if (onClose) onClose();
               }}
-              className="text-[#e8cca4]/70 hover:text-[#f5ede3] p-0.5 rounded cursor-pointer"
+              className="text-[#8B622D]/80 hover:text-[#2E2620] dark:text-[#e8cca4]/70 dark:hover:text-[#f5ede3] p-0.5 rounded cursor-pointer"
               title="Đóng bảng chép lời"
             >
               <X className="h-3.5 w-3.5" />
@@ -326,20 +326,20 @@ export function TranscriptionOverlay({
         )}
 
         {/* Header bảng chép lời */}
-        <div className="flex items-center justify-between border-b border-[#3a3128] px-3 py-2 bg-[#181513]/90">
+        <div className="flex items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4]/90 dark:border-[#3a3128] px-3 py-2 dark:bg-[#181513]/90">
           <div className="flex items-center gap-1.5 min-w-0">
-            <div className="flex items-center gap-1 rounded-full bg-[#c3a47b] px-1.5 py-0.5 text-[9px] font-bold text-[#161311] shadow-xs">
+            <div className="flex items-center gap-1 rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] px-1.5 py-0.5 text-[9px] font-bold dark:text-[#161311] shadow-xs">
               <Crown className="h-2.5 w-2.5" />
               VIP
             </div>
             <div className="flex items-center gap-1 min-w-0">
-              <span className="text-xs font-serif font-semibold text-[#f5ede3] truncate">
+              <span className="text-xs font-serif font-semibold text-[#2E2620] dark:text-[#f5ede3] truncate">
                 {summaryData ? "Tóm tắt buổi học" : "Bản chép lời"}
               </span>
               {!isSessionEnded && !summaryData && (
                 <span className="flex h-2 w-2 relative shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#c3a47b] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#c3a47b]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#9C7440] dark:bg-[#c3a47b] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#9C7440] dark:bg-[#c3a47b]" />
                 </span>
               )}
             </div>
@@ -353,13 +353,13 @@ export function TranscriptionOverlay({
                 type="button"
                 onClick={handleSummarizeWithGemini}
                 disabled={history.length === 0 || isSummarizing}
-                className="flex items-center gap-1 rounded-lg bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/40 px-2 py-1 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 rounded-lg bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 border border-[#9C7440]/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 dark:border-amber-500/40 px-2 py-1 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Dùng Google Gemini AI tóm tắt buổi học & lập kế hoạch hành động"
               >
                 {isSummarizing ? (
-                  <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
+                  <Loader2 className="h-3 w-3 animate-spin text-[#8B622D] dark:text-amber-400" />
                 ) : (
-                  <Sparkles className="h-3 w-3 text-amber-400" />
+                  <Sparkles className="h-3 w-3 text-[#8B622D] dark:text-amber-400" />
                 )}
                 <span>Tóm tắt AI</span>
               </button>
@@ -377,19 +377,19 @@ export function TranscriptionOverlay({
               disabled={history.length === 0 && !interimData?.text}
               className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition cursor-pointer ${
                 (isCopied || isSummaryCopied)
-                  ? "bg-[#c3a47b]/20 text-[#e8cca4] border border-[#c3a47b]/40"
-                  : "bg-[#201b18] text-[#d8c8b4] hover:bg-[#26201c] hover:text-[#f5ede3] border border-[#3a3128]"
+                  ? "bg-[#9C7440]/18 text-[#8B622D] border border-[#9C7440]/45 dark:bg-[#c3a47b]/20 dark:text-[#e8cca4] dark:border-[#c3a47b]/40"
+                  : "bg-[#F7F4EC] text-[#2E2620] hover:bg-[#E3DCCD] border border-[#CFC3AE] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] dark:border-[#3a3128]"
               } disabled:opacity-40 disabled:cursor-not-allowed`}
               title="Sao chép vào bộ nhớ tạm"
             >
               {(isCopied || isSummaryCopied) ? (
                 <>
-                  <Check className="h-3 w-3 text-[#c3a47b]" />
+                  <Check className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b]" />
                   <span>Đã chép</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3 text-[#a89b8d]" />
+                  <Copy className="h-3 w-3 text-[#6B5E53] dark:text-[#a89b8d]" />
                   <span className="hidden sm:inline">Sao chép</span>
                 </>
               )}
@@ -401,10 +401,10 @@ export function TranscriptionOverlay({
                 type="button"
                 onClick={handleDownloadTxt}
                 disabled={history.length === 0 && !interimData?.text}
-                className="flex items-center gap-1 rounded-lg bg-[#201b18] text-[#d8c8b4] hover:bg-[#26201c] hover:text-[#f5ede3] border border-[#3a3128] px-2 py-1 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 rounded-lg bg-[#F7F4EC] text-[#2E2620] hover:bg-[#E3DCCD] border border-[#CFC3AE] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] dark:border-[#3a3128] px-2 py-1 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title="Tải bản chép lời dạng file văn bản (.txt)"
               >
-                <Download className="h-3 w-3 text-[#c3a47b]" />
+                <Download className="h-3 w-3 text-[#8B622D] dark:text-[#c3a47b]" />
                 <span className="hidden sm:inline">Tải .txt</span>
               </button>
             )}
@@ -414,7 +414,7 @@ export function TranscriptionOverlay({
               <button
                 type="button"
                 onClick={() => setSummaryData(null)}
-                className="rounded-lg bg-[#201b18] border border-[#3a3128] px-2 py-1 text-[11px] text-[#d8c8b4] hover:text-[#f5ede3] transition cursor-pointer"
+                className="rounded-lg bg-[#F7F4EC] border border-[#CFC3AE] px-2 py-1 text-[11px] text-[#2E2620] hover:bg-[#E3DCCD] dark:bg-[#201b18] dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] transition cursor-pointer"
               >
                 Xem chép lời
               </button>
@@ -424,7 +424,7 @@ export function TranscriptionOverlay({
             <button
               type="button"
               onClick={() => setIsMinimized((v) => !v)}
-              className="rounded-lg p-1 text-[#a89b8d] hover:bg-[#201b18] hover:text-[#f5ede3] transition cursor-pointer"
+              className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#201b18] dark:hover:text-[#f5ede3] transition cursor-pointer"
               title={isMinimized ? "Mở rộng" : "Thu nhỏ"}
             >
               {isMinimized ? (
@@ -443,16 +443,16 @@ export function TranscriptionOverlay({
             className="max-h-[260px] min-h-[90px] overflow-y-auto p-3 space-y-2 text-xs scrollbar-quiet"
           >
             {summaryData ? (
-              <div className="rounded-xl border border-amber-500/30 bg-[#201b18] p-3 text-xs leading-relaxed text-[#f5ede3] select-text">
-                <div className="flex items-center gap-1.5 mb-2 pb-1.5 border-b border-amber-500/20 text-amber-300 font-semibold text-[11px]">
+              <div className="rounded-xl border border-[#9C7440]/35 bg-[#F7F4EC] text-[#2E2620] dark:border-amber-500/30 dark:bg-[#201b18] p-3 text-xs leading-relaxed dark:text-[#f5ede3] select-text">
+                <div className="flex items-center gap-1.5 mb-2 pb-1.5 border-b border-[#D4C9B6] text-[#8B622D] dark:border-amber-500/20 dark:text-amber-300 font-semibold text-[11px]">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Báo cáo tóm tắt bởi Gemini Flash</span>
                 </div>
-                <MarkdownContent content={summaryData} tone="dark" />
+                <MarkdownContent content={summaryData} />
               </div>
             ) : history.length === 0 && !interimData?.text ? (
-              <div className="flex flex-col items-center justify-center py-6 text-center text-[#75695e]">
-                <Mic className="h-5 w-5 mb-1.5 opacity-40 animate-pulse text-[#c3a47b]" />
+              <div className="flex flex-col items-center justify-center py-6 text-center text-[#6B5E53] dark:text-[#a89b8d]">
+                <Mic className="h-5 w-5 mb-1.5 opacity-60 animate-pulse text-[#8B622D] dark:text-[#c3a47b]" />
                 <p className="italic text-[11px]">
                   {isSessionEnded
                     ? "Không có bản chép lời nào được ghi lại."
@@ -472,26 +472,26 @@ export function TranscriptionOverlay({
                       className={cn(
                         "group rounded-xl border p-2 transition",
                         isMe
-                          ? "bg-[#29231f] border-[#c3a47b]/40 text-[#f5ede3]"
-                          : "bg-[#201b18] border-[#3a3128] text-[#e8e0d5]"
+                          ? "bg-[#E7E0D2] border-[#9C7440]/40 text-[#2E2620] dark:bg-[#29231f] dark:border-[#c3a47b]/40 dark:text-[#f5ede3]"
+                          : "bg-[#F7F4EC] border-[#D4C9B6] text-[#2E2620] dark:bg-[#201b18] dark:border-[#3a3128] dark:text-[#e8e0d5]"
                       )}
                     >
                       <div className="flex items-center justify-between gap-1 mb-1 text-[10px]">
                         <span
                           className={cn(
                             "font-semibold flex items-center gap-1.5",
-                            isMe ? "text-[#e8cca4]" : "text-[#c3a47b]"
+                            isMe ? "text-[#8B622D] dark:text-[#e8cca4]" : "text-[#8B622D] dark:text-[#c3a47b]"
                           )}
                         >
                           <span>{isMe ? "Bạn" : item.speakerName}</span>
                           {item.aiPowered && (
-                            <span className="inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[8px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] font-bold bg-[#9C7440]/12 text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
                               <Sparkles className="h-2 w-2" />
                               Gemini
                             </span>
                           )}
                         </span>
-                        <span className="text-[#75695e]">{item.time}</span>
+                        <span className="text-[#6B5E53] dark:text-[#75695e]">{item.time}</span>
                       </div>
                       <p className="text-xs leading-relaxed select-text cursor-text break-words">
                         {item.text}
@@ -502,14 +502,14 @@ export function TranscriptionOverlay({
 
                 {/* Đoạn thoại đang nói dở (interim preview) */}
                 {interimData?.text && (
-                  <div className="rounded-xl bg-[#201b18] border border-[#c3a47b]/40 p-2 animate-pulse">
-                    <div className="flex items-center gap-1.5 mb-1 text-[10px] text-[#c3a47b]">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#c3a47b] animate-ping" />
+                  <div className="rounded-xl bg-[#F7F4EC] border border-[#9C7440]/45 dark:bg-[#201b18] dark:border-[#c3a47b]/40 p-2 animate-pulse">
+                    <div className="flex items-center gap-1.5 mb-1 text-[10px] text-[#8B622D] dark:text-[#c3a47b]">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#8B622D] dark:bg-[#c3a47b] animate-ping" />
                       <span className="font-semibold">
                         {interimData.speakerName} (Đang nói...)
                       </span>
                     </div>
-                    <p className="text-[#d8c8b4] text-xs italic leading-relaxed select-text cursor-text break-words">
+                    <p className="text-[#5D5147] dark:text-[#d8c8b4] text-xs italic leading-relaxed select-text cursor-text break-words">
                       {interimData.text}
                     </p>
                   </div>
@@ -521,12 +521,12 @@ export function TranscriptionOverlay({
 
         {/* Footer nhỏ gọn */}
         {!isMinimized && (
-          <div className="flex items-center justify-between border-t border-[#3a3128] bg-[#181513] px-3 py-1.5 text-[10px] text-[#75695e]">
+          <div className="flex items-center justify-between border-t border-[#D4C9B6] bg-[#E9E2D4] dark:border-[#3a3128] dark:bg-[#181513] px-3 py-1.5 text-[10px] text-[#6B5E53] dark:text-[#75695e]">
             <span className="flex items-center gap-1">
-              <FileText className="h-3 w-3 text-[#75695e]" />
+              <FileText className="h-3 w-3 text-[#6B5E53] dark:text-[#75695e]" />
               <span>{history.length} đoạn phát biểu</span>
             </span>
-            <span className="flex items-center gap-1 text-amber-400/80">
+            <span className="flex items-center gap-1 text-[#8B622D] dark:text-amber-400/80">
               <Sparkles className="h-2.5 w-2.5" />
               <span>Tích hợp Gemini Flash AI</span>
             </span>

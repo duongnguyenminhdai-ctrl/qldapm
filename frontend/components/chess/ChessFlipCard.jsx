@@ -103,7 +103,7 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
   }, [isWhite, onComplete]);
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#2E2620]/45 dark:bg-black/60 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto">
       {/* Container có perspective 1000px */}
       <div
         className={cn(
@@ -203,7 +203,7 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
 
             {/* Minh họa Quân Vua Đen viền huyền bí */}
             <div className="relative my-auto flex flex-col items-center justify-center">
-              <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#2A2019] to-[#120E0B] shadow-inner border border-amber-500/30 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
+              <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#2A2019] to-[#120E0B] border border-amber-500/30 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
                 <Crown className="h-12 w-12 text-zinc-300 drop-shadow-[0_2px_12px_rgba(245,158,11,0.4)]" />
               </div>
             </div>

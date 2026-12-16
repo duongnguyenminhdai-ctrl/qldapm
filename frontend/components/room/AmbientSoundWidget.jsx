@@ -420,8 +420,8 @@ export function AmbientSoundWidget({ className }) {
             aria-expanded={open}
             className={cn(
               "dock-control relative transition duration-taste ease-taste",
-              (open || isActuallyPlaying) && "dock-control-on text-zinc-100",
-              isActuallyPlaying && "border border-emerald-500/30"
+              (open || isActuallyPlaying) && "dock-control-on",
+              isActuallyPlaying && "border border-emerald-600/35 dark:border-emerald-500/30"
             )}
           >
             <Headphones className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
@@ -429,7 +429,7 @@ export function AmbientSoundWidget({ className }) {
             {/* Micro Badge / Equalizer khi đang phát */}
             {isActuallyPlaying && (
               <span
-                className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-[8px] font-semibold text-zinc-950 shadow-sm shadow-emerald-500/40"
+                className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-600 dark:bg-emerald-500 text-[8px] font-semibold text-white dark:text-zinc-950 shadow-sm shadow-emerald-500/40"
                 aria-label={`Đang phát ${activeCount} âm thanh`}
               >
                 {activeCount}
@@ -439,7 +439,7 @@ export function AmbientSoundWidget({ className }) {
         </TooltipTrigger>
         <TooltipContent side="top" className="text-center">
           <div className="font-medium">Âm thanh tập trung</div>
-          <div className="text-[11px] text-zinc-400">
+          <div className="text-[11px] text-[#a89b8d]">
             {isActuallyPlaying
               ? `Đang phát ${activeCount} âm thanh`
               : "Mưa, Lofi, Cà phê, Gió..."}
@@ -447,13 +447,13 @@ export function AmbientSoundWidget({ className }) {
         </TooltipContent>
       </Tooltip>
 
-      {/* Popover Card tinh tế tông màu Zinc/Dark */}
+      {/* Popover Card Warm Linen / Dark Academia */}
       {open && (
         <div
           role="dialog"
           aria-label="Không gian âm thanh tập trung"
           className={cn(
-            "surface-blur absolute bottom-full mb-3 z-[60] flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-[#FAF8F5]/98 text-[#2D241E] p-0 shadow-2xl backdrop-blur-sm ring-1 ring-stone-200/50 dark:border-zinc-800/90 dark:bg-zinc-950/95 dark:text-zinc-100 dark:ring-white/5",
+            "surface-blur absolute bottom-full mb-3 z-[60] flex flex-col overflow-hidden rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/98 text-[#2E2620] p-0 shadow-2xl backdrop-blur-sm ring-1 ring-[#D4C9B6]/60 dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] dark:ring-white/5",
             // Canh lề thông minh cho mobile / desktop
             "-right-16 sm:-right-8 md:left-1/2 md:-translate-x-1/2",
             "w-[340px] xs:w-[375px] sm:w-[410px] max-w-[calc(100vw-24px)]",
@@ -461,28 +461,28 @@ export function AmbientSoundWidget({ className }) {
           )}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800/80 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-[#D4C9B6] dark:border-[#2d2620] px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-200 border border-stone-300 text-stone-700 dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-200">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E3DCCD] border border-[#CFC3AE] text-[#2E2620] dark:bg-[#26201c] dark:border-[#3a3128] dark:text-[#f5ede3]">
                 <Headphones className="h-4 w-4" strokeWidth={ICON_STROKE} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold tracking-tight text-[#2D241E] dark:text-zinc-100">
+                  <h3 className="text-sm font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]">
                     Âm thanh tập trung
                   </h3>
                   {isActuallyPlaying ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/20">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-500 animate-pulse" />
                       {activeCount} đang phát
                     </span>
                   ) : (
-                    <span className="rounded-full bg-stone-200 text-stone-600 dark:bg-zinc-800/80 px-2 py-0.5 text-[10px] font-medium dark:text-zinc-400">
+                    <span className="rounded-full bg-[#E3DCCD] text-[#5D5147] dark:bg-[#26201c] px-2 py-0.5 text-[10px] font-medium dark:text-[#a89b8d]">
                       Sẵn sàng
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-stone-500 dark:text-zinc-400">
+                <p className="text-[11px] text-[#6B5E53] dark:text-[#a89b8d]">
                   Phát cục bộ trên thiết bị của bạn
                 </p>
               </div>
@@ -497,8 +497,8 @@ export function AmbientSoundWidget({ className }) {
                     onClick={handleToggleMasterMute}
                     aria-label={soundState.isMutedAll ? "Bật âm lượng tổng" : "Tắt âm lượng tổng"}
                     className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-200 hover:text-[#2D241E] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200",
-                      soundState.isMutedAll && "bg-rose-500/15 text-rose-500 dark:text-rose-400 hover:bg-rose-500/20"
+                      "flex h-8 w-8 items-center justify-center rounded-lg text-[#5D5147] transition hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]",
+                      soundState.isMutedAll && "bg-rose-500/15 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20"
                     )}
                   >
                     {soundState.isMutedAll ? (
@@ -518,7 +518,7 @@ export function AmbientSoundWidget({ className }) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Đóng bảng âm thanh"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-200 hover:text-[#2D241E] dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B5E53] transition hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#75695e] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               >
                 <X className="h-4 w-4" strokeWidth={ICON_STROKE} />
               </button>
@@ -526,8 +526,8 @@ export function AmbientSoundWidget({ className }) {
           </div>
 
           {/* Quick Presets Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-b border-stone-200 bg-stone-100/60 dark:border-zinc-800/50 dark:bg-zinc-900/40 scrollbar-quiet">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-500 shrink-0 mr-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-b border-[#D4C9B6] bg-[#EAE4D7]/70 dark:border-[#2d2620] dark:bg-[#161311]/70 scrollbar-quiet">
+            <span className="flex items-center gap-1 text-[11px] font-medium text-[#6B5E53] dark:text-[#75695e] shrink-0 mr-0.5">
               Gợi ý:
             </span>
             {PRESETS.map((p) => {
@@ -545,8 +545,8 @@ export function AmbientSoundWidget({ className }) {
                   className={cn(
                     "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition active:scale-[0.98]",
                     isPresetActive
-                      ? "bg-[#b3894e] text-white dark:bg-zinc-200 dark:text-zinc-950 shadow-sm font-semibold"
-                      : "bg-stone-200/70 text-stone-700 hover:bg-stone-200 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:bg-zinc-700/80 dark:hover:text-zinc-100"
+                      ? "bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                      : "bg-[#E3DCCD] text-[#4A3F35] hover:bg-[#DAD1BE] dark:bg-[#26201c] dark:text-[#d8c8b4] dark:hover:bg-[#2e2722] dark:hover:text-[#f5ede3]"
                   )}
                   title={p.description}
                 >
@@ -572,8 +572,8 @@ export function AmbientSoundWidget({ className }) {
                   className={cn(
                     "group relative rounded-xl border p-2.5 transition duration-taste ease-taste",
                     isPlayingThis
-                      ? "border-[#b3894e]/50 bg-amber-50/70 dark:border-zinc-700/80 dark:bg-zinc-900/90 shadow-sm"
-                      : "border-stone-200/80 bg-stone-100/40 hover:border-stone-300 hover:bg-stone-100/80 dark:border-zinc-800/50 dark:bg-zinc-900/30 dark:hover:border-zinc-800 dark:hover:bg-zinc-900/60"
+                      ? "border-[#9C7440]/50 bg-[#E7E0D2] dark:border-[#c3a47b]/40 dark:bg-[#26201c] shadow-sm"
+                      : "border-[#D4C9B6]/85 bg-[#EAE4D7]/55 hover:border-[#CFC3AE] hover:bg-[#E7E0D2]/80 dark:border-[#2d2620] dark:bg-[#181513]/70 dark:hover:border-[#3a3128] dark:hover:bg-[#201b18]"
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -583,8 +583,8 @@ export function AmbientSoundWidget({ className }) {
                         className={cn(
                           "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition",
                           isPlayingThis
-                            ? "border-emerald-500/40 bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-                            : "border-stone-200 bg-stone-200/60 text-stone-500 group-hover:text-stone-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-200"
+                            ? "border-emerald-600/35 bg-emerald-500/15 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-400"
+                            : "border-[#CFC3AE] bg-[#E3DCCD] text-[#5D5147] group-hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:group-hover:text-[#f5ede3]"
                         )}
                       >
                         <IconComp className="h-4 w-4" strokeWidth={ICON_STROKE} />
@@ -592,9 +592,9 @@ export function AmbientSoundWidget({ className }) {
                         {/* Equalizer animation mini bars */}
                         {isPlayingThis && (
                           <div className="absolute inset-0 flex items-end justify-center gap-[2px] pb-1.5 opacity-60">
-                            <span className="w-[2px] bg-emerald-500 rounded-full animate-eq-1" />
-                            <span className="w-[2px] bg-emerald-500 rounded-full animate-eq-2" />
-                            <span className="w-[2px] bg-emerald-500 rounded-full animate-eq-3" />
+                            <span className="w-[2px] bg-emerald-600 dark:bg-emerald-500 rounded-full animate-eq-1" />
+                            <span className="w-[2px] bg-emerald-600 dark:bg-emerald-500 rounded-full animate-eq-2" />
+                            <span className="w-[2px] bg-emerald-600 dark:bg-emerald-500 rounded-full animate-eq-3" />
                           </div>
                         )}
                       </div>
@@ -604,16 +604,16 @@ export function AmbientSoundWidget({ className }) {
                           <span
                             className={cn(
                               "text-xs font-semibold truncate",
-                              isPlayingThis ? "text-[#2D241E] dark:text-zinc-100" : "text-stone-700 dark:text-zinc-300"
+                              isPlayingThis ? "text-[#2E2620] dark:text-[#f5ede3]" : "text-[#4A3F35] dark:text-[#d8c8b4]"
                             )}
                           >
                             {track.name}
                           </span>
-                          <span className="text-[10px] text-stone-500 dark:text-zinc-400">
+                          <span className="text-[10px] text-[#6B5E53] dark:text-[#a89b8d]">
                             {state.volume}%
                           </span>
                         </div>
-                        <p className="text-[11px] text-stone-500 dark:text-zinc-400 truncate">
+                        <p className="text-[11px] text-[#6B5E53] dark:text-[#a89b8d] truncate">
                           {track.description}
                         </p>
                       </div>
@@ -628,8 +628,8 @@ export function AmbientSoundWidget({ className }) {
                       className={cn(
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition active:scale-[0.96]",
                         isPlayingThis
-                          ? "border-zinc-200 bg-zinc-100 text-zinc-950 hover:bg-white shadow-sm"
-                          : "border-zinc-800 bg-zinc-800/80 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-700/80 hover:text-zinc-200"
+                          ? "border-[#9C7440] bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:border-[#c3a47b] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] shadow-sm"
+                          : "border-[#CFC3AE] bg-[#E3DCCD] text-[#5D5147] hover:border-[#9C7440]/50 hover:bg-[#DAD1BE] hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#26201c] dark:text-[#a89b8d] dark:hover:border-[#5c4e40] dark:hover:bg-[#2e2722] dark:hover:text-[#f5ede3]"
                       )}
                     >
                       {isPlayingThis ? (
@@ -651,7 +651,7 @@ export function AmbientSoundWidget({ className }) {
                         )
                       }
                       aria-label="Tắt/bật âm lượng nhanh"
-                      className="text-zinc-500 hover:text-zinc-300 transition"
+                      className="text-[#6B5E53] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] transition"
                     >
                       {state.volume === 0 ? (
                         <VolumeX className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
@@ -687,14 +687,14 @@ export function AmbientSoundWidget({ className }) {
           </div>
 
           {/* Master Control Footer */}
-          <div className="border-t border-zinc-800/80 bg-zinc-950 px-4 py-3">
+          <div className="border-t border-[#D4C9B6] bg-[#E7E0D2] dark:border-[#3a3128] dark:bg-[#161311] px-4 py-3">
             {/* Master Volume Slider */}
             <div className="mb-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-                <Volume2 className="h-3.5 w-3.5 text-zinc-400" strokeWidth={ICON_STROKE} />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[#2E2620] dark:text-[#d8c8b4]">
+                <Volume2 className="h-3.5 w-3.5 text-[#6B5E53] dark:text-[#a89b8d]" strokeWidth={ICON_STROKE} />
                 <span>Âm lượng tổng</span>
               </div>
-              <span className="text-[11px] font-semibold text-zinc-300">
+              <span className="text-[11px] font-semibold text-[#2E2620] dark:text-[#d8c8b4]">
                 {soundState.isMutedAll ? "Đã tắt" : `${soundState.masterVolume}%`}
               </span>
             </div>
@@ -711,11 +711,11 @@ export function AmbientSoundWidget({ className }) {
             />
 
             {/* Bottom Actions */}
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800/40">
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#D4C9B6]/80 dark:border-[#2d2620]">
               <button
                 type="button"
                 onClick={handleResetDefaults}
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 transition hover:text-zinc-200"
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5D5147] hover:text-[#2E2620] dark:text-[#a89b8d] transition dark:hover:text-[#f5ede3]"
               >
                 <RotateCcw className="h-3 w-3" strokeWidth={ICON_STROKE} />
                 Mặc định
@@ -725,7 +725,7 @@ export function AmbientSoundWidget({ className }) {
                 <button
                   type="button"
                   onClick={handleStopAll}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 transition active:scale-[0.98]"
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-500/12 hover:bg-rose-500/20 dark:text-rose-300 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition active:scale-[0.98]"
                 >
                   <VolumeX className="h-3 w-3" strokeWidth={ICON_STROKE} />
                   Tắt toàn bộ ({activeCount})

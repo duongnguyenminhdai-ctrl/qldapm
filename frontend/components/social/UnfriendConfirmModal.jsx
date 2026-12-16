@@ -55,7 +55,7 @@ export function UnfriendConfirmModal({
       {/* Khung nội dung Modal: BẮT BUỘC có relative, z-10, pointer-events-auto */}
       <div
         className={cn(
-          "relative z-10 w-full max-w-md rounded-2xl border border-amber-500/30 bg-[#161311] p-6 shadow-2xl text-[#f5ede3] pointer-events-auto",
+          "relative z-10 w-full max-w-md rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-amber-500/30 dark:bg-[#161311] p-6 shadow-2xl dark:text-[#f5ede3] pointer-events-auto",
           "animate-in zoom-in-95 duration-200"
         )}
         onClick={(e) => e.stopPropagation()}
@@ -66,35 +66,35 @@ export function UnfriendConfirmModal({
           disabled={isLoading}
           onClick={onClose}
           aria-label="Đóng"
-          className="absolute top-4 right-4 rounded-lg p-1 text-stone-400 hover:text-stone-100 hover:bg-stone-800/60 transition cursor-pointer disabled:opacity-50"
+          className="absolute top-4 right-4 rounded-lg p-1 text-[#6B5E53] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60 transition cursor-pointer disabled:opacity-50"
         >
           <X className="h-4 w-4" />
         </button>
 
         {/* Nội dung xác nhận */}
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-950/50 border border-rose-800/60 text-rose-400 shadow-inner">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 border border-rose-300 text-rose-700 dark:bg-rose-950/50 dark:border-rose-800/60 dark:text-rose-400 shadow-inner">
             <UserMinus className="h-6 w-6" />
           </div>
 
-          <h3 className="font-serif text-lg font-bold text-amber-100">
+          <h3 className="font-serif text-lg font-bold text-[#2E2620] dark:text-amber-100">
             Xác nhận hủy kết bạn
           </h3>
 
-          <p className="text-xs text-stone-400 max-w-sm text-center leading-relaxed">
+          <p className="text-xs text-[#5D5147] dark:text-stone-400 max-w-sm text-center leading-relaxed">
             Bạn có chắc chắn muốn hủy kết bạn với{" "}
-            <span className="font-semibold text-amber-200">[{friendName}]</span> không? Sau khi
+            <span className="font-semibold text-[#8B622D] dark:text-amber-200">[{friendName}]</span> không? Sau khi
             hủy, cả hai sẽ không còn trong danh sách bạn bè của nhau.
           </p>
         </div>
 
         {/* Cụm nút bấm căn phải */}
-        <div className="mt-6 flex sm:flex-row flex-col-reverse gap-2 sm:justify-end border-t border-stone-800/80 pt-4">
+        <div className="mt-6 flex sm:flex-row flex-col-reverse gap-2 sm:justify-end border-t border-[#D4C9B6] dark:border-stone-800/80 pt-4">
           <button
             type="button"
             disabled={isLoading}
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-stone-300 hover:text-white rounded-xl border border-stone-700/60 bg-stone-900/80 hover:bg-stone-800 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-[#2E2620] rounded-xl border border-[#CFC3AE] bg-[#E3DCCD] hover:bg-[#DAD1BE] dark:text-stone-300 dark:hover:text-white dark:border-stone-700/60 dark:bg-stone-900/80 dark:hover:bg-stone-800 transition active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             Hủy bỏ
           </button>
@@ -102,7 +102,7 @@ export function UnfriendConfirmModal({
             type="button"
             disabled={isLoading}
             onClick={onConfirm}
-            className="px-4 py-2 text-xs font-semibold text-rose-100 rounded-xl border border-rose-700/60 bg-gradient-to-r from-rose-900/90 via-rose-800/90 to-amber-950/90 hover:from-rose-800 hover:to-amber-900 shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-white dark:text-rose-100 rounded-xl border border-rose-700 bg-rose-700 hover:bg-rose-800 dark:border-rose-700/60 dark:bg-gradient-to-r dark:from-rose-900/90 dark:via-rose-800/90 dark:to-amber-950/90 dark:hover:from-rose-800 dark:hover:to-amber-900 shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isLoading ? "Đang xử lý..." : "Xác nhận hủy"}
           </button>

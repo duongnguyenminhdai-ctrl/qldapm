@@ -60,22 +60,22 @@ export default function ConfirmModal({
     const isTrash = icon === "trash" || lowerTitle.includes("xóa") || lowerTitle.includes("xoá");
 
     if (isLock) {
-      return <Lock className="h-6 w-6 text-amber-400" />;
+      return <Lock className="h-6 w-6 text-amber-700 dark:text-amber-400" />;
     }
     if (isTrash || variant === "danger") {
       return isTrash ? (
-        <Trash2 className="h-6 w-6 text-rose-400" />
+        <Trash2 className="h-6 w-6 text-rose-600 dark:text-rose-400" />
       ) : (
-        <AlertTriangle className="h-6 w-6 text-rose-400" />
+        <AlertTriangle className="h-6 w-6 text-rose-600 dark:text-rose-400" />
       );
     }
     if (variant === "info") {
-      return <Info className="h-6 w-6 text-sky-400" />;
+      return <Info className="h-6 w-6 text-sky-700 dark:text-sky-400" />;
     }
     if (variant === "success") {
-      return <CheckCircle2 className="h-6 w-6 text-emerald-400" />;
+      return <CheckCircle2 className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />;
     }
-    return <AlertTriangle className="h-6 w-6 text-amber-400" />;
+    return <AlertTriangle className="h-6 w-6 text-amber-700 dark:text-amber-400" />;
   };
 
   const getIconWrapperClass = () => {
@@ -108,7 +108,7 @@ export default function ConfirmModal({
       <div
         className={cn(
           "relative z-10 w-full max-w-md rounded-2xl p-6 shadow-2xl transition-all pointer-events-auto",
-          "bg-[#fbf9f5] dark:bg-[#1C1612] border border-amber-600/30 dark:border-amber-500/30 text-[#2D241E] dark:text-stone-200",
+          "bg-[#F2EDE2] dark:bg-[#1C1612] border border-[#D4C9B6] dark:border-amber-500/30 text-[#2E2620] dark:text-stone-200",
           "animate-in zoom-in-95 duration-200"
         )}
         onClick={(e) => e.stopPropagation()}

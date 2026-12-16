@@ -172,8 +172,8 @@ export default function PollMessageItem({
   return (
     <div
       className={cn(
-        "w-full max-w-md rounded-2xl border border-[#382f26] bg-[#1a1613] p-4 text-[#f5ede3] shadow-xl space-y-3.5 transition-all select-none",
-        poll.isClosed && "opacity-95 border-stone-800 bg-[#161311]",
+        "w-full max-w-md rounded-2xl border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-[#382f26] dark:bg-[#1a1613] p-4 dark:text-[#f5ede3] shadow-xl space-y-3.5 transition-all select-none",
+        poll.isClosed && "opacity-95 border-[#CFC3AE] bg-[#EAE4D7] dark:border-stone-800 dark:bg-[#161311]",
         className
       )}
     >
@@ -181,11 +181,11 @@ export default function PollMessageItem({
       <div className="space-y-1.5">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b] shadow-inner mt-0.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b] shadow-inner mt-0.5">
               <BarChart2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-sm font-semibold text-[#f5ede3] leading-snug break-words">
+              <h4 className="text-sm font-semibold text-[#2E2620] dark:text-[#f5ede3] leading-snug break-words">
                 {poll.question}
               </h4>
             </div>
@@ -197,7 +197,7 @@ export default function PollMessageItem({
               <button
                 type="button"
                 onClick={handleLockClick}
-                className="flex items-center gap-1 rounded-lg border border-[#4a3d31] bg-[#241e1a] px-2 py-1 text-[11px] font-medium text-amber-300 hover:border-amber-500/50 hover:bg-amber-950/30 transition cursor-pointer"
+                className="flex items-center gap-1 rounded-lg border border-amber-600/35 bg-amber-500/12 text-amber-800 hover:bg-amber-500/20 dark:border-[#4a3d31] dark:bg-[#241e1a] px-2 py-1 text-[11px] font-medium dark:text-amber-300 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/30 transition cursor-pointer"
                 title="Khóa cuộc bình chọn này"
               >
                 <Lock className="h-3 w-3" />
@@ -209,7 +209,7 @@ export default function PollMessageItem({
               <button
                 type="button"
                 onClick={handleRecallClick}
-                className="flex items-center gap-1 rounded-lg border border-rose-900/50 bg-rose-950/30 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-700/60 hover:bg-rose-950/60 transition cursor-pointer"
+                className="flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:border-rose-900/50 dark:bg-rose-950/30 px-2 py-1 text-[11px] font-medium dark:text-rose-300 dark:hover:border-rose-700/60 dark:hover:bg-rose-950/60 transition cursor-pointer"
                 title="Thu hồi cuộc bình chọn này"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -225,8 +225,8 @@ export default function PollMessageItem({
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium border",
               poll.allowMultiple
-                ? "border-sky-800/60 bg-sky-950/40 text-sky-300"
-                : "border-amber-800/60 bg-amber-950/40 text-amber-300"
+                ? "border-sky-600/30 bg-sky-500/10 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300"
+                : "border-amber-600/30 bg-amber-500/10 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300"
             )}
           >
             {poll.allowMultiple ? (
@@ -241,14 +241,14 @@ export default function PollMessageItem({
           </span>
 
           {poll.isClosed ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-rose-900/60 bg-rose-950/40 px-2 py-0.5 text-rose-300 font-medium">
+            <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 px-2 py-0.5 dark:text-rose-300 font-medium">
               <Lock className="h-3 w-3" /> Bình chọn đã kết thúc
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-stone-400 font-medium">
+            <span className="inline-flex items-center gap-1.5 text-[#5D5147] dark:text-stone-400 font-medium">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600 dark:bg-emerald-500"></span>
               </span>
               Đang diễn ra
             </span>
@@ -295,18 +295,18 @@ export default function PollMessageItem({
                 disabled={poll.isClosed}
                 onClick={() => handleVoteClick(idx)}
                 className={cn(
-                  "group relative w-full overflow-hidden rounded-xl border p-2.5 text-left transition-all select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[#c3a47b]",
+                  "group relative w-full overflow-hidden rounded-xl border p-2.5 text-left transition-all select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b]",
                   poll.isClosed && "cursor-default",
                   hasVoted
-                    ? "border-[#c3a47b] bg-[#221c17] shadow-md shadow-[#c3a47b]/5"
-                    : "border-[#382f26] bg-[#14110f] hover:border-[#524436] hover:bg-[#1c1815]"
+                    ? "border-[#9C7440] bg-[#E7E0D2] dark:border-[#c3a47b] dark:bg-[#221c17] shadow-md shadow-[#9C7440]/10 dark:shadow-[#c3a47b]/5"
+                    : "border-[#D4C9B6] bg-[#F2EDE2] hover:border-[#9C7440]/60 hover:bg-[#E9E2D4] dark:border-[#382f26] dark:bg-[#14110f] dark:hover:border-[#524436] dark:hover:bg-[#1c1815]"
                 )}
               >
                 {/* Thanh tiến trình phần trăm (Progress bar) */}
                 <div
                   className={cn(
                     "absolute inset-y-0 left-0 transition-all duration-500 ease-out",
-                    hasVoted ? "bg-[#c3a47b]/25" : "bg-[#251f1a]/80"
+                    hasVoted ? "bg-[#9C7440]/20 dark:bg-[#c3a47b]/25" : "bg-[#DDD4C4]/70 dark:bg-[#251f1a]/80"
                   )}
                   style={{ width: `${percentage}%` }}
                 />
@@ -320,15 +320,15 @@ export default function PollMessageItem({
                         "flex shrink-0 items-center justify-center transition border",
                         poll.allowMultiple ? "h-4 w-4 rounded-md" : "h-4 w-4 rounded-full",
                         hasVoted
-                          ? "border-[#c3a47b] bg-[#c3a47b] text-[#14110f]"
-                          : "border-[#4a3d31] bg-[#1a1613] group-hover:border-[#6d5b4a]"
+                          ? "border-[#9C7440] bg-[#9C7440] text-[#F7F4EC] dark:border-[#c3a47b] dark:bg-[#c3a47b] dark:text-[#14110f]"
+                          : "border-[#CFC3AE] bg-[#F7F4EC] group-hover:border-[#9C7440] dark:border-[#4a3d31] dark:bg-[#1a1613] dark:group-hover:border-[#6d5b4a]"
                       )}
                     >
                       {hasVoted && (
                         poll.allowMultiple ? (
                           <Check className="h-3 w-3 stroke-[3]" />
                         ) : (
-                          <div className="h-1.5 w-1.5 rounded-full bg-[#14110f]" />
+                          <div className="h-1.5 w-1.5 rounded-full bg-[#F7F4EC] dark:bg-[#14110f]" />
                         )
                       )}
                     </div>
@@ -336,7 +336,7 @@ export default function PollMessageItem({
                     <span
                       className={cn(
                         "text-xs font-medium break-words leading-snug",
-                        hasVoted ? "text-[#f5ede3] font-semibold" : "text-[#d8c8b4]"
+                        hasVoted ? "text-[#2E2620] dark:text-[#f5ede3] font-semibold" : "text-[#4A3F35] dark:text-[#d8c8b4]"
                       )}
                     >
                       {opt.text}
@@ -348,12 +348,12 @@ export default function PollMessageItem({
                     <span
                       className={cn(
                         "font-semibold",
-                        hasVoted ? "text-[#e8cca4]" : "text-[#a89b8d]"
+                        hasVoted ? "text-[#8B622D] dark:text-[#e8cca4]" : "text-[#5D5147] dark:text-[#a89b8d]"
                       )}
                     >
                       {percentage}%
                     </span>
-                    <span className="text-[11px] text-[#786b5e]">
+                    <span className="text-[11px] text-[#6B5E53] dark:text-[#786b5e]">
                       ({voteCount})
                     </span>
                   </div>
@@ -367,22 +367,22 @@ export default function PollMessageItem({
                     {voterProfiles.slice(0, 5).map((voter, vIdx) => (
                       <Avatar
                         key={voter.id || vIdx}
-                        className="h-5 w-5 border border-[#1a1613] ring-1 ring-[#382f26]"
+                        className="h-5 w-5 border border-[#F7F4EC] ring-1 ring-[#CFC3AE] dark:border-[#1a1613] dark:ring-[#382f26]"
                         title={voter.name}
                       >
                         <AvatarImage src={voter.avatar} alt={voter.name} />
-                        <AvatarFallback className="bg-[#2a231c] text-[#d8c8b4] text-[9px] font-bold">
+                        <AvatarFallback className="bg-[#E3DCCD] text-[#2E2620] dark:bg-[#2a231c] dark:text-[#d8c8b4] text-[9px] font-bold">
                           {getInitials(voter.name)}
                         </AvatarFallback>
                       </Avatar>
                     ))}
                   </div>
                   {voterProfiles.length > 5 && (
-                    <span className="text-[10px] text-[#8e8174] font-medium pl-1">
+                    <span className="text-[10px] text-[#6B5E53] dark:text-[#8e8174] font-medium pl-1">
                       +{voterProfiles.length - 5}
                     </span>
                   )}
-                  <span className="text-[10px] text-[#786b5e] truncate ml-1">
+                  <span className="text-[10px] text-[#6B5E53] dark:text-[#786b5e] truncate ml-1">
                     {voterProfiles.map((v) => v.name).slice(0, 2).join(", ")}
                     {voterProfiles.length > 2 ? ` và ${voterProfiles.length - 2} người khác` : ""}
                   </span>
@@ -401,7 +401,7 @@ export default function PollMessageItem({
               type="button"
               disabled={poll.options.length >= 10}
               onClick={() => setIsAddingOption(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#c3a47b] hover:text-[#d6b88f] transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B622D] hover:text-[#6B4A1E] dark:text-[#c3a47b] dark:hover:text-[#d6b88f] transition cursor-pointer disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Thêm phương án</span>
@@ -415,13 +415,13 @@ export default function PollMessageItem({
                   onChange={(e) => setNewOptionText(e.target.value)}
                   placeholder="Nhập phương án mới..."
                   maxLength={100}
-                  className="flex-1 rounded-xl border border-[#382f26] bg-[#12100e] px-3 py-1.5 text-xs text-[#f5ede3] placeholder:text-stone-500 focus:border-[#c3a47b] focus:outline-none focus:ring-1 focus:ring-[#c3a47b] transition"
+                  className="flex-1 rounded-xl border border-[#CFC3AE] bg-[#F2EDE2] px-3 py-1.5 text-xs text-[#2E2620] placeholder:text-[#6B5E53] focus:border-[#9C7440] focus:ring-[#9C7440] dark:border-[#382f26] dark:bg-[#12100e] dark:text-[#f5ede3] dark:placeholder:text-stone-500 dark:focus:border-[#c3a47b] focus:outline-none focus:ring-1 dark:focus:ring-[#c3a47b] transition"
                   autoFocus
                 />
                 <button
                   type="submit"
                   disabled={isSubmittingOption || !newOptionText.trim()}
-                  className="rounded-xl bg-[#c3a47b] px-3 py-1.5 text-xs font-semibold text-[#161311] hover:bg-[#d6b88f] disabled:opacity-50 transition cursor-pointer shrink-0"
+                  className="rounded-xl bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] px-3 py-1.5 text-xs font-semibold dark:text-[#161311] dark:hover:bg-[#d6b88f] disabled:opacity-50 transition cursor-pointer shrink-0"
                 >
                   {isSubmittingOption ? "..." : "Thêm"}
                 </button>
@@ -432,14 +432,14 @@ export default function PollMessageItem({
                     setNewOptionText("");
                     setAddOptionError("");
                   }}
-                  className="rounded-xl border border-[#382f26] p-1.5 text-stone-400 hover:text-stone-200 transition cursor-pointer shrink-0"
+                  className="rounded-xl border border-[#CFC3AE] p-1.5 text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#382f26] dark:text-stone-400 dark:hover:text-stone-200 dark:hover:bg-[#241e1a] transition cursor-pointer shrink-0"
                   title="Hủy"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
               {addOptionError && (
-                <p className="text-[11px] text-rose-400 flex items-center gap-1">
+                <p className="text-[11px] text-rose-700 dark:text-rose-400 flex items-center gap-1">
                   <AlertCircle className="h-3 w-3" /> {addOptionError}
                 </p>
               )}
@@ -449,9 +449,9 @@ export default function PollMessageItem({
       )}
 
       {/* 4. Footer tổng kết */}
-      <div className="flex items-center justify-between border-t border-[#382f26]/80 pt-2 text-[11px] text-[#8e8174]">
+      <div className="flex items-center justify-between border-t border-[#D4C9B6] dark:border-[#382f26]/80 pt-2 text-[11px] text-[#6B5E53] dark:text-[#8e8174]">
         <div className="flex items-center gap-1">
-          <Users className="h-3.5 w-3.5 text-[#c3a47b]" />
+          <Users className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
           <span>
             {totalUniqueVoters} người đã biểu quyết ({totalVotes} phiếu)
           </span>

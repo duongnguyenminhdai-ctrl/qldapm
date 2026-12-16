@@ -178,7 +178,7 @@ export function ScreenShareViewer({
           "group relative flex items-center justify-center overflow-hidden bg-black transition-all select-none",
           isFullscreen
             ? "fixed inset-0 z-[150] h-screen w-screen p-0 m-0 rounded-none"
-            : "relative max-h-full max-w-full rounded-2xl border border-stone-300 dark:border-[#2d2620] shadow-2xl",
+            : "relative max-h-full max-w-full rounded-2xl border border-[#D4C9B6] dark:border-[#2d2620] shadow-2xl",
           className
         )}
         style={isFullscreen ? undefined : aspectStyle}
@@ -216,7 +216,7 @@ export function ScreenShareViewer({
         {/* Thanh công cụ nổi chuẩn Google Meet ở góc dưới bên phải */}
         <div
           className={cn(
-            "absolute bottom-3 right-3 z-30 flex items-center gap-1.5 rounded-full bg-black/80 dark:bg-[#1e1f20]/90 backdrop-blur-md border border-white/15 p-1.5 shadow-2xl transition-all duration-200",
+            "absolute bottom-3 right-3 z-30 flex items-center gap-1.5 rounded-full bg-black/80 dark:bg-[#1c1815]/90 backdrop-blur-md border border-white/15 dark:border-[#3a3128] p-1.5 shadow-2xl transition-all duration-200",
             showControls
               ? "opacity-100 translate-y-0"
               : "opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto"
@@ -243,7 +243,7 @@ export function ScreenShareViewer({
                 )}
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="bg-[#1e1f20] text-stone-200 border-white/10 text-xs">
+            <TooltipContent side="top" className="bg-[#F2EDE2] text-[#2E2620] border-[#D4C9B6] dark:bg-[#1c1815] dark:text-[#f5ede3] dark:border-[#3a3128] text-xs">
               {zoomLevel > 1 ? "Thu nhỏ về 100%" : "Phóng to nội dung"}
             </TooltipContent>
           </Tooltip>
@@ -260,7 +260,7 @@ export function ScreenShareViewer({
                 <PictureInPicture2 className="h-4 w-4" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="bg-[#1e1f20] text-stone-200 border-white/10 text-xs">
+            <TooltipContent side="top" className="bg-[#F2EDE2] text-[#2E2620] border-[#D4C9B6] dark:bg-[#1c1815] dark:text-[#f5ede3] dark:border-[#3a3128] text-xs">
               Mở trong cửa sổ thu nhỏ (PiP)
             </TooltipContent>
           </Tooltip>
@@ -287,7 +287,7 @@ export function ScreenShareViewer({
                 )}
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="bg-[#1e1f20] text-stone-200 border-white/10 text-xs">
+            <TooltipContent side="top" className="bg-[#F2EDE2] text-[#2E2620] border-[#D4C9B6] dark:bg-[#1c1815] dark:text-[#f5ede3] dark:border-[#3a3128] text-xs">
               {isFullscreen ? "Thoát khỏi chế độ toàn màn hình (Esc)" : "Vào chế độ toàn màn hình"}
             </TooltipContent>
           </Tooltip>

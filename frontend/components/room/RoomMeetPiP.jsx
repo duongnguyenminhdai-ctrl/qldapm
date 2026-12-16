@@ -60,12 +60,15 @@ function getInitials(name = "") {
  */
 function copyStylesheets(sourceDoc, targetDoc) {
   try {
+    // 0. Đồng bộ class theme (.dark / .light) sang cửa sổ PiP để Tailwind dark:* hoạt động chuẩn
+    targetDoc.documentElement.className = sourceDoc.documentElement.className;
+
     // 1. Sao chép toàn bộ thẻ <link rel="stylesheet"> và <style> từ document chính
     const nodes = sourceDoc.querySelectorAll("link[rel='stylesheet'], style");
     nodes.forEach((node) => {
       try {
         targetDoc.head.appendChild(node.cloneNode(true));
-      } catch (_) {}
+      } catch (_) { }
     });
 
     const baseStyle = targetDoc.createElement("style");
@@ -75,12 +78,18 @@ function copyStylesheets(sourceDoc, targetDoc) {
         padding: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
-        background-color: #12100e !important;
-        color: #f5ede3 !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
         overflow: hidden !important;
         user-select: none !important;
         -webkit-font-smoothing: antialiased;
+      }
+      html.light, html.light body {
+        background-color: #EAE4D7 !important;
+        color: #2E2620 !important;
+      }
+      html.dark, html.dark body {
+        background-color: #141210 !important;
+        color: #f5ede3 !important;
       }
       * {
         box-sizing: border-box !important;
@@ -89,7 +98,7 @@ function copyStylesheets(sourceDoc, targetDoc) {
         width: 4px;
       }
       ::-webkit-scrollbar-thumb {
-        background: rgba(195, 164, 123, 0.3);
+        background: rgba(156, 116, 64, 0.35);
         border-radius: 4px;
       }
     `;
@@ -214,16 +223,16 @@ function MeetPiPView({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#14110e] text-[#f5ede3] select-none overflow-hidden border border-[#3a3128]/40">
+    <div className="flex flex-col h-full w-full bg-[#EAE4D7] text-[#2E2620] border-[#D4C9B6] dark:bg-[#14110e] dark:text-[#f5ede3] select-none overflow-hidden border dark:border-[#3a3128]/40">
       {/* ── HEADER CỬA SỔ (Meet Titlebar) ──────────────────────────────── */}
-      <div className="flex items-center justify-between px-3 py-2 bg-[#1c1815] border-b border-[#2d2620] shrink-0">
+      <div className="flex items-center justify-between px-3 py-2 bg-[#E9E2D4] border-b border-[#D4C9B6] dark:bg-[#1c1815] dark:border-[#2d2620] shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_rgba(52,211,153,0.8)] shrink-0" />
+          <div className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse shadow-[0_0_6px_rgba(52,211,153,0.7)] shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-semibold tracking-tight text-amber-200 truncate font-serif">
+            <span className="text-xs font-semibold tracking-tight text-[#2E2620] dark:text-amber-200 truncate font-serif">
               {roomTitle || "Phòng học VSR"}
             </span>
-            <span className="text-[10px] text-stone-400 font-mono">
+            <span className="text-[10px] text-[#6B5E53] dark:text-stone-400 font-mono">
               {roomCode ? `#${roomCode}` : "Trực tiếp"} • {uniqueMembers.length} người
             </span>
           </div>
@@ -234,7 +243,7 @@ function MeetPiPView({
           <button
             type="button"
             onClick={onFocusTab}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-[#2a2420] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#5D5147] hover:text-[#8B622D] hover:bg-[#DDD4C4] dark:text-stone-400 dark:hover:text-amber-300 dark:hover:bg-[#2a2420] transition-colors cursor-pointer"
             title="Quay lại tab phòng học chính"
             aria-label="Quay lại tab phòng học"
           >
@@ -243,7 +252,7 @@ function MeetPiPView({
           <button
             type="button"
             onClick={onClosePip}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-[#2a2420] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#5D5147] hover:text-rose-700 hover:bg-[#DDD4C4] dark:text-stone-400 dark:hover:text-rose-400 dark:hover:bg-[#2a2420] transition-colors cursor-pointer"
             title="Đóng cửa sổ thu nhỏ"
             aria-label="Đóng cửa sổ thu nhỏ"
           >
@@ -254,19 +263,19 @@ function MeetPiPView({
 
       {/* ── BANNER NGƯỜI ĐANG NÓI / TRÌNH BÀY (Giống Meet) ──────────────── */}
       {(activePresenter || activeSpeakerMember) && (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-[#201b18] border-b border-[#2d2620]/60 shrink-0 text-xs">
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-[#E3DCCD] border-b border-[#D4C9B6] dark:bg-[#201b18] dark:border-[#2d2620]/60 shrink-0 text-xs">
           {activePresenter ? (
             <>
-              <ScreenShare className="w-3.5 h-3.5 text-amber-400 shrink-0 animate-pulse" />
-              <span className="truncate text-stone-200 text-[11px]">
-                <strong className="text-amber-200 font-medium">{activePresenter}</strong> (Đang chia sẻ màn hình)
+              <ScreenShare className="w-3.5 h-3.5 text-[#8B622D] dark:text-amber-400 shrink-0 animate-pulse" />
+              <span className="truncate text-[#2E2620] dark:text-stone-200 text-[11px]">
+                <strong className="text-[#8B622D] dark:text-amber-200 font-medium">{activePresenter}</strong> (Đang chia sẻ màn hình)
               </span>
             </>
           ) : (
             <>
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 animate-pulse" />
-              <span className="truncate text-stone-200 text-[11px]">
-                <strong className="text-emerald-200 font-medium">{activeSpeakerMember.name}</strong> đang phát biểu...
+              <Volume2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 animate-pulse" />
+              <span className="truncate text-[#2E2620] dark:text-stone-200 text-[11px]">
+                <strong className="text-emerald-800 dark:text-emerald-200 font-medium">{activeSpeakerMember.name}</strong> đang phát biểu...
               </span>
             </>
           )}
@@ -275,12 +284,12 @@ function MeetPiPView({
 
       {/* ── KHUNG CHIA SẺ MÀN HÌNH (NẾU CÓ) ────────────────────────────── */}
       {screenShareTrack && (
-        <div className="relative w-full bg-black shrink-0 border-b border-[#2d2620] overflow-hidden max-h-[190px] flex items-center justify-center">
+        <div className="relative w-full bg-black shrink-0 border-b border-[#D4C9B6] dark:border-[#2d2620] overflow-hidden max-h-[190px] flex items-center justify-center">
           <VideoTrack
             trackRef={screenShareTrack}
             className="w-full h-full object-contain max-h-[190px]"
           />
-          <div className="absolute bottom-1 left-2 bg-black/70 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] text-amber-300 font-medium flex items-center gap-1">
+          <div className="absolute bottom-1 left-2 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] text-amber-300 font-medium flex items-center gap-1">
             <ScreenShare className="w-3 h-3" />
             <span>Màn hình trình chiếu</span>
           </div>
@@ -295,8 +304,8 @@ function MeetPiPView({
             uniqueMembers.length <= 1
               ? "grid-cols-1"
               : uniqueMembers.length <= 2 && !screenShareTrack
-              ? "grid-cols-1 grid-rows-2"
-              : "grid-cols-2"
+                ? "grid-cols-1 grid-rows-2"
+                : "grid-cols-2"
           )}
         >
           {displayMembers.map((m, idx) => {
@@ -312,8 +321,8 @@ function MeetPiPView({
               <div
                 key={`pip-member-${m.id || idx}`}
                 className={cn(
-                  "relative flex flex-col items-center justify-center rounded-xl overflow-hidden bg-[#1f1a17] border border-[#342b24] transition-all min-h-[90px]",
-                  isSpeaking && "ring-2 ring-emerald-400 border-emerald-500 shadow-[0_0_8px_rgba(52,211,153,0.4)]"
+                  "relative flex flex-col items-center justify-center rounded-xl overflow-hidden bg-[#F2EDE2] border border-[#D4C9B6] dark:bg-[#1f1a17] dark:border-[#342b24] transition-all min-h-[90px]",
+                  isSpeaking && "ring-2 ring-emerald-500 dark:ring-emerald-400 border-emerald-600 dark:border-emerald-500 shadow-[0_0_8px_rgba(52,211,153,0.4)]"
                 )}
               >
                 {/* Video camera nếu bật */}
@@ -346,16 +355,32 @@ function MeetPiPView({
                 )}
 
                 {/* Tên thành viên và trạng thái mic ở dưới đáy ô */}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 py-1 flex items-center justify-between gap-1">
-                  <span className="truncate text-[10px] font-medium text-stone-200 drop-shadow-sm">
+                <div
+                  className={cn(
+                    "absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent px-2 py-1 flex items-center justify-between gap-1",
+                    hasCam
+                      ? "from-black/80 via-black/40"
+                      : "from-[#E3DCCD]/95 via-[#E3DCCD]/65 dark:from-black/80 dark:via-black/40"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "truncate text-[10px] font-medium",
+                      hasCam ? "text-stone-100 drop-shadow-sm" : "text-[#2E2620] dark:text-stone-200"
+                    )}
+                  >
                     {m.name} {m.isYou && "(Bạn)"}
                   </span>
                   <span
                     className={cn(
                       "p-0.5 rounded-full shrink-0",
-                      m.micOn
-                        ? "text-emerald-400 bg-emerald-950/60"
-                        : "text-rose-400 bg-rose-950/60"
+                      hasCam
+                        ? m.micOn
+                          ? "text-emerald-400 bg-emerald-950/75"
+                          : "text-rose-400 bg-rose-950/75"
+                        : m.micOn
+                          ? "text-emerald-700 bg-emerald-100/90 dark:text-emerald-400 dark:bg-emerald-950/60"
+                          : "text-rose-700 bg-rose-100/90 dark:text-rose-400 dark:bg-rose-950/60"
                     )}
                     title={m.micOn ? "Mic đang bật" : "Mic đã tắt"}
                   >
@@ -372,16 +397,16 @@ function MeetPiPView({
 
           {/* Ô gom thành viên vượt quá (+N người khác giống Meet) */}
           {overflowCount > 0 && (
-            <div className="relative flex flex-col items-center justify-center rounded-xl bg-[#251f1a] border border-[#3a3128] min-h-[90px] text-stone-300">
+            <div className="relative flex flex-col items-center justify-center rounded-xl bg-[#E3DCCD] border border-[#CFC3AE] text-[#2E2620] dark:bg-[#251f1a] dark:border-[#3a3128] min-h-[90px] dark:text-stone-300">
               <div className="flex items-center -space-x-2 mb-1">
-                <div className="w-7 h-7 rounded-full bg-indigo-700/80 border border-indigo-500/50 flex items-center justify-center text-[10px] font-bold">
+                <div className="w-7 h-7 rounded-full bg-indigo-700/85 border border-indigo-500/50 text-white flex items-center justify-center text-[10px] font-bold">
                   +
                 </div>
-                <div className="w-7 h-7 rounded-full bg-amber-700/80 border border-amber-500/50 flex items-center justify-center text-[10px] font-bold">
+                <div className="w-7 h-7 rounded-full bg-[#9C7440] dark:bg-amber-700/80 border border-[#8B622D]/60 dark:border-amber-500/50 text-white flex items-center justify-center text-[10px] font-bold">
                   {overflowCount}
                 </div>
               </div>
-              <span className="text-[10px] font-medium text-stone-400">
+              <span className="text-[10px] font-medium text-[#5D5147] dark:text-stone-400">
                 +{overflowCount} người khác
               </span>
             </div>
@@ -390,7 +415,7 @@ function MeetPiPView({
       </div>
 
       {/* ── THANH ĐIỀU KHIỂN DƯỚI ĐÁY (Meet Bottom Dock) ────────────────── */}
-      <div className="flex items-center justify-center gap-3 px-3 py-2.5 bg-[#181412] border-t border-[#2d2620] shrink-0">
+      <div className="flex items-center justify-center gap-3 px-3 py-2.5 bg-[#E9E2D4] border-t border-[#D4C9B6] dark:bg-[#181412] dark:border-[#2d2620] shrink-0">
         {/* Nút Mic */}
         <button
           type="button"
@@ -398,7 +423,7 @@ function MeetPiPView({
           className={cn(
             "flex items-center justify-center w-10 h-10 rounded-full transition-transform active:scale-95 cursor-pointer",
             isMicrophoneEnabled
-              ? "bg-[#2d2620] text-stone-200 hover:bg-[#3a3128] border border-stone-600/30"
+              ? "bg-[#F2EDE2] text-[#2E2620] hover:bg-[#DDD4C4] border border-[#CFC3AE] dark:bg-[#2d2620] dark:text-stone-200 dark:hover:bg-[#3a3128] dark:border-stone-600/30"
               : "bg-rose-600/90 text-white hover:bg-rose-600 border border-rose-500/50 shadow-md shadow-rose-900/30"
           )}
           title={isMicrophoneEnabled ? "Tắt micro" : "Bật micro"}
@@ -418,8 +443,8 @@ function MeetPiPView({
           className={cn(
             "flex items-center justify-center w-10 h-10 rounded-full transition-transform active:scale-95 cursor-pointer",
             isCameraEnabled
-              ? "bg-[#2d2620] text-stone-200 hover:bg-[#3a3128] border border-stone-600/30"
-              : "bg-stone-700/80 text-stone-300 hover:bg-stone-700 border border-stone-600/30"
+              ? "bg-[#F2EDE2] text-[#2E2620] hover:bg-[#DDD4C4] border border-[#CFC3AE] dark:bg-[#2d2620] dark:text-stone-200 dark:hover:bg-[#3a3128] dark:border-stone-600/30"
+              : "bg-[#DDD4C4] text-[#5D5147] hover:bg-[#CFC3AE] border border-[#CFC3AE] dark:bg-stone-700/80 dark:text-stone-300 dark:hover:bg-stone-700 dark:border-stone-600/30"
           )}
           title={isCameraEnabled ? "Tắt camera" : "Bật camera"}
           aria-label={isCameraEnabled ? "Tắt camera" : "Bật camera"}
@@ -435,7 +460,7 @@ function MeetPiPView({
         <button
           type="button"
           onClick={onFocusTab}
-          className="flex items-center justify-center w-10 h-10 rounded-full bg-[#2d2620] text-amber-300 hover:bg-[#3a3128] border border-amber-500/30 transition-transform active:scale-95 cursor-pointer"
+          className="flex items-center justify-center w-10 h-10 rounded-full bg-[#F2EDE2] text-[#8B622D] hover:bg-[#DDD4C4] border border-[#9C7440]/45 dark:bg-[#2d2620] dark:text-amber-300 dark:hover:bg-[#3a3128] dark:border-amber-500/30 transition-transform active:scale-95 cursor-pointer"
           title="Quay lại tab phòng học"
           aria-label="Quay lại tab phòng học"
         >
@@ -484,12 +509,29 @@ export function RoomMeetPiP({
     isFallbackOpenRef.current = isFallbackOpen;
   }, [isFallbackOpen]);
 
+  // Đồng bộ class Light/Dark sang Document PiP khi người dùng chuyển theme trực tiếp
+  useEffect(() => {
+    if (!pipWindow || !pipWindow.document) return;
+    const syncClass = () => {
+      try {
+        pipWindow.document.documentElement.className = document.documentElement.className;
+      } catch (_) {}
+    };
+    syncClass();
+    const observer = new MutationObserver(syncClass);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, [pipWindow]);
+
   // Đóng cửa sổ PiP
   const closePip = useCallback(() => {
     if (pipWindowRef.current) {
       try {
         pipWindowRef.current.close();
-      } catch (_) {}
+      } catch (_) { }
       pipWindowRef.current = null;
       setPipWindow(null);
     }
@@ -610,12 +652,12 @@ export function RoomMeetPiP({
         navigator.mediaSession.setActionHandler("enterpictureinpicture", () => {
           openPip(false);
         });
-      } catch (_) {}
+      } catch (_) { }
 
       return () => {
         try {
           navigator.mediaSession.setActionHandler("enterpictureinpicture", null);
-        } catch (_) {}
+        } catch (_) { }
       };
     }
   }, [openPip]);
@@ -642,7 +684,7 @@ export function RoomMeetPiP({
       if (pipWindowRef.current) {
         try {
           pipWindowRef.current.close();
-        } catch (_) {}
+        } catch (_) { }
       }
     };
   }, []);
@@ -671,7 +713,7 @@ export function RoomMeetPiP({
   // 2. Trường hợp: Fallback In-page Floating Mini Bar (chỉ khi người dùng bấm thủ công trên trình duyệt không có Document PiP)
   if (isFallbackOpen) {
     return (
-      <div className="fixed bottom-4 right-4 z-[9999] w-80 h-[520px] rounded-2xl shadow-2xl overflow-hidden border border-amber-500/40 animate-in fade-in zoom-in-95 duration-200">
+      <div className="fixed bottom-4 right-4 z-[9999] w-80 h-[520px] rounded-2xl shadow-2xl overflow-hidden border border-[#9C7440]/50 dark:border-amber-500/40 animate-in fade-in zoom-in-95 duration-200">
         {pipContent}
       </div>
     );

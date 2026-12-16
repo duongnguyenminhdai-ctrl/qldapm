@@ -13,7 +13,7 @@ const Chessboard = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-96 text-amber-500 font-medium">
+      <div className="flex items-center justify-center h-96 text-[#8B622D] dark:text-amber-500 font-medium">
         Đang tải bàn cờ...
       </div>
     ),

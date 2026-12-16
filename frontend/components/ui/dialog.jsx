@@ -33,7 +33,7 @@ const DialogContent = React.forwardRef(
         ref={ref}
         className={cn(
           "fixed left-1/2 top-1/2 z-[50] grid w-full max-w-md -translate-x-1/2 -translate-y-1/2 gap-4",
-          "rounded-2xl border border-stone-200 bg-[#FAF8F5] p-6 text-[#2D241E] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
+          "rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] p-6 text-[#2E2620] shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]",
           "duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef(
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-stone-400 transition hover:bg-stone-200 hover:text-[#2D241E] dark:text-[#75695e] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] focus:outline-none focus:ring-1 focus:ring-[#c3a47b]">
+        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-[#6B5E53] transition hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#75695e] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:focus:ring-[#c3a47b]">
           <X className="h-4 w-4" strokeWidth={ICON_STROKE} />
           <span className="sr-only">Đóng</span>
         </DialogPrimitive.Close>
@@ -73,7 +73,7 @@ function DialogFooter({ className, ...props }) {
 const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-base font-semibold tracking-tight text-[#2D241E] dark:text-[#f5ede3]", className)}
+    className={cn("text-base font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]", className)}
     {...props}
   />
 ));
@@ -82,7 +82,7 @@ DialogTitle.displayName = DialogPrimitive.Title.displayName;
 const DialogDescription = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm leading-relaxed text-[#615247] dark:text-[#a89b8d]", className)}
+    className={cn("text-sm leading-relaxed text-[#5D5147] dark:text-[#a89b8d]", className)}
     {...props}
   />
 ));

@@ -154,7 +154,7 @@ export function FloatingDock({
             <ScreenShare className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
           </DockButton>
 
-          <span className="mx-1 hidden h-5 w-px bg-stone-300 dark:bg-[#3a3128] sm:block" aria-hidden />
+          <span className="mx-1 hidden h-5 w-px bg-[#CFC3AE] dark:bg-[#3a3128] sm:block" aria-hidden />
 
           {/* Nút Giơ tay phát biểu (Raise Hand) */}
           <Tooltip>
@@ -168,15 +168,15 @@ export function FloatingDock({
                 className={cn(
                   "dock-control transition-all",
                   isHandRaised
-                    ? "bg-[#c3a47b]/20 text-[#c3a47b] border border-[#c3a47b]/50 shadow-sm shadow-[#c3a47b]/20 ring-1 ring-[#c3a47b]/30"
-                    : "text-[#a89b8d] hover:text-[#c3a47b] hover:bg-[#26201c]"
+                    ? "bg-[#9C7440]/15 text-[#8B622D] border border-[#9C7440]/45 ring-1 ring-[#9C7440]/25 dark:bg-[#c3a47b]/20 dark:text-[#c3a47b] dark:border-[#c3a47b]/50 shadow-sm dark:shadow-[#c3a47b]/20 dark:ring-[#c3a47b]/30"
+                    : "text-[#5D5147] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c]"
                 )}
               >
                 <Hand className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
                 {isHandRaised && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#c3a47b] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#c3a47b]" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8B622D] dark:bg-[#c3a47b] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#8B622D] dark:bg-[#c3a47b]" />
                   </span>
                 )}
               </button>
@@ -199,8 +199,8 @@ export function FloatingDock({
                   className={cn(
                     "dock-control transition-all",
                     reactionMenuOpen
-                      ? "dock-control-on text-[#c3a47b]"
-                      : "text-[#a89b8d] hover:text-[#c3a47b] hover:bg-[#26201c]"
+                      ? "dock-control-on text-[#8B622D] dark:text-[#c3a47b]"
+                      : "text-[#5D5147] hover:text-[#8B622D] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#c3a47b] dark:hover:bg-[#26201c]"
                   )}
                 >
                   <Smile className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
@@ -223,7 +223,7 @@ export function FloatingDock({
                     onClick={() => handleEmojiClick(emoji)}
                     disabled={cooldown}
                     className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform duration-100 active:scale-90 hover:scale-125 hover:bg-stone-200/60 dark:hover:bg-white/10",
+                      "flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform duration-100 active:scale-90 hover:scale-125 hover:bg-[#E3DCCD] dark:hover:bg-white/10",
                       cooldown && "opacity-50 cursor-not-allowed"
                     )}
                     title={`Thả ${emoji}`}
@@ -235,7 +235,7 @@ export function FloatingDock({
             )}
           </div>
 
-          <span className="mx-1 hidden h-5 w-px bg-stone-300 dark:bg-[#3a3128] sm:block" aria-hidden />
+          <span className="mx-1 hidden h-5 w-px bg-[#CFC3AE] dark:bg-[#3a3128] sm:block" aria-hidden />
 
           <DockButton
             label={panelOpen ? "Đóng panel" : "Chat và Pomodoro"}
@@ -254,13 +254,13 @@ export function FloatingDock({
             className={cn(
               "relative transition-all duration-200",
               isAITutorOpen
-                ? "bg-[#b3894e]/20 text-[#2D241E] border border-[#b3894e]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_12px_rgba(195,164,123,0.3)]"
-                : "hover:text-[#b3894e] dark:hover:text-[#c3a47b] hover:border-[#b3894e]/40 dark:hover:border-[#c3a47b]/40"
+                ? "bg-[#9C7440]/18 text-[#2E2620] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_12px_rgba(156,116,64,0.2)] dark:shadow-[0_0_12px_rgba(195,164,123,0.3)]"
+                : "hover:text-[#8B622D] dark:hover:text-[#c3a47b] hover:border-[#9C7440]/40 dark:hover:border-[#c3a47b]/40"
             )}
           >
-            <Sparkles className="h-[18px] w-[18px] text-[#b3894e] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />
+            <Sparkles className="h-[18px] w-[18px] text-[#8B622D] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />
             {!isPro && (
-              <span className="absolute -top-1 -right-1 flex items-center justify-center rounded-full bg-[#c3a47b] px-1 py-0.2 text-[8px] font-black uppercase tracking-wider text-[#161311] shadow-sm shadow-[#c3a47b]/50 ring-1 ring-[#e8cca4]/50">
+              <span className="absolute -top-1 -right-1 flex items-center justify-center rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] px-1 py-0.5 text-[8px] font-black uppercase tracking-wider dark:text-[#161311] shadow-sm shadow-[#9C7440]/30 dark:shadow-[#c3a47b]/50 ring-1 ring-[#D4C9B6] dark:ring-[#e8cca4]/50">
                 VIP
               </span>
             )}
@@ -304,8 +304,8 @@ export function FloatingDock({
             className={cn(
               "relative transition-all duration-200",
               isPipActive
-                ? "bg-[#c3a47b]/25 text-[#f5ede3] border border-[#c3a47b]/50 shadow-[0_0_10px_rgba(195,164,123,0.3)]"
-                : "hover:text-[#c3a47b] hover:border-[#c3a47b]/40"
+                ? "bg-[#9C7440]/18 text-[#8B622D] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_10px_rgba(156,116,64,0.2)] dark:shadow-[0_0_10px_rgba(195,164,123,0.3)]"
+                : "hover:text-[#8B622D] hover:border-[#9C7440]/40 dark:hover:text-[#c3a47b] dark:hover:border-[#c3a47b]/40"
             )}
           >
             <PictureInPicture2 className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
@@ -322,12 +322,12 @@ export function FloatingDock({
                 window.dispatchEvent(new CustomEvent("vsr:open-layout-settings"));
               }
             }}
-            className="hover:text-[#c3a47b] hover:border-[#c3a47b]/40"
+            className="hover:text-[#8B622D] hover:border-[#9C7440]/40 dark:hover:text-[#c3a47b] dark:hover:border-[#c3a47b]/40"
           >
             <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
           </DockButton>
 
-          <span className="mx-1 hidden h-5 w-px bg-stone-300 dark:bg-[#3a3128] sm:block" aria-hidden />
+          <span className="mx-1 hidden h-5 w-px bg-[#CFC3AE] dark:bg-[#3a3128] sm:block" aria-hidden />
 
           <Dialog open={leaveDialogOpen} onOpenChange={setLeaveDialogOpen}>
             <Tooltip>
@@ -399,16 +399,16 @@ export function FloatingDock({
                         setLeaveDialogOpen(false);
                         onLeave?.({ terminate: false, action: "leave_only" });
                       }}
-                      className="w-full text-left p-3.5 rounded-xl border border-stone-200 dark:border-[#3a3128] hover:bg-stone-100 dark:hover:bg-[#26201c] transition flex items-start gap-3 group"
+                      className="w-full text-left p-3.5 rounded-xl border border-[#D4C9B6] bg-[#EAE4D7]/50 hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-transparent dark:hover:bg-[#26201c] transition flex items-start gap-3 group"
                     >
-                      <div className="p-2 rounded-lg bg-stone-200/70 dark:bg-[#322a24] text-stone-700 dark:text-[#d8c8b4] group-hover:text-[#2D241E] dark:group-hover:text-[#f5ede3] shrink-0 mt-0.5">
+                      <div className="p-2 rounded-lg bg-[#E3DCCD] dark:bg-[#322a24] text-[#5D5147] dark:text-[#d8c8b4] group-hover:text-[#2E2620] dark:group-hover:text-[#f5ede3] shrink-0 mt-0.5">
                         <LogOut className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-[#2D241E] dark:text-[#f5ede3]">
+                        <div className="text-sm font-semibold text-[#2E2620] dark:text-[#f5ede3]">
                           Chỉ rời cuộc gọi
                         </div>
-                        <div className="text-xs text-stone-500 dark:text-[#a89887] mt-0.5 leading-relaxed">
+                        <div className="text-xs text-[#5D5147] dark:text-[#a89887] mt-0.5 leading-relaxed">
                           Chủ phòng rời đi nhưng phòng học vẫn tiếp tục. Phòng sẽ tự đóng sau 10 phút nếu bạn không quay lại.
                         </div>
                       </div>
@@ -421,16 +421,16 @@ export function FloatingDock({
                         setLeaveDialogOpen(false);
                         onLeave?.({ terminate: true, action: "terminate" });
                       }}
-                      className="w-full text-left p-3.5 rounded-xl border border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-100/70 dark:hover:bg-rose-950/40 transition flex items-start gap-3 group"
+                      className="w-full text-left p-3.5 rounded-xl border border-rose-500/35 bg-rose-50/70 dark:bg-rose-950/20 hover:bg-rose-100/80 dark:hover:bg-rose-950/40 transition flex items-start gap-3 group"
                     >
-                      <div className="p-2 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5">
+                      <div className="p-2 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5">
                         <PhoneOff className="h-4 w-4" />
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-rose-600 dark:text-rose-400">
+                        <div className="text-sm font-semibold text-rose-700 dark:text-rose-400">
                           Kết thúc cuộc gọi cho mọi người
                         </div>
-                        <div className="text-xs text-rose-500/90 dark:text-rose-300/80 mt-0.5 leading-relaxed">
+                        <div className="text-xs text-rose-800/85 dark:text-rose-300/80 mt-0.5 leading-relaxed">
                           Đóng phòng học ngay lập tức, chuyển toàn bộ học viên về trang chủ và giải phóng tài nguyên.
                         </div>
                       </div>
@@ -518,7 +518,7 @@ function TranscriptionButton({ isPro, transcriptionOn, onToggle, onUpgradeClick 
             id="btn-transcription-locked"
           >
             <CaptionsIcon />
-            <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[8px] leading-none">
+            <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[8px] font-bold text-[#161311] leading-none">
               ✦
             </span>
           </button>

@@ -36,14 +36,14 @@ function getGridClasses(tileCount) {
  */
 function OverflowTile({ count }) {
   return (
-    <div className="relative flex flex-col items-center justify-center rounded-2xl border border-stone-300/80 bg-[#FAF8F5] dark:border-[#3a3128] dark:bg-[#1a1715] shadow-lg p-4 text-center select-none overflow-hidden h-full w-full animate-in fade-in duration-200">
-      <div className="w-12 h-12 rounded-full bg-[#00897b] text-white flex items-center justify-center font-bold text-base shadow-md ring-4 ring-black/10 dark:ring-white/10 mb-2">
+    <div className="relative flex flex-col items-center justify-center rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#1c1815] shadow-lg p-4 text-center select-none overflow-hidden h-full w-full animate-in fade-in duration-200">
+      <div className="w-12 h-12 rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] flex items-center justify-center font-bold text-base shadow-md ring-4 ring-[#CFC3AE]/50 dark:ring-white/10 mb-2">
         <Users className="w-6 h-6" />
       </div>
-      <div className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+      <div className="text-sm font-semibold text-[#2E2620] dark:text-[#f5ede3]">
         {count} người khác
       </div>
-      <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+      <div className="text-xs text-[#6B5E53] dark:text-[#a89b8d] mt-0.5">
         trong cuộc họp
       </div>
     </div>
@@ -233,8 +233,8 @@ export function LiveKitVideoStage({
       <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden p-1">
         {/* Banner thông báo khi đang ẩn ô không có video */}
         {hiddenCount > 0 && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-stone-200 text-xs backdrop-blur border border-white/10 shadow-lg">
-            <EyeOff className="w-3.5 h-3.5 text-stone-400" />
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] text-[#2E2620] dark:bg-[#1c1815]/90 dark:border-[#3a3128] dark:text-[#f5ede3] text-xs backdrop-blur shadow-lg">
+            <EyeOff className="w-3.5 h-3.5 text-[#6B5E53] dark:text-[#a89b8d]" />
             <span>Đang ẩn {hiddenCount} ô không có video</span>
           </div>
         )}
@@ -255,13 +255,13 @@ export function LiveKitVideoStage({
             />
           </div>
         ) : (
-          <div className="text-sm text-stone-400">Không có thành viên nào trong phòng</div>
+          <div className="text-sm text-[#6B5E53] dark:text-[#a89b8d]">Không có thành viên nào trong phòng</div>
         )}
 
         {/* Badge số người khác thu nhỏ góc dưới chuẩn Meet */}
         {displayMembers.length > 1 && (
-          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 backdrop-blur border border-white/10 text-xs text-stone-300 shadow-md">
-            <Users className="w-3.5 h-3.5 text-stone-400" />
+          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] text-[#2E2620] dark:bg-[#1c1815]/90 dark:border-[#3a3128] dark:text-[#f5ede3] backdrop-blur text-xs shadow-md">
+            <Users className="w-3.5 h-3.5 text-[#6B5E53] dark:text-[#a89b8d]" />
             <span>+{displayMembers.length - 1} người khác</span>
           </div>
         )}
@@ -285,8 +285,8 @@ export function LiveKitVideoStage({
       <div className="relative flex h-full min-h-0 w-full flex-col sm:flex-row gap-3 overflow-hidden">
         {/* Banner ẩn ô không có video */}
         {hiddenCount > 0 && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-stone-200 text-xs backdrop-blur border border-white/10 shadow-lg">
-            <EyeOff className="w-3.5 h-3.5 text-stone-400" />
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] text-[#2E2620] dark:bg-[#1c1815]/90 dark:border-[#3a3128] dark:text-[#f5ede3] text-xs backdrop-blur shadow-lg">
+            <EyeOff className="w-3.5 h-3.5 text-[#6B5E53] dark:text-[#a89b8d]" />
             <span>Đang ẩn {hiddenCount} ô không có video</span>
           </div>
         )}
@@ -354,8 +354,8 @@ export function LiveKitVideoStage({
     return (
       <div className="relative flex h-full min-h-0 w-full flex-col gap-3">
         {hiddenCount > 0 && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-stone-200 text-xs backdrop-blur border border-white/10 shadow-lg">
-            <EyeOff className="w-3.5 h-3.5 text-stone-400" />
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] text-[#2E2620] dark:bg-[#1c1815]/90 dark:border-[#3a3128] dark:text-[#f5ede3] text-xs backdrop-blur shadow-lg">
+            <EyeOff className="w-3.5 h-3.5 text-[#6B5E53] dark:text-[#a89b8d]" />
             <span>Đang ẩn {hiddenCount} ô không có video</span>
           </div>
         )}
@@ -399,8 +399,8 @@ export function LiveKitVideoStage({
     <div className="relative h-full min-h-0 w-full flex flex-col justify-center">
       {/* Banner thông báo ẩn ô không có video */}
       {hiddenCount > 0 && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 text-stone-200 text-xs backdrop-blur border border-white/10 shadow-lg">
-          <EyeOff className="w-3.5 h-3.5 text-stone-400" />
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] text-[#2E2620] dark:bg-[#1c1815]/90 dark:border-[#3a3128] dark:text-[#f5ede3] text-xs backdrop-blur shadow-lg">
+          <EyeOff className="w-3.5 h-3.5 text-[#6B5E53] dark:text-[#a89b8d]" />
           <span>Đang ẩn {hiddenCount} ô không có video</span>
         </div>
       )}
