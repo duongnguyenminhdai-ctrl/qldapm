@@ -118,7 +118,7 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
 
       {/* Modal Container Dark Academia */}
       <div
-        className="relative z-10 w-full max-w-lg bg-gradient-to-b from-[#241c16] via-[#1a1410] to-[#120d0a] border border-amber-500/35 rounded-3xl p-5 sm:p-7 shadow-2xl shadow-black/90 text-[#f5ede3] max-h-[92vh] flex flex-col justify-between overflow-y-auto select-none"
+        className="relative z-10 w-full max-w-lg bg-gradient-to-b from-[#241c16] via-[#1a1410] to-[#120d0a] border border-amber-500/35 rounded-3xl shadow-2xl shadow-black/90 text-[#f5ede3] max-h-[92vh] flex flex-col overflow-hidden select-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Glow nền mờ màu hổ phách */}
@@ -134,6 +134,9 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
         >
           <X className="h-5 w-5" />
         </button>
+
+        {/* Nội dung cuộn dọc duy nhất */}
+        <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-5 sm:p-7 flex flex-col justify-between">
 
         {/* 1. Header: Icon Vương Miện 3D & Tiêu Đề */}
         <div className="flex items-center gap-3.5 mb-5 shrink-0">
@@ -313,6 +316,7 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
           >
             Đóng
           </button>
+        </div>
         </div>
       </div>
     </div>,

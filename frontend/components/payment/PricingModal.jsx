@@ -106,7 +106,7 @@ export default function PricingModal({ isOpen, onClose, user }) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl bg-[#FAF8F5] border border-stone-200 dark:bg-[#1c1815] dark:border-[#3a3128] rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col justify-between overflow-y-auto"
+        className="relative w-full max-w-2xl bg-[#F2EDE2] border border-[#D4C9B6] dark:bg-[#1c1815] dark:border-[#3a3128] rounded-2xl shadow-2xl max-h-[92vh] flex flex-col justify-between overflow-y-auto overflow-x-hidden"
         style={{ animation: "fadeInScale 0.2s ease-out" }}
         onClick={(e) => e.stopPropagation()}
       >

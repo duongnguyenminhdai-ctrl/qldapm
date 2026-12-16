@@ -49,7 +49,7 @@ export function CardDetailModal({ isOpen, onClose, card, count = 0 }) {
 
       {/* Modal Box */}
       <div
-        className="relative z-10 w-[92vw] max-w-2xl bg-gradient-to-b from-[#fbf8f2] via-[#f7f2e8] to-[#eee5d3] dark:from-[#241c16] dark:via-[#1a1410] dark:to-[#120d0a] border border-amber-600/35 dark:border-amber-500/35 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl shadow-amber-950/20 dark:shadow-black/80 max-h-[88dvh] flex flex-col justify-between overflow-y-auto select-none"
+        className="relative z-10 w-[92vw] max-w-2xl bg-gradient-to-b from-[#F2EDE2] via-[#ECE6DA] to-[#E3DCCD] dark:from-[#241c16] dark:via-[#1a1410] dark:to-[#120d0a] border border-amber-600/35 dark:border-amber-500/35 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl shadow-amber-950/20 dark:shadow-black/80 max-h-[88dvh] flex flex-col justify-between overflow-y-auto overflow-x-hidden select-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng (X) góc trên - Touch target tối thiểu 40px */}

@@ -55,8 +55,10 @@ function CodeBlock({ language, code }) {
  * Trình phân tích & hiển thị Markdown siêu nhẹ, tối ưu cho câu trả lời từ AI
  * Hỗ trợ: Code block có nút Copy, inline code, bold, italic, headers, bullet list, blockquotes
  */
-export function MarkdownContent({ content = "", className = "" }) {
+export function MarkdownContent({ content = "", className = "", tone = "auto" }) {
   if (!content) return null;
+
+  const isDarkOnly = tone === "dark";
 
   // Tách khối code block (```lang ... ```) khỏi văn bản thường
   const parts = [];
@@ -87,7 +89,13 @@ export function MarkdownContent({ content = "", className = "" }) {
   }
 
   return (
-    <div className={cn("text-xs leading-relaxed text-zinc-200 space-y-2", className)}>
+    <div
+      className={cn(
+        "text-xs leading-relaxed space-y-2",
+        isDarkOnly ? "text-[#f0e6d8]" : "text-[#2E2620] dark:text-[#f0e6d8]",
+        className
+      )}
+    >
       {parts.map((part, index) => {
         if (part.type === "code") {
           return (
@@ -102,7 +110,7 @@ export function MarkdownContent({ content = "", className = "" }) {
         // Render đoạn văn bản thông thường
         return (
           <div key={`text-${index}`} className="space-y-1.5">
-            {renderFormattedText(part.content)}
+            {renderFormattedText(part.content, isDarkOnly)}
           </div>
         );
       })}
@@ -111,9 +119,9 @@ export function MarkdownContent({ content = "", className = "" }) {
 }
 
 /**
- * Render từng dòng văn bản (tiêu đề, danh sách, quote, in đậm, inline code)
+ * Render từng dòng văn bản (tiêu đề, danh sách, quote, in đậm, in nghiêng, inline code)
  */
-function renderFormattedText(rawText) {
+function renderFormattedText(rawText, isDarkOnly = false) {
   const lines = rawText.split("\n");
   const renderedElements = [];
   let currentList = [];
@@ -121,10 +129,16 @@ function renderFormattedText(rawText) {
   const flushList = () => {
     if (currentList.length > 0) {
       renderedElements.push(
-        <ul key={`ul-${renderedElements.length}`} className="my-1.5 space-y-1 pl-4 list-disc marker:text-violet-400">
+        <ul
+          key={`ul-${renderedElements.length}`}
+          className={cn(
+            "my-1.5 space-y-1 pl-4 list-disc",
+            isDarkOnly ? "marker:text-[#c3a47b]" : "marker:text-[#9C7440] dark:marker:text-[#c3a47b]"
+          )}
+        >
           {currentList.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
-              {parseInlineMarkdown(item)}
+              {parseInlineMarkdown(item, isDarkOnly)}
             </li>
           ))}
         </ul>
@@ -148,9 +162,12 @@ function renderFormattedText(rawText) {
       renderedElements.push(
         <h4
           key={`h4-${lineIdx}`}
-          className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wider text-violet-400"
+          className={cn(
+            "mt-3 mb-1 text-xs font-serif font-bold uppercase tracking-wider",
+            isDarkOnly ? "text-[#e0be8a]" : "text-[#856132] dark:text-[#e0be8a]"
+          )}
         >
-          {parseInlineMarkdown(trimmed.slice(4))}
+          {parseInlineMarkdown(trimmed.slice(4), isDarkOnly)}
         </h4>
       );
       return;
@@ -162,9 +179,12 @@ function renderFormattedText(rawText) {
       renderedElements.push(
         <h3
           key={`h3-${lineIdx}`}
-          className="mt-3 mb-1 text-sm font-semibold text-zinc-100"
+          className={cn(
+            "mt-3 mb-1 text-sm font-serif font-bold",
+            isDarkOnly ? "text-[#f5ede3]" : "text-[#2E2620] dark:text-[#f5ede3]"
+          )}
         >
-          {parseInlineMarkdown(trimmed.slice(3))}
+          {parseInlineMarkdown(trimmed.slice(3), isDarkOnly)}
         </h3>
       );
       return;
@@ -176,9 +196,14 @@ function renderFormattedText(rawText) {
       renderedElements.push(
         <blockquote
           key={`quote-${lineIdx}`}
-          className="my-2 rounded-r-lg border-l-2 border-violet-500/70 bg-violet-500/5 px-3 py-1.5 text-xs italic text-zinc-300"
+          className={cn(
+            "my-2 rounded-r-lg border-l-2 px-3 py-1.5 text-xs italic",
+            isDarkOnly
+              ? "border-[#c3a47b]/70 bg-[#c3a47b]/10 text-[#dfd0be]"
+              : "border-[#9C7440]/70 bg-[#9C7440]/10 text-[#4A3D32] dark:border-[#c3a47b]/70 dark:bg-[#c3a47b]/10 dark:text-[#dfd0be]"
+          )}
         >
-          {parseInlineMarkdown(trimmed.slice(2))}
+          {parseInlineMarkdown(trimmed.slice(2), isDarkOnly)}
         </blockquote>
       );
       return;
@@ -199,8 +224,14 @@ function renderFormattedText(rawText) {
     // Đoạn văn bản thường
     flushList();
     renderedElements.push(
-      <p key={`p-${lineIdx}`} className="leading-relaxed text-zinc-300">
-        {parseInlineMarkdown(trimmed)}
+      <p
+        key={`p-${lineIdx}`}
+        className={cn(
+          "leading-relaxed",
+          isDarkOnly ? "text-[#e5d8c8]" : "text-[#3A3028] dark:text-[#e5d8c8]"
+        )}
+      >
+        {parseInlineMarkdown(trimmed, isDarkOnly)}
       </p>
     );
   });
@@ -212,7 +243,7 @@ function renderFormattedText(rawText) {
 /**
  * Parse in đậm (**bold**), in nghiêng (*italic*), và inline code (`code`)
  */
-function parseInlineMarkdown(text) {
+function parseInlineMarkdown(text, isDarkOnly = false) {
   if (!text) return "";
 
   // Tách inline code trước
@@ -224,24 +255,52 @@ function parseInlineMarkdown(text) {
       return (
         <code
           key={`inline-code-${segIdx}`}
-          className="mx-0.5 rounded-md border border-zinc-800 bg-zinc-900/90 px-1.5 py-0.5 font-mono text-[11px] text-violet-300"
+          className={cn(
+            "mx-0.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px]",
+            isDarkOnly
+              ? "border-[#3a3128] bg-[#1a1512] text-[#e8cca4]"
+              : "border-[#CFC3AE] bg-[#E3DCCD] text-[#7A5122] dark:border-[#3a3128] dark:bg-[#1a1512] dark:text-[#e8cca4]"
+          )}
         >
           {segment}
         </code>
       );
     }
 
-    // Với đoạn thường: parse **bold**
+    // Với đoạn thường: parse **bold** rồi *italic*
     const boldSegments = segment.split(/\*\*([^*]+)\*\*/g);
     return boldSegments.map((sub, bIdx) => {
       if (bIdx % 2 === 1) {
         return (
-          <strong key={`b-${segIdx}-${bIdx}`} className="font-semibold text-zinc-100">
+          <strong
+            key={`b-${segIdx}-${bIdx}`}
+            className={cn(
+              "font-semibold",
+              isDarkOnly ? "text-[#fff8ee]" : "text-[#1F1914] dark:text-[#fff8ee]"
+            )}
+          >
             {sub}
           </strong>
         );
       }
-      return sub;
+
+      const italicSegments = sub.split(/\*([^\s*][^*]*?[^\s*]|\S)\*/g);
+      return italicSegments.map((itSub, iIdx) => {
+        if (iIdx % 2 === 1) {
+          return (
+            <em
+              key={`i-${segIdx}-${bIdx}-${iIdx}`}
+              className={cn(
+                "italic",
+                isDarkOnly ? "text-[#dfd0be]" : "text-[#4A3D32] dark:text-[#dfd0be]"
+              )}
+            >
+              {itSub}
+            </em>
+          );
+        }
+        return itSub;
+      });
     });
   });
 }

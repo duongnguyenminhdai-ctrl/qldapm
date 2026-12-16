@@ -1149,10 +1149,12 @@ export default function BookShowcaseHome() {
                     <ShieldCheck className="w-3.5 h-3.5" /> <span>Admin</span>
                   </Link>
                 )}
-                <UserTitleBadge title={equippedTitle} onClick={() => setIsTitlesModalOpen(true)} size="xs" />
+                <div className="hidden xl:flex items-center">
+                  <UserTitleBadge title={equippedTitle} onClick={() => setIsTitlesModalOpen(true)} size="xs" />
+                </div>
                 <button onClick={handleLogout} className="bs-logout-btn" title="Đăng xuất">
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Đăng xuất</span>
+                  <span className="hidden lg:inline">Đăng xuất</span>
                 </button>
               </div>
 

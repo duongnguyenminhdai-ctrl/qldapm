@@ -349,7 +349,7 @@ export function StudyAITutorPanel({
                       {msg.content}
                     </p>
                   ) : (
-                    <MarkdownContent content={msg.content} />
+                    <MarkdownContent content={msg.content} tone="dark" />
                   )}
 
                   <div

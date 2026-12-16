@@ -4,7 +4,12 @@ const bcrypt = require("bcryptjs");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const OtpVerification = require("../models/OtpVerification");
+const Notification = require("../models/Notification");
 const { sendOtpEmail } = require("../utils/mailer");
+const {
+  normalizeVietnamPhone,
+  verifyFirebasePhoneToken,
+} = require("../utils/firebaseAdmin");
 const {
   calculateStreakUpdate,
   getVietnamDateString,
@@ -68,6 +73,37 @@ const syncUserStreak = async (user, { persist = true } = {}) => {
   return true;
 };
 
+/**
+ * Tạo thông báo nhắc xác minh số điện thoại (1 lần / user chưa xác minh SĐT)
+ */
+const ensurePhoneVerificationReminder = async (user) => {
+  if (!user || user.phoneVerified || user.deletedAt) return;
+  const exists = await Notification.exists({
+    recipient: user._id,
+    "metadata.kind": "PHONE_VERIFY_REMINDER",
+  });
+  if (exists) return;
+
+  await createAndSendNotification({
+    recipientId: user._id,
+    type: "SYSTEM",
+    title: "Xác minh số điện thoại để bảo mật tài khoản",
+    message:
+      "Tài khoản của bạn chưa xác minh số điện thoại. Hãy xác minh SĐT qua SMS trong Hồ sơ để tăng bảo mật và hỗ trợ khôi phục mật khẩu khi quên.",
+    link: "/profile?tab=info&verifyPhone=1",
+    metadata: { kind: "PHONE_VERIFY_REMINDER" },
+  });
+};
+
+const maskEmail = (rawEmail = "") => {
+  const str = String(rawEmail || "").trim();
+  const atIdx = str.indexOf("@");
+  if (atIdx <= 1) return str;
+  const local = str.slice(0, atIdx);
+  const domain = str.slice(atIdx);
+  return `${local[0]}${"*".repeat(Math.min(4, Math.max(2, local.length - 1)))}${domain}`;
+};
+
 const formatUser = (user) => {
   const maxStreak = resolveEffectiveMaxStreak(user);
   return {
@@ -79,6 +115,8 @@ const formatUser = (user) => {
     status: user.status || "ACTIVE",
     birthYear: user.birthYear || null,
     phone: user.phone || "",
+    phoneVerified: Boolean(user.phoneVerified),
+    phoneVerifiedAt: user.phoneVerifiedAt || null,
     school: user.school || "",
     bio: user.bio || "",
     createdAt: user.createdAt,
@@ -297,6 +335,8 @@ const registerVerifyOtp = async (req, res, next) => {
 
     // Xóa OTP sau khi dùng xong
     await OtpVerification.deleteMany({ email: cleanEmail, type: "REGISTER" });
+
+    ensurePhoneVerificationReminder(user).catch(() => {});
 
     const token = generateToken(user._id, user.tokenVersion || 0);
 
@@ -819,6 +859,8 @@ const googleLogin = async (req, res, next) => {
 
     const token = generateToken(user._id, user.tokenVersion || 0);
 
+    ensurePhoneVerificationReminder(user).catch(() => {});
+
     return res.status(200).json({
       success: true,
       message: "Đăng nhập Google thành công.",
@@ -927,6 +969,8 @@ const login = async (req, res, next) => {
     // Cập nhật streak & maxStreak theo giờ Việt Nam
     await syncUserStreak(user);
 
+    ensurePhoneVerificationReminder(user).catch(() => {});
+
     const token = generateToken(user._id, user.tokenVersion || 0);
 
     return res.status(200).json({
@@ -958,6 +1002,8 @@ const getMe = async (req, res, next) => {
 
     // Cập nhật streak & maxStreak theo giờ Việt Nam nếu sang ngày mới
     await syncUserStreak(user);
+
+    ensurePhoneVerificationReminder(user).catch(() => {});
 
     return res.status(200).json({
       success: true,
@@ -1027,7 +1073,13 @@ const updateProfile = async (req, res, next) => {
           errors: { phone: "Số điện thoại không hợp lệ." },
         });
       }
-      user.phone = cleanPhone;
+      const norm = cleanPhone ? normalizeVietnamPhone(cleanPhone) : null;
+      const nextPhone = norm?.valid ? norm.local : cleanPhone;
+      if (nextPhone !== (user.phone || "")) {
+        user.phoneVerified = false;
+        user.phoneVerifiedAt = null;
+      }
+      user.phone = nextPhone;
     }
 
     if (school !== undefined) {
@@ -1140,6 +1192,275 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/auth/phone/check-available
+ * Body: { phone }
+ */
+const checkPhoneAvailable = async (req, res, next) => {
+  try {
+    const { phone } = req.body || {};
+    const norm = normalizeVietnamPhone(phone);
+    if (!norm.valid) {
+      return res.status(400).json({
+        success: false,
+        available: false,
+        message: norm.reason,
+      });
+    }
+
+    const existingOwner = await User.findOne({
+      _id: { $ne: req.user.id },
+      phone: norm.local,
+      phoneVerified: true,
+      deletedAt: null,
+    }).select("_id");
+
+    if (existingOwner) {
+      return res.status(200).json({
+        success: true,
+        available: false,
+        message: "Số điện thoại này đã được xác minh trên một tài khoản khác.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      available: true,
+      phone: norm.local,
+      message: "Số điện thoại hợp lệ và sẵn sàng xác minh.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/auth/phone/verify
+ * Body: { idToken }
+ */
+const verifyPhoneFirebase = async (req, res, next) => {
+  try {
+    const { idToken } = req.body || {};
+    let fb;
+    try {
+      fb = await verifyFirebasePhoneToken(idToken, { maxAgeSeconds: 600 });
+    } catch (fbErr) {
+      const status = fbErr?.code === "FIREBASE_NOT_CONFIGURED" ? 503 : 400;
+      return res.status(status).json({
+        success: false,
+        code: fbErr?.code || "FIREBASE_PHONE_ERROR",
+        message: fbErr?.message || "Xác thực Firebase SMS thất bại.",
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user || user.deletedAt) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng.",
+      });
+    }
+
+    const existingOwner = await User.findOne({
+      _id: { $ne: user._id },
+      phone: fb.localPhone,
+      phoneVerified: true,
+      deletedAt: null,
+    }).select("_id");
+
+    if (existingOwner) {
+      return res.status(409).json({
+        success: false,
+        message: "Số điện thoại này đã được xác minh bởi tài khoản khác.",
+      });
+    }
+
+    user.phone = fb.localPhone;
+    user.phoneVerified = true;
+    user.phoneVerifiedAt = new Date();
+    await user.save();
+
+    await Notification.updateMany(
+      {
+        recipient: user._id,
+        "metadata.kind": "PHONE_VERIFY_REMINDER",
+        isRead: false,
+      },
+      { $set: { isRead: true } }
+    ).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      message: `Xác minh số điện thoại ${fb.localPhone} qua SMS thành công!`,
+      data: {
+        phone: fb.localPhone,
+        user: formatUser(user),
+      },
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Số điện thoại này đã được xác minh bởi tài khoản khác.",
+      });
+    }
+    next(error);
+  }
+};
+
+/**
+ * POST /api/auth/forgot-password-phone/check
+ * Body: { phone }
+ */
+const forgotPasswordPhoneCheck = async (req, res, next) => {
+  try {
+    const { phone } = req.body || {};
+    const norm = normalizeVietnamPhone(phone);
+    if (!norm.valid) {
+      return res.status(400).json({
+        success: false,
+        message: norm.reason,
+      });
+    }
+
+    const user = await User.findOne({
+      phone: norm.local,
+      phoneVerified: true,
+      deletedAt: null,
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message:
+          "Số điện thoại này chưa được xác minh trên tài khoản nào. Vui lòng dùng phương thức Email.",
+      });
+    }
+
+    const lockState = await resolveActiveLockStatus(user._id, user);
+    if (lockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (lockState.isBlocked) {
+      const expiryNotice = user.banExpiresAt
+        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
+        : "";
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_BANNED",
+        banExpiresAt: user.banExpiresAt || null,
+        message:
+          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
+          expiryNotice,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Tìm thấy tài khoản đã xác minh SĐT.",
+      data: {
+        phone: norm.local,
+        maskedEmail: maskEmail(user.email),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/auth/forgot-password-phone/verify
+ * Body: { idToken }
+ */
+const forgotPasswordPhoneVerify = async (req, res, next) => {
+  try {
+    const { idToken } = req.body || {};
+    let fb;
+    try {
+      fb = await verifyFirebasePhoneToken(idToken, { maxAgeSeconds: 600 });
+    } catch (fbErr) {
+      const status = fbErr?.code === "FIREBASE_NOT_CONFIGURED" ? 503 : 400;
+      return res.status(status).json({
+        success: false,
+        code: fbErr?.code || "FIREBASE_PHONE_ERROR",
+        message: fbErr?.message || "Xác thực SMS OTP Firebase thất bại.",
+      });
+    }
+
+    const user = await User.findOne({
+      phone: fb.localPhone,
+      phoneVerified: true,
+      deletedAt: null,
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài khoản nào đã xác minh số điện thoại này.",
+      });
+    }
+
+    const lockState = await resolveActiveLockStatus(user._id, user);
+    if (lockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (lockState.isBlocked) {
+      const expiryNotice = user.banExpiresAt
+        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
+        : "";
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_BANNED",
+        banExpiresAt: user.banExpiresAt || null,
+        message:
+          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
+          expiryNotice,
+      });
+    }
+
+    const resetJti = crypto.randomUUID();
+    const resetToken = jwt.sign(
+      {
+        email: user.email,
+        phone: fb.localPhone,
+        purpose: "RESET_PASSWORD",
+        jti: resetJti,
+      },
+      getJwtSecret(),
+      { algorithm: "HS256", expiresIn: "10m" }
+    );
+
+    await OtpVerification.deleteMany({ email: user.email, type: "RESET_TOKEN" });
+    await OtpVerification.create({
+      email: user.email,
+      otpHash: resetJti,
+      type: "RESET_TOKEN",
+      data: { userId: user._id, via: "PHONE_SMS" },
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Xác thực SMS OTP thành công! Vui lòng đặt mật khẩu mới.",
+      data: {
+        resetToken,
+        email: user.email,
+        phone: fb.localPhone,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -1153,5 +1474,9 @@ module.exports = {
   resetPassword,
   resendOtp,
   googleLogin,
+  checkPhoneAvailable,
+  verifyPhoneFirebase,
+  forgotPasswordPhoneCheck,
+  forgotPasswordPhoneVerify,
 };
 

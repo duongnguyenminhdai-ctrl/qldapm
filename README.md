@@ -77,7 +77,7 @@ App chạy tại http://localhost:3000.
 
 | Base Path | Chức năng chính |
 |---|---|
-| `/api/auth`, `/api/users` | Đăng nhập, Google OAuth2 (kiểm tra `aud`/`email_verified`), OTP 2 bước (`register-request-otp`, `register-verify-otp`, `forgot-password-request-otp`, `forgot-password-verify-otp`, `reset-password`, `resend-otp`), `me`, `profile`, `change-password` (thu hồi phiên cũ qua `tokenVersion`; `/register` cũ trả `410`) |
+| `/api/auth`, `/api/users` | Đăng nhập, Google OAuth2 (kiểm tra `aud`/`email_verified`), OTP Email 2 bước (`register-request-otp`, `register-verify-otp`, `forgot-password-request-otp`, `forgot-password-verify-otp`, `reset-password`, `resend-otp`), xác minh & khôi phục mật khẩu qua Firebase Phone SMS (`phone/check-available`, `phone/verify`, `forgot-password-phone/check`, `forgot-password-phone/verify`), `me`, `profile`, `change-password` (thu hồi phiên cũ qua `tokenVersion`; `/register` cũ trả `410`) |
 | `/api/rooms` | Danh sách phòng công khai, tạo phòng (`/create`), tham gia (`/join`), rời phòng (`/leave`, `/:roomCode/leave`), chi tiết `/:roomCode` (yêu cầu đăng nhập & ACL phòng riêng tư), cài đặt `/:roomCode/settings` |
 | `/api/livekit` | Cấp LiveKit WebRTC token theo ACL & tư cách thành viên phòng (`OPEN` / `APPROVAL_REQUIRED` / khóa / ban) |
 | `/api/ai` | Study AI Tutor, chép lời & tóm tắt biên bản (`@google/genai`, yêu cầu `protect` + `requirePro` + `aiRateLimiter`) |

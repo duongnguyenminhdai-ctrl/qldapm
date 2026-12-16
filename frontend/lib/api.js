@@ -339,8 +339,17 @@ export const authApi = {
     apiClient("/auth/forgot-password-request-otp", { method: "POST", body: payload }),
   forgotPasswordVerifyOtp: (payload) =>
     apiClient("/auth/forgot-password-verify-otp", { method: "POST", body: payload }),
+  forgotPasswordPhoneCheck: (payload) =>
+    apiClient("/auth/forgot-password-phone/check", { method: "POST", body: payload }),
+  forgotPasswordPhoneVerify: (payload) =>
+    apiClient("/auth/forgot-password-phone/verify", { method: "POST", body: payload }),
   resetPassword: (payload) =>
     apiClient("/auth/reset-password", { method: "POST", body: payload }),
+  // Xác minh số điện thoại qua Firebase Phone Auth SMS
+  checkPhoneAvailable: (payload) =>
+    apiClient("/auth/phone/check-available", { method: "POST", body: payload }),
+  verifyPhone: (payload) =>
+    apiClient("/auth/phone/verify", { method: "POST", body: payload }),
   // Gửi lại mã OTP
   resendOtp: (payload) =>
     apiClient("/auth/resend-otp", { method: "POST", body: payload }),

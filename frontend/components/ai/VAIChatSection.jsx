@@ -374,9 +374,9 @@ export function VAIChatSection({
                 >
                   {/* Avatar cạnh tin nhắn */}
                   {!isUser && (
-                    <div className="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-amber-500 via-rose-500 to-cyan-500 shrink-0 self-end mb-1">
-                      <div className="w-full h-full rounded-full bg-[#FAF8F5] dark:bg-[#181310] flex items-center justify-center">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                    <div className="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-amber-500 via-rose-500 to-cyan-500 shrink-0 self-start mt-1">
+                      <div className="w-full h-full rounded-full bg-[#F2EDE2] dark:bg-[#181310] flex items-center justify-center">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                       </div>
                     </div>
                   )}
@@ -387,7 +387,7 @@ export function VAIChatSection({
                       "rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm transition-all",
                       isUser
                         ? "bg-gradient-to-r from-[#9C7440] to-[#856132] text-[#F7F4EC] dark:from-amber-500 dark:to-amber-600 dark:text-stone-950 font-medium rounded-br-xs shadow-amber-900/10 dark:shadow-amber-500/20"
-                        : "bg-[#E7E0D2] text-[#2E2620] border border-[#CFC3AE]/70 dark:bg-[#211a15] dark:text-[#f5ede3] dark:border-amber-500/20 rounded-bl-xs"
+                        : "bg-[#EAE3D5] text-[#2E2620] border border-[#CFC3AE]/85 dark:bg-[#211a15] dark:text-[#f5ede3] dark:border-amber-500/20 rounded-bl-xs"
                     )}
                   >
                     {isUser ? (

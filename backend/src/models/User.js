@@ -106,6 +106,14 @@ const userSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    phoneVerified: {
+      type: Boolean,
+      default: false,
+    },
+    phoneVerifiedAt: {
+      type: Date,
+      default: null,
+    },
     school: {
       type: String,
       default: "",
@@ -221,6 +229,14 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+  }
+);
+
+userSchema.index(
+  { phone: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { phoneVerified: true },
   }
 );
 

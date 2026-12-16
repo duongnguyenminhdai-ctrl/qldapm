@@ -89,7 +89,7 @@ html.light {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 20px 3.2vw;
+  padding: 16px 2.2vw;
   pointer-events: none;
   background: linear-gradient(180deg, rgba(29, 26, 21, 0.75) 0%, rgba(29, 26, 21, 0) 100%);
   backdrop-filter: blur(4px);
@@ -151,7 +151,8 @@ html.light {
 .bs-nav-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
   pointer-events: auto;
   font-family: system-ui, -apple-system, sans-serif;
 }

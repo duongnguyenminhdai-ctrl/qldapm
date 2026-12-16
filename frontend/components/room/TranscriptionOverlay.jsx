@@ -448,7 +448,7 @@ export function TranscriptionOverlay({
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Báo cáo tóm tắt bởi Gemini Flash</span>
                 </div>
-                <MarkdownContent content={summaryData} />
+                <MarkdownContent content={summaryData} tone="dark" />
               </div>
             ) : history.length === 0 && !interimData?.text ? (
               <div className="flex flex-col items-center justify-center py-6 text-center text-[#75695e]">

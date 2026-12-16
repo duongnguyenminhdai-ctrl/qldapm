@@ -12,6 +12,10 @@ const {
   resetPassword,
   resendOtp,
   googleLogin,
+  checkPhoneAvailable,
+  verifyPhoneFirebase,
+  forgotPasswordPhoneCheck,
+  forgotPasswordPhoneVerify,
 } = require("../controllers/authController");
 const { protect } = require("../middlewares/authMiddleware");
 const {
@@ -31,10 +35,16 @@ router.post("/login", loginValidation, login);
 router.post("/register-request-otp", registerRequestOtp);
 router.post("/register-verify-otp", registerVerifyOtp);
 
-// Quên mật khẩu & Đặt lại mật khẩu qua OTP Email
+// Quên mật khẩu & Đặt lại mật khẩu qua OTP Email / SMS Firebase
 router.post("/forgot-password-request-otp", forgotPasswordRequestOtp);
 router.post("/forgot-password-verify-otp", forgotPasswordVerifyOtp);
+router.post("/forgot-password-phone/check", forgotPasswordPhoneCheck);
+router.post("/forgot-password-phone/verify", forgotPasswordPhoneVerify);
 router.post("/reset-password", resetPassword);
+
+// Xác minh số điện thoại qua Firebase Phone Auth SMS
+router.post("/phone/check-available", protect, checkPhoneAvailable);
+router.post("/phone/verify", protect, verifyPhoneFirebase);
 
 // Gửi lại mã OTP
 router.post("/resend-otp", resendOtp);

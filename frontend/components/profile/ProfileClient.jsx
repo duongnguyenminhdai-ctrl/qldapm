@@ -16,7 +16,6 @@ import {
   Save,
   ArrowLeft,
   School,
-  Phone,
   Calendar,
   Mail,
   Loader2,
@@ -43,6 +42,7 @@ import { connectSocket } from "@/lib/socket";
 import { resolveMaxStreakFromUser } from "@/lib/titlesConfig";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { PhoneVerificationBox } from "@/components/auth/PhoneVerificationBox";
 import { Badge } from "@/components/ui/badge";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import UserTitleBadge from "@/components/titles/UserTitleBadge";
@@ -90,6 +90,7 @@ export default function ProfileClient() {
   const [bio, setBio] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [verifyPhoneHighlight, setVerifyPhoneHighlight] = useState(false);
 
   // Form State: Password
   const [currentPassword, setCurrentPassword] = useState("");
@@ -113,6 +114,7 @@ export default function ProfileClient() {
   // Toast feedback state
   const [toast, setToast] = useState(null); // { type: 'success' | 'error', message: '' }
   const avatarInputRef = useRef(null);
+  const phoneVerifyRef = useRef(null);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -132,10 +134,16 @@ export default function ProfileClient() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
+      const verifyPhoneParam = params.get("verifyPhone");
       if (tabParam === "cards" || tabParam === "the-bai") {
         setActiveTab("cards");
       } else if (tabParam === "security" || tabParam === "bao-mat") {
         setActiveTab("security");
+      } else if (tabParam === "info" || verifyPhoneParam === "1") {
+        setActiveTab("profile");
+      }
+      if (verifyPhoneParam === "1") {
+        setVerifyPhoneHighlight(true);
       }
     }
 
@@ -664,6 +672,31 @@ export default function ProfileClient() {
         {/* TAB 1: THÔNG TIN CÁ NHÂN */}
         {activeTab === "profile" && (
           <form onSubmit={handleSaveProfile} className="space-y-8">
+            {/* Banner nhắc xác minh SĐT qua SMS nếu chưa xác minh */}
+            {user && !user.phoneVerified && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs">
+                <div className="flex items-start gap-2.5 text-amber-900 dark:text-[#f5ede3]">
+                  <Shield className="h-4 w-4 shrink-0 text-amber-700 dark:text-[#c3a47b] mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-semibold">Số điện thoại của bạn chưa được xác minh SMS</p>
+                    <p className="text-[#5D5147] dark:text-[#a89b8d] leading-relaxed">
+                      Hãy xác minh số điện thoại bằng mã OTP từ Firebase để bảo mật tài khoản và mở khóa khôi phục mật khẩu qua SĐT khi quên.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerifyPhoneHighlight(true);
+                    phoneVerifyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                  className="shrink-0 self-start sm:self-center rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-[#c3a47b] dark:hover:bg-[#d6b88f] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#161311] transition cursor-pointer"
+                >
+                  Xác minh ngay
+                </button>
+              </div>
+            )}
+
             {/* Vùng Avatar */}
             <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 backdrop-blur-xs shadow-xs">
               <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3] mb-4">
@@ -788,18 +821,34 @@ export default function ProfileClient() {
                   />
                 </div>
 
-                {/* Số điện thoại */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#4a3f35] dark:text-[#d8c8b4] flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 text-[#8C7E72] dark:text-[#75695e]" />
-                    <span>Số điện thoại</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Ví dụ: 0912345678"
-                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition font-mono"
+                {/* Số điện thoại & Xác minh SMS Firebase */}
+                <div ref={phoneVerifyRef} className="sm:col-span-2">
+                  <PhoneVerificationBox
+                    phone={phone}
+                    onPhoneChange={(val) => setPhone(val)}
+                    isVerified={Boolean(user?.phoneVerified)}
+                    verifiedPhone={user?.phone || ""}
+                    highlighted={verifyPhoneHighlight}
+                    autoFocus={verifyPhoneHighlight}
+                    onVerified={(updatedUser, verifiedNum) => {
+                      const nextPhone = verifiedNum || updatedUser?.phone || phone;
+                      setPhone(nextPhone);
+                      setVerifyPhoneHighlight(false);
+                      if (updatedUser) {
+                        setUser(updatedUser);
+                        setStoredUser(updatedUser);
+                      } else if (user) {
+                        const merged = {
+                          ...user,
+                          phone: nextPhone,
+                          phoneVerified: true,
+                          phoneVerifiedAt: new Date().toISOString(),
+                        };
+                        setUser(merged);
+                        setStoredUser(merged);
+                      }
+                      showToast("Xác minh số điện thoại qua SMS thành công!", "success");
+                    }}
                   />
                 </div>
               </div>
