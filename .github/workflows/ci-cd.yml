@@ -153,6 +153,8 @@ jobs:
         with:
           name: frontend-next-build
           path: frontend/.next
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 1
 
   browser-e2e-ci:

@@ -149,6 +149,9 @@ async function run() {
     await profileLink.click();
 
     await page.waitForURL((url) => url.pathname === "/profile", { timeout: 15000 });
+    const securityTabBtn = page.getByRole("button", { name: /Đổi mật khẩu & Bảo mật/i });
+    await securityTabBtn.waitFor({ state: "visible", timeout: 15000 });
+    await securityTabBtn.click();
     await page.waitForSelector("input[type='password']", { timeout: 15000 });
 
     assert.deepStrictEqual(pageErrors, [], `Unexpected browser pageerrors: ${pageErrors.join("; ")}`);
