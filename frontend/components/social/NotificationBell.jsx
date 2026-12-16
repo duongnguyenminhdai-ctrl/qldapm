@@ -431,7 +431,13 @@ export function NotificationBell({ user }) {
     }
 
     if (notif.link) {
-      router.push(notif.link);
+      const targetLink =
+        notif.link === "/"
+          ? "/dashboard"
+          : notif.link.startsWith("/?")
+            ? `/dashboard${notif.link.slice(1)}`
+            : notif.link;
+      router.push(targetLink);
     }
   };
 

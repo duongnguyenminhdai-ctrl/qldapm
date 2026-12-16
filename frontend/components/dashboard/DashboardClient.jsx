@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Users, LogOut, Search, X, Crown, User, ShieldCheck, Sparkles } from "lucide-react";
+import { Users, LogOut, Search, X, Crown, User, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoomCard } from "@/components/dashboard/RoomCard";
 import { CreateRoomModal } from "@/components/dashboard/CreateRoomModal";
@@ -334,7 +334,7 @@ export function DashboardClient() {
       <header className="sticky top-0 z-40 border-b border-[#3a3128] bg-[#181513]/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link
-            href="/?book=rooms"
+            href="/dashboard"
             className="group flex items-center gap-2.5 font-serif text-base font-semibold tracking-tight text-[#f5ede3] hover:opacity-90 transition"
           >
             <img
@@ -365,23 +365,13 @@ export function DashboardClient() {
 
                 {/* Nút Nâng cấp Pro / Badge VIP */}
                 {user.isPro || user.isVip ? (
-                  <div className="flex items-center gap-1.5">
-                    <VipBadge
-                      size="sm"
-                      showLabel={true}
-                      onClick={() => setIsVipModalOpen(true)}
-                      className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setIsPricingOpen(true)}
-                      className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-[#e8cca4] border border-[#c3a47b]/40 bg-[#c3a47b]/15 hover:bg-[#c3a47b]/25 hover:border-[#c3a47b] transition-all cursor-pointer shadow-xs"
-                      title="Gia hạn thêm thời hạn VIP"
-                    >
-                      <Sparkles className="h-3 w-3 text-amber-400" />
-                      <span>Gia hạn VIP</span>
-                    </button>
-                  </div>
+                  <VipBadge
+                    size="sm"
+                    showLabel={true}
+                    onClick={() => setIsVipModalOpen(true)}
+                    title="Xem đặc quyền & gia hạn VIP"
+                    className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
+                  />
                 ) : (
                   <button
                     onClick={() => setIsPricingOpen(true)}

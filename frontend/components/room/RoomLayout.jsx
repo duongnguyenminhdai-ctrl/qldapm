@@ -2180,7 +2180,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   if (!isMounted) {
     return (
       <div
-        className="room-shell bg-[#FAF8F5] dark:bg-[#141210] flex flex-col min-h-[100dvh]"
+        className="room-shell bg-[#EAE4D7] dark:bg-[#141210] flex flex-col min-h-[100dvh]"
         suppressHydrationWarning={true}
       >
         <div className="flex flex-1 items-center justify-center">
@@ -2232,7 +2232,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       />
 
       {/* Header phòng */}
-      <header className="relative z-[30] flex shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-[#FAF8F5]/90 dark:border-[#3a3128] dark:bg-[#181513]/90 backdrop-blur-sm px-4 py-3 sm:px-6">
+      <header className="relative z-[30] flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/92 dark:border-[#3a3128] dark:bg-[#181513]/90 backdrop-blur-sm px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard?book=rooms"
@@ -2366,18 +2366,18 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             )}
           </Button>
 
-          {/* Nút mã QR mời vào phòng */}
+          {/* Nút Sakura QR mời vào phòng */}
           <Button
             variant="outline"
             size="sm"
             type="button"
             onClick={() => setIsQRModalOpen(true)}
             id="btn-room-qr-code"
-            className="gap-1.5 text-xs border-[#3a3128] text-[#d8c8b4] hover:text-[#f5ede3] hover:bg-[#201b18]"
-            title="Mã QR mời vào phòng"
+            className="gap-1.5 text-xs border-[#CFC3AE] text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18]"
+            title="Sakura QR 3D mời vào phòng"
           >
-            <QrCode className="h-3.5 w-3.5 text-[#c3a47b]" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Mã QR</span>
+            <QrCode className="h-3.5 w-3.5 text-[#b95f6c] dark:text-[#f2a7bb]" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Sakura QR</span>
           </Button>
 
           {/* Nút chuyển đổi giao diện Sáng / Tối */}
@@ -2866,7 +2866,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       {/* Màn hình thông báo bị ngắt phiên do chuyển sang thiết bị khác */}
       {isForceEvicted && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 backdrop-blur-lg p-4 animate-in fade-in duration-300">
-          <div className="w-full max-w-md rounded-2xl border border-amber-500/30 bg-[#FAF8F5] p-6 shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] text-center space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#CFC3AE] bg-[#F2EDE2] p-6 shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] text-center space-y-4">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-500">
               <Laptop className="h-7 w-7" />
             </div>

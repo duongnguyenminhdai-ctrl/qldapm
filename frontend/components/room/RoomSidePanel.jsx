@@ -572,7 +572,7 @@ export function RoomSidePanel({
       <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
         <SheetContent
           side="right"
-          className="flex flex-col h-full overflow-hidden p-0 gap-0 border-l border-stone-200 dark:border-[#3a3128] bg-[#FAF8F5] dark:bg-[#1c1815] text-[#2D241E] dark:text-[#f5ede3] shadow-2xl sm:max-w-md w-full"
+          className="flex flex-col h-full overflow-hidden p-0 gap-0 border-l border-[#D4C9B6] dark:border-[#3a3128] bg-[#EFE9DC] dark:bg-[#1c1815] text-[#2E2620] dark:text-[#f5ede3] shadow-2xl sm:max-w-md w-full"
           onPointerDownOutside={(e) => {
             // Không preventDefault nếu đang mở modal bình chọn hoặc click vào popup/dialog
             if (pollModalOpen || e.target?.closest?.("[role='dialog']") || e.target?.closest?.(".fixed")) {
@@ -1590,7 +1590,7 @@ export function RoomSidePanel({
                           )}
 
                           {msg.text ? (
-                            <div className="rounded-2xl rounded-tl-xs border border-stone-200 bg-white text-[#2D241E] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#a89b8d] px-3.5 py-2 text-sm leading-relaxed shadow-xs break-words">
+                            <div className="rounded-2xl rounded-tl-xs border border-[#D4C9B6] bg-[#F5F0E6] text-[#2E2620] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#a89b8d] px-3.5 py-2 text-sm leading-relaxed shadow-xs break-words">
                               {msg.text}
                             </div>
                           ) : null}
@@ -1609,7 +1609,7 @@ export function RoomSidePanel({
               >
                 {/* Thanh preview Đang trả lời */}
                 {replyingTo && (
-                  <div className="flex items-center justify-between rounded-xl border border-stone-300 bg-[#FAF8F5] text-[#2D241E] dark:border-[#3a3128] dark:bg-[#1e1916] dark:text-[#d8c8b4] px-3 py-1.5 text-xs shadow-sm backdrop-blur animate-in fade-in slide-in-from-bottom-1 duration-200">
+                  <div className="flex items-center justify-between rounded-xl border border-[#CFC3AE] bg-[#E7E0D2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1e1916] dark:text-[#d8c8b4] px-3 py-1.5 text-xs shadow-sm backdrop-blur animate-in fade-in slide-in-from-bottom-1 duration-200">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <CornerUpLeft className="h-3.5 w-3.5 text-[#b3894e] dark:text-[#c3a47b] shrink-0" />
                       <span className="font-semibold text-[#2D241E] dark:text-[#f5ede3] shrink-0">
@@ -1684,7 +1684,7 @@ export function RoomSidePanel({
                         : "Nhập tin nhắn..."
                     }
                     maxLength={500}
-                    className="h-10 flex-1 rounded-lg border border-stone-300 bg-[#FAF8F5] px-3 text-sm text-[#2D241E] placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#b3894e] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
+                    className="h-10 flex-1 rounded-lg border border-[#CFC3AE] bg-[#F5F0E6] px-3 text-sm text-[#2E2620] placeholder:text-[#7A6E63] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
                     aria-label="Tin nhắn"
                   />
                   <Button

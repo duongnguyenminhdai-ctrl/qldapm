@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   LogOut,
   Compass,
-  Sparkles,
   ShieldCheck,
   SquareStack,
   Crown,
@@ -246,7 +245,7 @@ export function HomeHeader() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           {/* Logo & Tên nền tảng */}
           <Link
-            href="/?book=rooms"
+            href="/dashboard"
             className="group flex items-center gap-2 text-sm tracking-tight text-[#f5ede3] shrink-0"
           >
             <img
@@ -347,23 +346,13 @@ export function HomeHeader() {
 
                   {/* Huy hiệu VIP */}
                   {Boolean(user?.isVip || user?.isPro) ? (
-                    <div className="hidden md:flex items-center gap-1.5">
-                      <VipBadge
-                        size="sm"
-                        showLabel={true}
-                        onClick={() => setIsVipModalOpen(true)}
-                        className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setIsPricingOpen(true)}
-                        className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-serif font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer shadow-xs"
-                        title="Gia hạn thêm thời hạn VIP"
-                      >
-                        <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
-                        <span>Gia hạn VIP</span>
-                      </button>
-                    </div>
+                    <VipBadge
+                      size="sm"
+                      showLabel={true}
+                      onClick={() => setIsVipModalOpen(true)}
+                      title="Xem đặc quyền & gia hạn VIP"
+                      className="hidden md:inline-flex cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
+                    />
                   ) : (
                     <button
                       type="button"
@@ -372,7 +361,7 @@ export function HomeHeader() {
                       title="Nâng cấp VIP Học Giả"
                     >
                       <Crown className="w-3 h-3 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-                      <span>VIP</span>
+                      <span>Nâng cấp VIP</span>
                     </button>
                   )}
 
@@ -516,7 +505,11 @@ export function HomeHeader() {
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
-                        setIsVipModalOpen(true);
+                        if (Boolean(user?.isVip || user?.isPro)) {
+                          setIsVipModalOpen(true);
+                        } else {
+                          setIsPricingOpen(true);
+                        }
                       }}
                       className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#f5ede3] bg-[#221c17] hover:bg-[#2c241e] border border-amber-900/30 transition text-left cursor-pointer"
                     >

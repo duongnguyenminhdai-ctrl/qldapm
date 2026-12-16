@@ -18,9 +18,11 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  QrCode,
 } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
+import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
 
 const CATEGORIES = [
   { id: "all", label: "Tất cả môn" },
@@ -38,6 +40,7 @@ export function AdminRoomsTab() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [copiedCode, setCopiedCode] = useState(null);
+  const [qrRoom, setQrRoom] = useState(null);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -343,15 +346,31 @@ export function AdminRoomsTab() {
 
                       {/* Actions */}
                       <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/room/${code}`)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-xs"
-                          title="Tham gia vào phòng học này"
-                        >
-                          <span>Vào phòng</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQrRoom({
+                                roomCode: code,
+                                roomTitle: room.name || "Phòng tự học",
+                                accessType: room.accessType || "OPEN",
+                              })
+                            }
+                            className="inline-flex items-center justify-center p-1.5 rounded-lg border border-[#d4a9af]/60 bg-[#f5e6e3] text-[#984f5c] hover:bg-[#edd7d3] dark:border-[#c8707c]/35 dark:bg-[#2a1f20] dark:text-[#f2a7bb] dark:hover:bg-[#382729] transition cursor-pointer"
+                            title="Mở Sakura QR 3D của phòng này"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/room/${code}`)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-xs"
+                            title="Tham gia vào phòng học này"
+                          >
+                            <span>Vào phòng</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -413,6 +432,17 @@ export function AdminRoomsTab() {
           </div>
         </div>
       </div>
+
+      {/* Sakura QR 3D Modal cho quản trị phòng học */}
+      <RoomQRCodeModal
+        open={Boolean(qrRoom)}
+        onOpenChange={(open) => {
+          if (!open) setQrRoom(null);
+        }}
+        roomCode={qrRoom?.roomCode || ""}
+        roomTitle={qrRoom?.roomTitle || ""}
+        accessType={qrRoom?.accessType || "OPEN"}
+      />
     </div>
   );
 }

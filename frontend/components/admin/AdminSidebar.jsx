@@ -143,7 +143,7 @@ export function AdminSidebar({
         <div className="pt-4 border-t border-amber-200/60 dark:border-[#3a3128] space-y-3">
           {/* Back to App */}
           <Link
-            href="/"
+            href="/dashboard"
             className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-stone-600 hover:text-[#2D241E] hover:bg-amber-100/70 border border-amber-200/60 dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] dark:border-[#3a3128] transition"
           >
             <span className="flex items-center gap-2">

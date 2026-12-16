@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { QRCodeCanvas } from "qrcode.react";
-import { Copy, Check, Download, QrCode, ShieldCheck, Users } from "lucide-react";
+import { Copy, Check, Download, Share2, QrCode, ShieldCheck, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,10 +12,31 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SAKURA_PALETTES } from "@/lib/sakuraPalettes";
 
-export function RoomQRCodeModal({ open, onOpenChange, roomCode, roomTitle, accessType = "OPEN" }) {
+const SakuraQRScene = dynamic(
+  () => import("@/components/qr/SakuraQRScene").then((m) => m.SakuraQRScene),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[350px] sm:h-[400px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#D4C9B6]/80 bg-[#efe2dc] text-xs font-medium text-[#984f5c] dark:border-[#3a3128] dark:bg-[#211a19] dark:text-[#f2b8c4]">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#c8707c] border-t-transparent" />
+        <span>Đang chuẩn bị Sakura QR 3D…</span>
+      </div>
+    ),
+  }
+);
+
+export function RoomQRCodeModal({
+  open,
+  onOpenChange,
+  roomCode,
+  roomTitle,
+  accessType = "OPEN",
+}) {
   const [copied, setCopied] = useState(false);
-  const qrRef = useRef(null);
+  const [activePalette, setActivePalette] = useState(SAKURA_PALETTES[0]);
+  const qrExportRef = useRef(null);
 
   const roomUrl =
     typeof window !== "undefined"
@@ -33,14 +55,30 @@ export function RoomQRCodeModal({ open, onOpenChange, roomCode, roomTitle, acces
     } catch (_) {}
   };
 
+  const handleShare = async () => {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: roomTitle ? `${roomTitle} — Virtual Study Room` : `Phòng học ${roomCode}`,
+          text: `Tham gia phòng học ${roomTitle || roomCode} cùng mình nhé!`,
+          url: roomUrl,
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    await handleCopyLink();
+  };
+
   const handleDownloadQR = () => {
     try {
-      const canvas = qrRef.current?.querySelector("canvas");
+      const canvas = qrExportRef.current?.querySelector("canvas");
       if (!canvas) return;
       const imageUrl = canvas.toDataURL("image/png");
       const downloadLink = document.createElement("a");
       downloadLink.href = imageUrl;
-      downloadLink.download = `VSR-Phong-${roomCode}-QR.png`;
+      downloadLink.download = `VSR-SakuraQR-${roomCode}.png`;
       document.body.appendChild(downloadLink);
       downloadLink.click();
       document.body.removeChild(downloadLink);
@@ -51,89 +89,102 @@ export function RoomQRCodeModal({ open, onOpenChange, roomCode, roomTitle, acces
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm border-stone-200 bg-[#FAF8F5] p-6 text-[#2D241E] shadow-2xl backdrop-blur-sm dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]">
-        <DialogHeader className="text-center sm:text-center">
-          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-2xl border border-stone-200 bg-[#EAE3D5] text-[#b3894e] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#c3a47b]">
-            <QrCode className="h-5 w-5 text-[#b3894e] dark:text-[#c3a47b]" strokeWidth={1.75} />
+      <DialogContent className="max-w-lg border-[#D4C9B6] bg-[#F2EDE2] p-4 sm:p-5 text-[#2E2620] shadow-2xl backdrop-blur-md dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3] overflow-hidden">
+        <DialogHeader className="text-center sm:text-center space-y-1">
+          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d4a9af]/60 bg-[#f6e8e5] text-[#b95f6c] dark:border-[#c8707c]/30 dark:bg-[#2a1f20] dark:text-[#f2a7bb]">
+            <QrCode className="h-5 w-5" strokeWidth={1.75} />
           </div>
-          <DialogTitle className="font-serif text-lg font-bold text-[#2D241E] dark:text-[#f5ede3]">
-            Mã QR vào phòng học
+          <DialogTitle className="font-serif text-lg font-bold text-[#2E2620] dark:text-[#f5ede3]">
+            Sakura QR — {roomTitle || `Phòng ${roomCode}`}
           </DialogTitle>
-          <DialogDescription className="text-xs text-[#615247] dark:text-[#a89b8d]">
-            Quét mã để tham gia ngay trên điện thoại hoặc chia sẻ cho bạn bè.
+          <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d]">
+            Xoay cây anh đào 3D hoặc chạm vào tán hoa để mở mã QR quét vào phòng học ngay.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col items-center gap-4 py-2">
-          {/* Khung hiển thị QR code bo góc trắng nổi bật */}
-          <div
-            ref={qrRef}
-            className="group relative flex items-center justify-center rounded-2xl bg-white p-4 shadow-xl ring-1 ring-stone-200 dark:ring-[#3a3128] transition-transform hover:scale-[1.02]"
-          >
+        <div className="flex flex-col items-center gap-3 pt-1">
+          {/* Sân khấu 3D Sakura QR */}
+          {open && (
+            <SakuraQRScene
+              url={roomUrl}
+              onPaletteChange={setActivePalette}
+            />
+          )}
+
+          {/* Canvas 2D ẩn độ phân giải cao đồng bộ màu Sakura để tải ảnh PNG sắc nét */}
+          <div ref={qrExportRef} className="sr-only" aria-hidden="true">
             <QRCodeCanvas
               value={roomUrl}
-              size={210}
+              size={512}
               level="H"
-              marginSize={0}
-              fgColor="#141210"
-              bgColor="#ffffff"
+              marginSize={3}
+              fgColor={activePalette?.deep || "#b23e5e"}
+              bgColor="#faf6f4"
             />
           </div>
 
           {/* Mã phòng & Trạng thái phòng */}
-          <div className="w-full space-y-2 text-center">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-[#EAE3D5] dark:border-[#3a3128] dark:bg-[#201b18] px-3 py-1.5">
-              <span className="text-xs text-[#615247] dark:text-[#a89b8d]">Mã phòng:</span>
-              <span className="font-mono text-sm font-bold tracking-wider text-[#b3894e] dark:text-[#c3a47b]">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#D4C9B6] bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#201b18] px-3 py-1">
+              <span className="text-[11px] text-[#5D5147] dark:text-[#a89b8d]">Mã phòng:</span>
+              <span className="font-mono text-xs font-bold tracking-wider text-[#9C7440] dark:text-[#c3a47b]">
                 {roomCode}
               </span>
             </div>
 
-            <div>
-              {isApprovalRequired ? (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-medium text-amber-800 dark:text-[#e8cca4]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Có xét duyệt (Chủ phòng cần đồng ý)</span>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#EAE3D5] text-[#2D241E] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] px-3 py-1 text-[11px] font-medium">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Mở tự do (Vào thẳng phòng)</span>
-                </div>
-              )}
-            </div>
+            {isApprovalRequired ? (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-600/35 bg-amber-500/12 px-2.5 py-1 text-[11px] font-medium text-amber-900 dark:text-[#e8cca4]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Có xét duyệt</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D4C9B6] bg-[#E3DCCD] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] px-2.5 py-1 text-[11px] font-medium">
+                <Users className="h-3.5 w-3.5" />
+                <span>Mở tự do</span>
+              </div>
+            )}
           </div>
 
-          {/* 2 Nút hành động */}
-          <div className="grid w-full grid-cols-2 gap-2 pt-2">
+          {/* Cụm nút hành động */}
+          <div className="grid w-full grid-cols-3 gap-2 pt-0.5">
             <Button
               type="button"
               variant="outline"
               onClick={handleCopyLink}
               id="btn-qr-copy-link"
-              className="gap-1.5 border-stone-300 bg-[#EAE3D5] text-xs font-medium text-[#2D241E] hover:bg-stone-200 dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+              className="gap-1.5 border-[#CFC3AE] bg-[#E7E0D2] text-xs font-medium text-[#2E2620] hover:bg-[#DFD7C6] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#c3a47b]" />
-                  <span>Đã sao chép!</span>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Đã chép!</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Sao chép link</span>
+                  <span>Chép link</span>
                 </>
               )}
             </Button>
 
             <Button
               type="button"
+              variant="outline"
+              onClick={handleShare}
+              className="gap-1.5 border-[#d4a9af]/70 bg-[#f5e6e3] text-xs font-medium text-[#984f5c] hover:bg-[#edd7d3] dark:border-[#c8707c]/35 dark:bg-[#2a1f20] dark:text-[#f2b8c4] dark:hover:bg-[#382729]"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>Chia sẻ</span>
+            </Button>
+
+            <Button
+              type="button"
               onClick={handleDownloadQR}
               id="btn-qr-download"
-              className="gap-1.5 bg-[#c3a47b] text-xs font-medium text-[#161311] hover:bg-[#d6b88f] shadow-sm"
+              className="gap-1.5 bg-gradient-to-r from-[#cf7a86] to-[#b95f6c] text-xs font-semibold text-white hover:brightness-105 shadow-sm"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Tải ảnh QR</span>
+              <span>Tải PNG</span>
             </Button>
           </div>
         </div>

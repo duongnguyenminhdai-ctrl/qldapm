@@ -9,7 +9,7 @@ export default function NotFound() {
         Địa chỉ bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển.
       </p>
       <Link
-        href="/"
+        href="/dashboard"
         className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-900 font-medium transition"
       >
         Về trang chủ

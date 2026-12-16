@@ -306,7 +306,7 @@ async function recordStudyTime(userId, joinTimestamp, ioInstance = null) {
           type: "CARD_REWARD",
           title: "Thẻ Bài Học Giả",
           message: "Bạn có thể nhận card! Đạt mốc 180 phút học tập hôm nay.",
-          link: "/?openCardModal=true",
+          link: "/dashboard?openCardModal=true",
         });
 
         const { getIo } = require("../config/socketInstance");

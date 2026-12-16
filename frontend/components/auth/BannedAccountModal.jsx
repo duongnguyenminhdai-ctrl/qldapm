@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { ShieldAlert, LogOut, AlertTriangle, Mail } from "lucide-react";
 import { getSocket, disconnectSocket } from "@/lib/socket";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/lib/api";
 
 export function BannedAccountModal() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [banData, setBanData] = useState({
@@ -41,15 +43,17 @@ export function BannedAccountModal() {
           window.sessionStorage.clear();
         } catch (_) {}
 
-        // 3. Cưỡng chế điều hướng về trang đăng nhập
-        window.location.href = "/login";
+        // 3. Điều hướng SPA về trang đăng nhập (không full reload để tránh văng lại trang Intro)
+        setIsOpen(false);
+        setIsLoggingOut(false);
+        router.replace("/login");
       }
     } catch (_) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      }
+      setIsOpen(false);
+      setIsLoggingOut(false);
+      router.replace("/login");
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     setMounted(true);
@@ -144,7 +148,10 @@ export function BannedAccountModal() {
 
         if (typeof window !== "undefined" && !window.__isRedirectingToLogin) {
           window.__isRedirectingToLogin = true;
-          window.location.href = `/login?revoked=${encodeURIComponent(code)}`;
+          router.replace(`/login?revoked=${encodeURIComponent(code)}`);
+          setTimeout(() => {
+            window.__isRedirectingToLogin = false;
+          }, 1500);
         }
       }, 180);
     };
@@ -201,7 +208,7 @@ export function BannedAccountModal() {
       window.removeEventListener("vsr:session-revoked", handleWindowRevokeEvent);
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, []);
+  }, [router]);
 
   if (!mounted || !isOpen) return null;
 

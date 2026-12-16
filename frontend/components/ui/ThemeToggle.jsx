@@ -42,7 +42,7 @@ export function ThemeToggle({ className = "", size = "sm" }) {
   return (
     <div
       className={`inline-flex items-center rounded-xl p-0.5 border border-[#c3a47b]/25 shadow-xs backdrop-blur-md transition-colors duration-300 ${
-        isDark ? "bg-[#181513]/90" : "bg-[#f5f0e8]/90"
+        isDark ? "bg-[#181513]/90" : "bg-[#E7E0D2]/92"
       } ${className}`}
       title={isDark ? "Chuyển sang giao diện Giấy cổ Sáng" : "Chuyển sang giao diện Thư viện Tối"}
     >
@@ -57,7 +57,7 @@ export function ThemeToggle({ className = "", size = "sm" }) {
         speed={1.2}
         stretch={75}
         squash={3}
-        trackColor={isDark ? "rgba(28, 23, 20, 0.9)" : "rgba(233, 224, 212, 0.9)"}
+        trackColor={isDark ? "rgba(28, 23, 20, 0.9)" : "rgba(222, 214, 198, 0.92)"}
         thumbColor={isDark ? "#c3a47b" : "#b3894e"}
         textColor={isDark ? "#a89b8d" : "#7c6f64"}
         activeTextColor={isDark ? "#141210" : "#faf8f5"}

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Users, Clock, ArrowRight, Copy, Check } from "lucide-react";
+import { Users, Clock, ArrowRight, Copy, Check, QrCode } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
 
 const ICON_STROKE = 1.75;
 
@@ -50,6 +51,7 @@ export function RoomCard({ room }) {
   const description = room.description || "";
   const isPending = Boolean(room.isMyPendingRoom);
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   // Bộ đếm đếm ngược realtime MM:SS cho phòng của chính Host đang tạm rời
   const [remainingSec, setRemainingSec] = useState(() => {
@@ -79,10 +81,18 @@ export function RoomCard({ room }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleOpenQr = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!roomCode) return;
+    setQrOpen(true);
+  };
+
   // Card phong cách Dark Academia cho phòng Host đang tạm rời
   if (isPending) {
     return (
-      <Link
+      <>
+        <Link
         href={`/room/${roomCode}`}
         className="group relative block p-5 rounded-xl border border-amber-500/30 bg-[#1E1915]/80 backdrop-blur-sm shadow-xl transition-all duration-300 hover:border-amber-500/60 hover:shadow-amber-500/10 my-2"
         id={`room-card-${roomCode}`}
@@ -143,30 +153,49 @@ export function RoomCard({ room }) {
               </div>
             </div>
 
-            {/* Mã phòng kèm nút copy nhỏ gọn ở góc phải */}
+            {/* Mã phòng kèm nút copy & Sakura QR ở góc phải */}
             {roomCode && (
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-500/25 bg-amber-950/30 hover:bg-amber-900/50 text-xs font-mono text-amber-200/90 hover:text-amber-100 transition-colors cursor-pointer"
-                title="Sao chép mã phòng"
-              >
-                <span>{roomCode}</span>
-                {copied ? (
-                  <Check className="h-3 w-3 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3 w-3 text-amber-400/70" />
-                )}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleOpenQr}
+                  className="inline-flex items-center justify-center p-1.5 rounded-md border border-rose-400/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 transition-colors cursor-pointer"
+                  title="Mở Sakura QR 3D mời vào phòng"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-500/25 bg-amber-950/30 hover:bg-amber-900/50 text-xs font-mono text-amber-200/90 hover:text-amber-100 transition-colors cursor-pointer"
+                  title="Sao chép mã phòng"
+                >
+                  <span>{roomCode}</span>
+                  {copied ? (
+                    <Check className="h-3 w-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-amber-400/70" />
+                  )}
+                </button>
+              </div>
             )}
           </div>
         </div>
       </Link>
+      <RoomQRCodeModal
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        roomCode={roomCode}
+        roomTitle={displayName}
+        accessType={room.accessType || "OPEN"}
+      />
+      </>
     );
   }
 
   // Thẻ phòng bình thường (Không phải pending)
   return (
+    <>
     <Link
       href={`/room/${roomCode}`}
       className="group block border-b border-stone-200/80 dark:border-[#3a3128] py-4 px-3.5 -mx-3.5 rounded-xl transition-all hover:bg-stone-200/50 dark:hover:bg-[#201b18] first:pt-3 last:border-b-0"
@@ -205,8 +234,16 @@ export function RoomCard({ room }) {
             </span>
             <button
               type="button"
+              onClick={handleOpenQr}
+              className="p-1 text-[#984f5c]/80 hover:text-[#b95f6c] dark:text-[#f2a7bb]/75 dark:hover:text-[#f2a7bb] transition-colors cursor-pointer"
+              title="Mở Sakura QR 3D mời vào phòng"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={handleCopyCode}
-              className="p-1 text-stone-400 hover:text-amber-400 transition-colors"
+              className="p-1 text-stone-400 hover:text-amber-400 transition-colors cursor-pointer"
               title="Sao chép mã phòng"
             >
               {copied ? (
@@ -219,5 +256,13 @@ export function RoomCard({ room }) {
         )}
       </div>
     </Link>
+    <RoomQRCodeModal
+      open={qrOpen}
+      onOpenChange={setQrOpen}
+      roomCode={roomCode}
+      roomTitle={displayName}
+      accessType={room.accessType || "OPEN"}
+    />
+    </>
   );
 }

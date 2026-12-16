@@ -218,8 +218,8 @@
 }
 
 .formPanelDay {
-  background-color: rgba(255, 255, 255, 0.45);
-  color: #241c18;
+  background-color: rgba(242, 237, 226, 0.72);
+  color: #2E2620;
 }
 
 .formPanelNight {
@@ -229,25 +229,25 @@
 
 /* Day Mode Styling Overrides for Inputs & Form Typography */
 .sceneCardDay input:not([type="checkbox"]):not([type="radio"]) {
-  background-color: #faf6ee !important;
-  border-color: #d8cdbe !important;
-  color: #28201a !important;
+  background-color: #EFEAE0 !important;
+  border-color: #CFC3AE !important;
+  color: #2E2620 !important;
 }
 
 .sceneCardDay input::placeholder {
-  color: #8c7e70 !important;
+  color: #7D7063 !important;
 }
 
 .sceneCardDay label {
-  color: #3e3228 !important;
+  color: #3E3228 !important;
 }
 
 .sceneCardDay .border-\[\#3a3128\] {
-  border-color: #dcd0bf !important;
+  border-color: #D2C6B2 !important;
 }
 
 .sceneCardDay .bg-\[\#201b18\] {
-  background-color: #faf6ee !important;
+  background-color: #EFEAE0 !important;
 }
 
 .sceneCardDay .text-\[\#75695e\] {

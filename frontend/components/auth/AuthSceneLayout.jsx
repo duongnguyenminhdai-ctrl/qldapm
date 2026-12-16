@@ -265,7 +265,7 @@ function AuthSceneCardInner({
               </button>
             ) : (
               <Link
-                href="/?book=rooms"
+                href="/dashboard"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-black/30 hover:bg-black/50 backdrop-blur-md border border-white/15 transition-colors cursor-pointer"
               >
                 <span>←</span>
@@ -317,7 +317,7 @@ function AuthSceneCardInner({
         >
           {/* Header Branding */}
           <div className="mb-5 text-center">
-            <Link href="/?book=rooms" className="inline-block mb-2.5">
+            <Link href="/dashboard" className="inline-block mb-2.5">
               <img
                 src="/image/logo.png"
                 alt="Virtual Study Room Logo"

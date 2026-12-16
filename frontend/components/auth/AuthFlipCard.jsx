@@ -87,13 +87,13 @@ export function AuthFlipCard({ initialMode = "login" }) {
             <div className="mb-6 text-center">
               <div className="flex items-center justify-between mb-3">
                 <Link
-                  href="/?book=rooms"
+                  href="/dashboard"
                   className="text-xs font-medium text-[#a89b8d] transition hover:text-[#c3a47b]"
                 >
                   ← Virtual Study Room
                 </Link>
               </div>
-              <Link href="/?book=rooms" className="inline-block mb-3">
+              <Link href="/dashboard" className="inline-block mb-3">
                 <img
                   src="/image/logo.png"
                   alt="Virtual Study Room Logo"
@@ -120,13 +120,13 @@ export function AuthFlipCard({ initialMode = "login" }) {
             <div className="mb-4 text-center">
               <div className="flex items-center justify-between mb-3">
                 <Link
-                  href="/?book=rooms"
+                  href="/dashboard"
                   className="text-xs font-medium text-[#a89b8d] transition hover:text-[#c3a47b]"
                 >
                   ← Virtual Study Room
                 </Link>
               </div>
-              <Link href="/?book=rooms" className="inline-block mb-2">
+              <Link href="/dashboard" className="inline-block mb-2">
                 <img
                   src="/image/logo.png"
                   alt="Virtual Study Room Logo"
@@ -148,13 +148,13 @@ export function AuthFlipCard({ initialMode = "login" }) {
             <div className="mb-6 text-center">
               <div className="flex items-center justify-between mb-3">
                 <Link
-                  href="/?book=rooms"
+                  href="/dashboard"
                   className="text-xs font-medium text-[#a89b8d] transition hover:text-[#c3a47b]"
                 >
                   ← Virtual Study Room
                 </Link>
               </div>
-              <Link href="/?book=rooms" className="inline-block mb-3">
+              <Link href="/dashboard" className="inline-block mb-3">
                 <img
                   src="/image/logo.png"
                   alt="Virtual Study Room Logo"

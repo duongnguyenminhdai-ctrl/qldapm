@@ -36,7 +36,7 @@ export default function VipBadge({
     }
   };
 
-  const badgeTitle = title || (interactive ? "Nhấn để xem thời hạn VIP" : "Thành viên VIP");
+  const badgeTitle = title || (interactive ? "Xem đặc quyền & gia hạn VIP" : "Thành viên VIP");
 
   return (
     <span

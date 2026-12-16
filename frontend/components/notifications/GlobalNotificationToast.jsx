@@ -111,7 +111,13 @@ export function GlobalNotificationToast() {
     }
 
     if (toast.link) {
-      router.push(toast.link);
+      const targetLink =
+        toast.link === "/"
+          ? "/dashboard"
+          : toast.link.startsWith("/?")
+            ? `/dashboard${toast.link.slice(1)}`
+            : toast.link;
+      router.push(targetLink);
     }
   };
 

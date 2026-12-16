@@ -1081,7 +1081,7 @@ export default function BookShowcaseHome() {
     >
       {/* ── HEADER ─────────────────────────────────────────────────────────── */}
       <header className="bs-topbar">
-        <Link href="/?book=rooms" className="bs-brand" onClick={(e) => { e.preventDefault(); handleCloseBook(); }}>
+        <Link href="/dashboard" className="bs-brand" onClick={(e) => { e.preventDefault(); handleCloseBook(); }}>
           <img
             src="/image/logo.png"
             alt="Virtual Study Room Logo"
@@ -1123,23 +1123,13 @@ export default function BookShowcaseHome() {
                 <AddFriendDialog />
                 <NotificationBell user={user} />
                 {user.isPro || user.isVip ? (
-                  <div className="flex items-center gap-1.5">
-                    <VipBadge
-                      size="sm"
-                      showLabel={true}
-                      onClick={() => setIsVipModalOpen(true)}
-                      className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setIsPricingOpen(true)}
-                      className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-serif font-bold text-amber-300 bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer shadow-xs"
-                      title="Gia hạn thêm thời hạn VIP"
-                    >
-                      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
-                      <span>Gia hạn VIP</span>
-                    </button>
-                  </div>
+                  <VipBadge
+                    size="sm"
+                    showLabel={true}
+                    onClick={() => setIsVipModalOpen(true)}
+                    title="Xem đặc quyền & gia hạn VIP"
+                    className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20"
+                  />
                 ) : (
                   <button onClick={() => setIsPricingOpen(true)} className="bs-upgrade-btn" title="Nâng cấp VIP Học Giả">
                     <Crown className="w-3.5 h-3.5" />
@@ -1525,13 +1515,13 @@ export default function BookShowcaseHome() {
                               ? "bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 ring-2 ring-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.5)]"
                               : "bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 group-hover:scale-105 shadow-[0_0_8px_rgba(245,158,11,0.3)]"
                           )}>
-                            <div className="w-full h-full rounded-full bg-[#181310] flex items-center justify-center">
-                              <Sparkles className="w-5 h-5 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)] animate-pulse" />
+                            <div className="w-full h-full rounded-full bg-[#F2EDE2] dark:bg-[#181310] flex items-center justify-center">
+                              <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-300 drop-shadow-[0_0_4px_rgba(217,119,6,0.4)] dark:drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]" />
                             </div>
                           </div>
-                          <span className="bs-chat-story-online-dot bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+                          <span className="bs-chat-story-online-dot bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.7)]" />
                         </div>
-                        <span className="bs-chat-story-name font-serif font-bold text-amber-300">
+                        <span className="bs-chat-story-name font-serif font-bold text-amber-900 dark:text-amber-300">
                           V AI
                         </span>
                       </button>
@@ -1577,8 +1567,8 @@ export default function BookShowcaseHome() {
                     {(!chatSearch || "v ai".includes(chatSearch.toLowerCase()) || "ai".includes(chatSearch.toLowerCase())) && (
                       <div
                         className={cn(
-                          "bs-chat-item group relative flex items-center justify-between border border-amber-500/20 bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent mb-1 rounded-xl transition-all",
-                          activeChat?.isAi && "bs-chat-item-active ring-1 ring-amber-400/50"
+                          "bs-chat-item group relative flex items-center justify-between border border-amber-600/25 bg-amber-500/10 dark:border-amber-500/20 dark:bg-gradient-to-r dark:from-amber-500/15 dark:via-amber-500/5 dark:to-transparent mb-1 rounded-xl transition-all",
+                          activeChat?.isAi && "bs-chat-item-active ring-1 ring-amber-600/40 dark:ring-amber-400/50"
                         )}
                       >
                         <button
@@ -1587,23 +1577,23 @@ export default function BookShowcaseHome() {
                           className="flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-none p-0 cursor-pointer"
                         >
                           <div className="bs-chat-avatar-wrap relative shrink-0">
-                            <div className="w-9 h-9 rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_10px_rgba(245,158,11,0.35)]">
-                              <div className="w-full h-full rounded-full bg-[#181310] flex items-center justify-center">
-                                <Sparkles className="w-4 h-4 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]" />
+                            <div className="w-9 h-9 rounded-full p-[2px] bg-gradient-to-tr from-amber-500 via-rose-500 to-cyan-500 shadow-[0_0_10px_rgba(217,119,6,0.3)]">
+                              <div className="w-full h-full rounded-full bg-[#F2EDE2] dark:bg-[#181310] flex items-center justify-center">
+                                <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300" />
                               </div>
                             </div>
-                            <span className="bs-chat-online-dot bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.8)]" />
+                            <span className="bs-chat-online-dot bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_4px_rgba(16,185,129,0.7)]" />
                           </div>
                           <div className="bs-chat-item-info min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="bs-chat-item-name font-serif font-bold text-amber-200">
+                              <span className="bs-chat-item-name font-serif font-bold text-[#2D241E] dark:text-amber-200">
                                 V AI
                               </span>
-                              <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                              <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase bg-amber-600/15 text-amber-800 border border-amber-600/30 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40 shrink-0">
                                 AI Agent
                               </span>
                             </div>
-                            <span className="bs-chat-item-preview truncate text-amber-300/85">
+                            <span className="bs-chat-item-preview truncate text-[#615247] dark:text-amber-300/85">
                               Trợ lý học tập thông minh 24/7
                             </span>
                           </div>
@@ -1700,7 +1690,8 @@ export default function BookShowcaseHome() {
                       user={user}
                       onOpenPricing={() => setIsPricingOpen(true)}
                       onBack={() => setActiveChat(null)}
-                      className="h-full rounded-r-2xl"
+                      backButtonClassName="bs-chat-back-btn"
+                      className="h-full"
                     />
                   ) : (
                     <>
@@ -2062,7 +2053,11 @@ export default function BookShowcaseHome() {
               type="button"
               onClick={() => {
                 setIsMobileMenuOpen(false);
-                setIsVipModalOpen(true);
+                if (Boolean(user?.isVip || user?.isPro)) {
+                  setIsVipModalOpen(true);
+                } else {
+                  setIsPricingOpen(true);
+                }
               }}
               className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#f5ede3] bg-[#221c17] hover:bg-[#2c241e] border border-amber-900/30 transition text-left cursor-pointer"
             >

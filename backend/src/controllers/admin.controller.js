@@ -1535,7 +1535,7 @@ const giftCards = async (req, res, next) => {
       type: "CARD_REWARD",
       title: "Quà Tặng Thẻ Bài Từ Quản Trị Viên",
       message: `Bạn đã nhận được quà tặng từ Admin: ${finalMsg}! Mở ngay để trải nghiệm.`,
-      link: "/?openCardModal=true",
+      link: "/dashboard?openCardModal=true",
     });
 
     const { getIo } = require("../config/socketInstance");

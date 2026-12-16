@@ -510,14 +510,14 @@ export default function ProfileClient() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F4EB] dark:bg-[#141210] text-[#6e6358] dark:text-[#a89b8d]">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#EAE4D7] dark:bg-[#141210] text-[#6e6358] dark:text-[#a89b8d]">
         <Loader2 className="h-6 w-6 animate-spin text-amber-600 dark:text-[#c3a47b]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#F7F4EB] dark:bg-[#141210] text-[#6e6358] dark:text-[#a89b8d] transition-colors duration-200">
+    <div className="min-h-[100dvh] bg-[#EAE4D7] dark:bg-[#141210] text-[#6e6358] dark:text-[#a89b8d] transition-colors duration-200">
       {/* Toast Notification */}
       {toast && (
         <div
@@ -539,7 +539,7 @@ export default function ProfileClient() {
       )}
 
       {/* Header điều hướng */}
-      <header className="border-b border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB]/90 dark:bg-[#181513]/90 backdrop-blur-sm sticky top-0 z-20 transition-colors duration-200">
+      <header className="border-b border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7]/90 dark:bg-[#181513]/90 backdrop-blur-sm sticky top-0 z-20 transition-colors duration-200">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-3 sm:px-6 gap-2">
           <Link
             href="/dashboard"
@@ -551,23 +551,13 @@ export default function ProfileClient() {
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {Boolean(user?.isPro || user?.isVip) ? (
-              <div className="flex items-center gap-1.5">
-                <VipBadge
-                  size="xs"
-                  showLabel={true}
-                  onClick={() => setIsVipModalOpen(true)}
-                  className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20 text-xs px-2 py-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsPricingOpen(true)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-serif font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer shadow-xs"
-                  title="Gia hạn thêm thời hạn VIP"
-                >
-                  <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
-                  <span>Gia hạn VIP</span>
-                </button>
-              </div>
+              <VipBadge
+                size="xs"
+                showLabel={true}
+                onClick={() => setIsVipModalOpen(true)}
+                title="Xem đặc quyền & gia hạn VIP"
+                className="cursor-pointer transition-all hover:scale-105 active:scale-95 hover:shadow-md hover:shadow-amber-500/20 text-xs px-2 py-1"
+              />
             ) : (
               <button
                 type="button"
@@ -592,7 +582,7 @@ export default function ProfileClient() {
       {/* Nội dung chính */}
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {/* Tiêu đề & Tóm tắt người dùng */}
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6DEC8] dark:border-[#3a3128] pb-6">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D4C9B6] dark:border-[#3a3128] pb-6">
           <div>
             <h1 className="text-xl sm:text-2xl font-serif font-semibold tracking-tight text-[#2D241E] dark:text-[#f5ede3]">
               Hồ sơ & Bảo mật tài khoản
@@ -604,17 +594,17 @@ export default function ProfileClient() {
 
           {/* Huy hiệu streak & thời gian học */}
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] px-3 py-1.5 text-amber-700 dark:text-[#c3a47b]" title="Chuỗi học liên tục hiện tại">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] px-3 py-1.5 text-amber-700 dark:text-[#c3a47b]" title="Chuỗi học liên tục hiện tại">
               <Flame className="h-3.5 w-3.5 fill-current" />
               <span>{user?.streak || 1} ngày streak</span>
             </div>
             {user && (
-              <div className="flex items-center gap-1.5 rounded-lg border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] px-3 py-1.5 text-amber-700 dark:text-[#c3a47b]" title="Streak cao nhất từng đạt được">
+              <div className="flex items-center gap-1.5 rounded-lg border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] px-3 py-1.5 text-amber-700 dark:text-[#c3a47b]" title="Streak cao nhất từng đạt được">
                 <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Streak cao nhất: {resolveMaxStreakFromUser(user)} ngày</span>
               </div>
             )}
-            <div className="flex items-center gap-1.5 rounded-lg border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] px-3 py-1.5 text-[#4a3f35] dark:text-[#d8c8b4]">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] px-3 py-1.5 text-[#4a3f35] dark:text-[#d8c8b4]">
               <Clock className="h-3.5 w-3.5 text-[#8C7E72] dark:text-[#75695e]" />
               <span>{Math.round((user?.totalStudySeconds || 0) / 60)} phút</span>
             </div>
@@ -622,7 +612,7 @@ export default function ProfileClient() {
         </div>
 
         {/* Tabs chuyển đổi */}
-        <div className="flex items-center gap-2 border-b border-[#E6DEC8] dark:border-[#3a3128] pb-3 mb-8">
+        <div className="flex items-center gap-2 border-b border-[#D4C9B6] dark:border-[#3a3128] pb-3 mb-8">
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
@@ -675,13 +665,13 @@ export default function ProfileClient() {
         {activeTab === "profile" && (
           <form onSubmit={handleSaveProfile} className="space-y-8">
             {/* Vùng Avatar */}
-            <div className="rounded-2xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] p-5 sm:p-6 backdrop-blur-xs shadow-xs">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 backdrop-blur-xs shadow-xs">
               <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3] mb-4">
                 Ảnh đại diện (Avatar)
               </h3>
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
                 <div className="relative group shrink-0">
-                  <Avatar className="h-24 w-24 border-2 border-[#E6DEC8] dark:border-[#3a3128] shadow-md">
+                  <Avatar className="h-24 w-24 border-2 border-[#D4C9B6] dark:border-[#3a3128] shadow-md">
                     <AvatarImage src={avatar} alt={name} />
                     <AvatarFallback className="bg-[#eee5da] dark:bg-[#181513] text-lg font-bold text-[#2D241E] dark:text-[#f5ede3]">
                       {name ? name.slice(0, 2).toUpperCase() : "US"}
@@ -712,7 +702,7 @@ export default function ProfileClient() {
                       variant="outline"
                       onClick={() => avatarInputRef.current?.click()}
                       disabled={avatarUploading}
-                      className="h-8 gap-1.5 border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#181513] text-xs text-[#4a3f35] dark:text-[#d8c8b4] hover:bg-[#eee5da] dark:hover:bg-[#26201c] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
+                      className="h-8 gap-1.5 border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#181513] text-xs text-[#4a3f35] dark:text-[#d8c8b4] hover:bg-[#eee5da] dark:hover:bg-[#26201c] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                     >
                       <Camera className="h-3.5 w-3.5 text-amber-700 dark:text-[#c3a47b]" />
                       <span>{avatarUploading ? "Đang tải lên..." : "Tải ảnh từ máy"}</span>
@@ -734,7 +724,7 @@ export default function ProfileClient() {
             </div>
 
             {/* Các trường thông tin */}
-            <div className="rounded-2xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
               <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3]">
                 Chi tiết hồ sơ học giả
               </h3>
@@ -754,7 +744,7 @@ export default function ProfileClient() {
                     placeholder="Nguyễn Văn A"
                     maxLength={50}
                     required
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
                   />
                 </div>
 
@@ -770,7 +760,7 @@ export default function ProfileClient() {
                       value={user?.email || ""}
                       readOnly
                       disabled
-                      className="w-full rounded-xl border border-[#E6DEC8]/60 dark:border-[#3a3128]/60 bg-[#ece5da]/50 dark:bg-[#181513]/70 px-3.5 py-2.5 text-xs sm:text-sm text-[#8C7E72] dark:text-[#75695e] cursor-not-allowed"
+                      className="w-full rounded-xl border border-[#D4C9B6]/60 dark:border-[#3a3128]/60 bg-[#ece5da]/50 dark:bg-[#181513]/70 px-3.5 py-2.5 text-xs sm:text-sm text-[#8C7E72] dark:text-[#75695e] cursor-not-allowed"
                     />
                     <Badge
                       variant="outline"
@@ -794,7 +784,7 @@ export default function ProfileClient() {
                     placeholder="Ví dụ: 2003"
                     min={1920}
                     max={new Date().getFullYear()}
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition font-mono"
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition font-mono"
                   />
                 </div>
 
@@ -809,7 +799,7 @@ export default function ProfileClient() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Ví dụ: 0912345678"
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition font-mono"
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition font-mono"
                   />
                 </div>
               </div>
@@ -826,7 +816,7 @@ export default function ProfileClient() {
                   onChange={(e) => setSchool(e.target.value)}
                   placeholder="Ví dụ: Đại học Bách Khoa Hà Nội, THPT Chuyên..."
                   maxLength={100}
-                  className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                  className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
                 />
               </div>
 
@@ -846,7 +836,7 @@ export default function ProfileClient() {
                   placeholder="Chia sẻ mục tiêu học tập, sở thích hoặc phương châm của bạn..."
                   rows={3}
                   maxLength={300}
-                  className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] p-3 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition resize-none"
+                  className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] p-3 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition resize-none"
                 />
               </div>
             </div>
@@ -872,9 +862,9 @@ export default function ProfileClient() {
         {/* TAB 2: ĐỔI MẬT KHẨU & BẢO MẬT */}
         {activeTab === "security" && (
           <form onSubmit={handleChangePassword} className="space-y-6 max-w-xl">
-            <div className="rounded-2xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
-              <div className="flex items-center gap-2.5 border-b border-[#E6DEC8] dark:border-[#3a3128] pb-4">
-                <div className="p-2 rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#181513] text-amber-700 dark:text-[#c3a47b]">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
+              <div className="flex items-center gap-2.5 border-b border-[#D4C9B6] dark:border-[#3a3128] pb-4">
+                <div className="p-2 rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#181513] text-amber-700 dark:text-[#c3a47b]">
                   <Lock className="h-5 w-5" />
                 </div>
                 <div>
@@ -903,7 +893,7 @@ export default function ProfileClient() {
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="Nhập mật khẩu hiện tại"
                       required
-                      className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                      className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
                     />
                     <button
                       type="button"
@@ -933,7 +923,7 @@ export default function ProfileClient() {
                     placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
                     required
                     minLength={6}
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
                   />
                   <button
                     type="button"
@@ -957,7 +947,7 @@ export default function ProfileClient() {
                         {passwordStrength.text}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-[#eee5da] dark:bg-[#181513] rounded-full overflow-hidden flex gap-1 border border-[#E6DEC8] dark:border-[#3a3128]">
+                    <div className="h-1.5 w-full bg-[#eee5da] dark:bg-[#181513] rounded-full overflow-hidden flex gap-1 border border-[#D4C9B6] dark:border-[#3a3128]">
                       <div
                         className={cn(
                           "h-full rounded-full transition-all duration-300",
@@ -996,7 +986,7 @@ export default function ProfileClient() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Nhập lại mật khẩu mới"
                     required
-                    className="w-full rounded-xl border border-[#E6DEC8] dark:border-[#3a3128] bg-[#F7F4EB] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
                   />
                   <button
                     type="button"

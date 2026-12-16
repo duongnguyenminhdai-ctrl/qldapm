@@ -88,7 +88,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
       setError("Vui lòng đăng nhập để tạo phòng học.");
       setLoading(false);
       setTimeout(() => {
-        router.push("/login?callbackUrl=" + encodeURIComponent(window.location.pathname || "/"));
+        router.push("/login?callbackUrl=" + encodeURIComponent(window.location.pathname || "/dashboard"));
       }, 1000);
       return;
     }

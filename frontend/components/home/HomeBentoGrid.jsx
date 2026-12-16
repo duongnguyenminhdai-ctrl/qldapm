@@ -18,7 +18,9 @@ import {
   BookOpen,
   Search,
   X,
+  QrCode,
 } from "lucide-react";
+import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,6 +69,7 @@ export function HomeBentoGrid() {
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isTitlesModalOpen, setIsTitlesModalOpen] = useState(false);
+  const [qrRoom, setQrRoom] = useState(null);
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -321,7 +324,7 @@ export function HomeBentoGrid() {
       {/* Bento Grid Container */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* KHỐI 1: CHÀO MỪNG / HERO SECTION (Span 7 trên Desktop) */}
-        <section className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-8 lg:col-span-7">
+        <section className="flex flex-col justify-between rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-8 lg:col-span-7">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-300">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.75} />
@@ -352,7 +355,7 @@ export function HomeBentoGrid() {
         </section>
 
         {/* KHỐI 2: PERSONAL STUDY WIDGET (Span 5 trên Desktop) */}
-        <aside className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 lg:col-span-5">
+        <aside className="flex flex-col justify-between rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800/50">
               <div className="flex items-center gap-2">
@@ -513,7 +516,7 @@ export function HomeBentoGrid() {
         </aside>
 
         {/* KHỐI 3: CARD HÀNH ĐỘNG 1 - TẠO PHÒNG HỌC MỚI (Span 6 trên Desktop) */}
-        <section className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-6">
+        <section className="flex flex-col justify-between rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-6">
           <div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 shadow-sm dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-100">
               <Video className="h-5 w-5" strokeWidth={1.5} />
@@ -573,7 +576,7 @@ export function HomeBentoGrid() {
                       maxLength={80}
                       autoFocus
                       disabled={isCreating}
-                      className="h-10 rounded-lg border border-zinc-200/90 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                      className="h-10 rounded-lg border border-[#CFC3AE] bg-[#F5F0E6] px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                     />
                     {createError && (
                       <p className="text-xs text-rose-500 dark:text-rose-400" role="alert">
@@ -595,7 +598,7 @@ export function HomeBentoGrid() {
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       disabled={isCreating}
-                      className="h-10 rounded-lg border border-zinc-200/90 bg-white px-3 text-sm text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100"
+                      className="h-10 rounded-lg border border-[#CFC3AE] bg-[#F5F0E6] px-3 text-sm text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100"
                     >
                       <option value="general">Chung / Tự học</option>
                       <option value="tech">Công nghệ & Lập trình</option>
@@ -657,7 +660,7 @@ export function HomeBentoGrid() {
         </section>
 
         {/* KHỐI 4: CARD HÀNH ĐỘNG 2 - THAM GIA BẰNG MÃ (Span 6 trên Desktop) */}
-        <section className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-6">
+        <section className="flex flex-col justify-between rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-6">
           <div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 shadow-sm dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-100">
               <BookOpen className="h-5 w-5" strokeWidth={1.5} />
@@ -688,7 +691,7 @@ export function HomeBentoGrid() {
                 autoComplete="off"
                 spellCheck={false}
                 disabled={isJoining}
-                className="h-11 w-full rounded-xl border border-zinc-200/90 bg-white px-3 text-center font-mono text-base tracking-[0.25em] text-zinc-900 placeholder:font-mono placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                className="h-11 w-full rounded-xl border border-[#CFC3AE] bg-[#F5F0E6] px-3 text-center font-mono text-base tracking-[0.25em] text-zinc-900 placeholder:font-mono placeholder:tracking-normal placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:opacity-60 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
               {joinError && (
                 <p className="text-xs text-rose-500 dark:text-rose-400" role="alert">
@@ -710,7 +713,7 @@ export function HomeBentoGrid() {
         </section>
 
         {/* KHỐI 5: PHÒNG HỌC ĐANG MỞ (Span 12 trên Desktop) */}
-        <section className="rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-12">
+        <section className="rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-7 lg:col-span-12">
           <div className="flex flex-col gap-4 border-b border-zinc-100 pb-4 dark:border-zinc-800/60 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
@@ -738,7 +741,7 @@ export function HomeBentoGrid() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm theo tên phòng..."
-                  className="h-8 w-full rounded-lg border border-zinc-200/90 bg-white pl-8 pr-7 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                  className="h-8 w-full rounded-lg border border-[#CFC3AE] bg-[#F5F0E6] pl-8 pr-7 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-500 dark:border-zinc-800/60 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-600"
                 />
                 {searchQuery && (
                   <button
@@ -813,7 +816,7 @@ export function HomeBentoGrid() {
                     return (
                       <div
                         key={room._id || room.id}
-                        className="group flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-4 transition duration-taste ease-taste hover:border-zinc-300 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-950/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/80"
+                        className="group flex flex-col justify-between rounded-xl border border-[#D4C9B6]/80 bg-[#E7E0D2]/75 p-4 transition duration-taste ease-taste hover:border-[#BFA98B] hover:bg-[#F2EDE2] dark:border-zinc-800/60 dark:bg-zinc-950/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/80"
                       >
                         <div>
                           <div className="flex items-center justify-between">
@@ -846,11 +849,27 @@ export function HomeBentoGrid() {
                           <span className="text-[11px] text-zinc-500">
                             Chế độ công khai
                           </span>
-                          <Button asChild size="sm" variant="default" className="h-8 px-3 text-xs">
-                            <Link href={`/room/${code}`}>
-                              Vào học
-                            </Link>
-                          </Button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQrRoom({
+                                  roomCode: code,
+                                  roomTitle: room.title || "Phòng học tập trung",
+                                  accessType: room.accessType || "OPEN",
+                                })
+                              }
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#d4a9af]/60 bg-[#f5e6e3] text-[#984f5c] hover:bg-[#edd7d3] dark:border-[#c8707c]/30 dark:bg-[#2a1f20] dark:text-[#f2a7bb] dark:hover:bg-[#382729] transition cursor-pointer"
+                              title="Mở Sakura QR 3D mời vào phòng"
+                            >
+                              <QrCode className="h-3.5 w-3.5" />
+                            </button>
+                            <Button asChild size="sm" variant="default" className="h-8 px-3 text-xs">
+                              <Link href={`/room/${code}`}>
+                                Vào học
+                              </Link>
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -871,6 +890,17 @@ export function HomeBentoGrid() {
             prev ? { ...prev, equippedTitle: newTitle, title: newTitle } : prev
           );
         }}
+      />
+
+      {/* Sakura QR 3D Modal cho phòng công khai */}
+      <RoomQRCodeModal
+        open={Boolean(qrRoom)}
+        onOpenChange={(open) => {
+          if (!open) setQrRoom(null);
+        }}
+        roomCode={qrRoom?.roomCode || ""}
+        roomTitle={qrRoom?.roomTitle || ""}
+        accessType={qrRoom?.accessType || "OPEN"}
       />
     </div>
   );

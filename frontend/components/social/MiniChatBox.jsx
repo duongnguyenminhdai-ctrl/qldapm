@@ -551,7 +551,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
               <button
                 type="button"
                 onClick={() => setIsMinimized(true)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-stone-800/80 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/80 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/80 transition-colors cursor-pointer"
                 title="Thu nhỏ cửa sổ"
                 aria-label="Thu nhỏ cửa sổ"
               >

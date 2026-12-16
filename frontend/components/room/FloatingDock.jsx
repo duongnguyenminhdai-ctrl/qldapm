@@ -117,7 +117,7 @@ export function FloatingDock({
         )}
       >
         <nav
-          className="pointer-events-auto relative flex items-center justify-around sm:justify-center gap-1 sm:gap-1.5 w-full sm:w-auto max-w-full overflow-visible rounded-t-2xl sm:rounded-full border-t border-x-0 sm:border border-stone-300/80 bg-[#FAF8F5]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 sm:py-1.5 shadow-2xl"
+          className="pointer-events-auto relative flex items-center justify-around sm:justify-center gap-1 sm:gap-1.5 w-full sm:w-auto max-w-full overflow-visible rounded-t-2xl sm:rounded-full border-t border-x-0 sm:border border-[#CFC3AE] bg-[#EFE9DC]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 sm:py-1.5 shadow-2xl"
           aria-label="Công cụ phòng học"
         >
           <DockButton
@@ -214,7 +214,7 @@ export function FloatingDock({
               <div
                 role="menu"
                 aria-label="Chọn cảm xúc"
-                className="absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 flex items-center gap-1 rounded-full p-1.5 shadow-2xl border border-stone-300 bg-[#FAF8F5]/95 text-[#2D241E] dark:border-[#3a3128] dark:bg-[#1e1916]/95 dark:text-[#f5ede3] backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150"
+                className="absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 flex items-center gap-1 rounded-full p-1.5 shadow-2xl border border-[#CFC3AE] bg-[#EFE9DC]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1e1916]/95 dark:text-[#f5ede3] backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150"
               >
                 {REACTION_EMOJIS.map((emoji) => (
                   <button

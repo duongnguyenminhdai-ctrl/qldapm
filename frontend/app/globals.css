@@ -80,29 +80,29 @@
 
   .light {
     color-scheme: light;
-    --background: 38 33% 96%; /* #F7F4EB - Giấy cổ Parchment / Kem sáng */
-    --foreground: 25 22% 16%; /* #2D241E - Nâu đậm mực cổ / Đen than */
-    --card: 38 30% 98%; /* #fbf9f5 */
-    --card-foreground: 25 22% 16%; /* #2D241E */
-    --popover: 38 30% 98%; /* #fbf9f5 */
-    --popover-foreground: 25 22% 16%; /* #2D241E */
-    --primary: 34 50% 48%; /* #b3894e - Ochre Gold */
-    --primary-foreground: 38 33% 97%; /* #fbf9f5 */
-    --secondary: 35 22% 91%; /* #ece5da */
-    --secondary-foreground: 25 22% 20%; /* #362d26 */
-    --muted: 36 22% 92%; /* #ece6dc */
-    --muted-foreground: 28 14% 42%; /* #6e6358 */
-    --accent: 34 50% 48%; /* #b3894e */
-    --accent-foreground: 38 33% 97%;
-    --destructive: 0 65% 45%;
-    --destructive-foreground: 38 33% 97%;
-    --border: 35 25% 84%; /* #E6DEC8 - Viền giấy cổ tinh tế */
-    --input: 35 25% 84%;
-    --ring: 34 50% 48%;
+    --background: 38 26% 88%; /* #EAE4D7 - Giấy ấm dịu mắt (Warm Linen) */
+    --foreground: 26 18% 15%; /* #2E2620 - Nâu mực dịu mắt */
+    --card: 38 30% 92%; /* #F2EDE2 - Bề mặt thẻ dịu, không chói trắng */
+    --card-foreground: 26 18% 15%; /* #2E2620 */
+    --popover: 38 30% 92%; /* #F2EDE2 */
+    --popover-foreground: 26 18% 15%; /* #2E2620 */
+    --primary: 34 42% 43%; /* #9C7440 - Đồng cổ ấm */
+    --primary-foreground: 38 30% 95%; /* #F7F4EC */
+    --secondary: 37 22% 85%; /* #E3DCCD */
+    --secondary-foreground: 26 18% 20%; /* #3B312A */
+    --muted: 37 20% 85%; /* #E3DCCD */
+    --muted-foreground: 28 13% 38%; /* #6B5E53 */
+    --accent: 34 42% 43%; /* #9C7440 */
+    --accent-foreground: 38 30% 95%;
+    --destructive: 0 58% 44%;
+    --destructive-foreground: 38 30% 95%;
+    --border: 36 22% 77%; /* #D4C9B6 - Viền cát nhạt dịu */
+    --input: 36 22% 77%;
+    --ring: 34 42% 43%;
 
-    --surface: 38 30% 98%;
-    --surface-raised: 35 22% 91%;
-    --hairline: 35 25% 84%;
+    --surface: 38 30% 92%;
+    --surface-raised: 37 22% 85%;
+    --hairline: 36 22% 77%;
   }
 
   * {
@@ -110,36 +110,41 @@
   }
 
   /* ══════════════════════════════════════════════════════════════════════════
-     CHẾ ĐỘ SÁNG (LIGHT MODE): PARCHMENT GIẤY CỔ / THƯ VIỆN HỌC THUẬT SÁNG ẤM
+     CHẾ ĐỘ SÁNG (LIGHT MODE): WARM LINEN / GIẤY ẤM DỊU MẮT CHỐNG CHÓI
      ══════════════════════════════════════════════════════════════════════════ */
   html.light,
   html.light body {
-    background-color: #F7F4EB !important;
-    color: #2D241E !important;
+    background-color: #EAE4D7 !important;
+    color: #2E2620 !important;
+  }
+
+  html.light ::selection {
+    background-color: rgba(156, 116, 64, 0.24);
+    color: #2E2620;
   }
 
   /* 1. Nền trang chủ 3D Book Showcase */
   html.light .book-showcase-root,
   html.light .bs-stage {
     background:
-      radial-gradient(circle at 50% 85%, rgba(214, 206, 189, 0.45), transparent 42%),
-      radial-gradient(circle at 15% 10%, rgba(222, 213, 200, 0.35), transparent 35%),
-      linear-gradient(180deg, #FAF8F5 0%, #F7F4EB 50%, #ECE6D8 100%) !important;
-    color: #2D241E !important;
+      radial-gradient(circle at 50% 85%, rgba(186, 172, 148, 0.35), transparent 45%),
+      radial-gradient(circle at 15% 10%, rgba(196, 186, 168, 0.3), transparent 38%),
+      linear-gradient(180deg, #ECE6DA 0%, #E5DEC9 52%, #DDD4C0 100%) !important;
+    color: #2E2620 !important;
   }
 
   /* Lớp texture hạt nền stage giữ ở z-index thấp, tuyệt đối không phủ lên sách */
   html.light .bs-stage::after {
     z-index: 1 !important;
-    opacity: 0.06 !important;
+    opacity: 0.07 !important;
     pointer-events: none !important;
   }
 
-  /* Watermark chữ chìm "Học Tập" đổi sang màu be/nâu nhạt cổ điển #D6CEBD */
+  /* Watermark chữ chìm "Học Tập" đổi sang màu cát nhạt cổ điển dịu mắt */
   html.light .bs-hero-word {
-    color: #D6CEBD !important;
-    opacity: 0.95 !important;
-    text-shadow: 0 4px 28px rgba(180, 160, 130, 0.22) !important;
+    color: #CFC5B2 !important;
+    opacity: 0.9 !important;
+    text-shadow: 0 4px 24px rgba(150, 132, 105, 0.18) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════════════
@@ -174,98 +179,115 @@
   }
 
   html.light .bs-topbar {
-    background: linear-gradient(180deg, rgba(247, 244, 235, 0.95) 0%, rgba(247, 244, 235, 0) 100%) !important;
-    border-bottom: 1px solid rgba(195, 164, 123, 0.3) !important;
+    background: linear-gradient(180deg, rgba(234, 228, 215, 0.94) 0%, rgba(234, 228, 215, 0) 100%) !important;
+    border-bottom: 1px solid rgba(156, 134, 106, 0.22) !important;
   }
 
   html.light .bs-brand-name {
-    color: #2D241E !important;
+    color: #2E2620 !important;
   }
 
   html.light .bs-brand-sub {
-    color: #7c6f64 !important;
+    color: #6B5E53 !important;
   }
 
   html.light .bs-profile-link,
   html.light .bs-equipped-badge,
   html.light .bs-admin-link,
   html.light .bs-logout-btn {
-    background: rgba(238, 230, 219, 0.85) !important;
-    border-color: rgba(195, 164, 123, 0.45) !important;
-    color: #2D241E !important;
+    background: rgba(227, 220, 205, 0.88) !important;
+    border-color: rgba(164, 142, 114, 0.38) !important;
+    color: #2E2620 !important;
   }
 
   html.light .bs-drawer {
-    background: rgba(251, 249, 245, 0.97) !important;
-    border-color: rgba(195, 164, 123, 0.4) !important;
-    color: #2D241E !important;
-    box-shadow: 0 16px 40px rgba(70, 50, 30, 0.12) !important;
+    background: rgba(242, 237, 226, 0.97) !important;
+    border-color: rgba(164, 142, 114, 0.35) !important;
+    color: #2E2620 !important;
+    box-shadow: 0 16px 40px rgba(70, 54, 38, 0.14) !important;
   }
 
   html.light .bs-panel-title {
-    color: #2D241E !important;
+    color: #2E2620 !important;
   }
 
   html.light .bs-stat-card,
   html.light .bs-room-card,
   html.light .bs-title-card,
   html.light .bs-milestone {
-    background: rgba(245, 240, 232, 0.95) !important;
-    border-color: rgba(195, 164, 123, 0.4) !important;
-    color: #2D241E !important;
+    background: rgba(231, 224, 210, 0.9) !important;
+    border-color: rgba(168, 148, 122, 0.34) !important;
+    color: #2E2620 !important;
   }
 
   html.light .bs-title-name {
-    color: #2D241E !important;
+    color: #2E2620 !important;
   }
 
   html.light .bs-stat-value {
-    color: #2D241E !important;
+    color: #2E2620 !important;
   }
 
-  /* 2. Cổng Quản trị (/admin) ở chế độ Sáng */
+  /* 2. Cổng Quản trị (/admin) ở chế độ Sáng — Warm Linen dịu mắt, bỏ viền vàng chói */
   html.light .admin-portal-wrapper {
-    background-color: #F7F4EB !important;
-    color: #2D241E !important;
+    background-color: #EAE4D7 !important;
+    color: #2E2620 !important;
   }
 
   html.light .admin-sidebar-box {
-    background-color: #F2ECE1 !important;
-    border-color: rgba(251, 191, 36, 0.45) !important;
-    color: #2D241E !important;
+    background-color: #E3DCCD !important;
+    border-color: rgba(160, 140, 114, 0.32) !important;
+    color: #2E2620 !important;
   }
 
   html.light .admin-card-glass {
-    background-color: rgba(255, 255, 255, 0.88) !important;
-    border-color: rgba(251, 191, 36, 0.45) !important;
-    color: #2D241E !important;
-    box-shadow: 0 4px 16px rgba(180, 150, 100, 0.08) !important;
+    background-color: rgba(242, 237, 226, 0.94) !important;
+    border-color: rgba(168, 148, 122, 0.32) !important;
+    color: #2E2620 !important;
+    box-shadow: 0 4px 16px rgba(90, 74, 54, 0.06) !important;
   }
 
   html.light .admin-header-glass {
-    background-color: rgba(242, 236, 225, 0.92) !important;
-    border-color: rgba(251, 191, 36, 0.4) !important;
-    color: #2D241E !important;
+    background-color: rgba(232, 225, 211, 0.92) !important;
+    border-color: rgba(160, 140, 114, 0.3) !important;
+    color: #2E2620 !important;
   }
 
   html.light .admin-table-head {
-    background-color: rgba(254, 243, 199, 0.65) !important;
-    border-color: rgba(251, 191, 36, 0.35) !important;
-    color: #2D241E !important;
+    background-color: rgba(224, 216, 200, 0.72) !important;
+    border-color: rgba(160, 140, 114, 0.28) !important;
+    color: #2E2620 !important;
   }
 
   html.light .admin-table-row {
-    border-color: rgba(251, 191, 36, 0.2) !important;
-    color: #2D241E !important;
+    border-color: rgba(160, 140, 114, 0.2) !important;
+    color: #2E2620 !important;
   }
 
   html.light .admin-table-row:hover {
-    background-color: rgba(254, 243, 199, 0.4) !important;
+    background-color: rgba(214, 204, 186, 0.42) !important;
   }
 
   html.light .admin-price-highlight {
-    color: #b45309 !important;
+    color: #8C622B !important;
     font-weight: 700 !important;
+  }
+
+  /* Giảm chói các bề mặt trắng tinh & viền vàng gắt bên trong Admin Portal khi bật Light Mode */
+  html.light .admin-portal-wrapper :is(.bg-white, .bg-white\/85, .bg-white\/90, .bg-white\/80) {
+    background-color: rgba(242, 237, 226, 0.92) !important;
+  }
+
+  html.light .admin-portal-wrapper :is(.bg-amber-50, .bg-amber-50\/40, .bg-amber-50\/50, .bg-amber-50\/60) {
+    background-color: rgba(227, 220, 205, 0.72) !important;
+  }
+
+  html.light .admin-portal-wrapper :is(.bg-amber-100\/60, .bg-amber-100\/70, .bg-amber-100\/80) {
+    background-color: rgba(220, 211, 194, 0.78) !important;
+  }
+
+  html.light .admin-portal-wrapper :is(.border-amber-200, .border-amber-200\/60, .border-amber-200\/70, .border-amber-200\/80, .border-amber-300, .border-amber-300\/60, .border-amber-300\/80) {
+    border-color: rgba(168, 148, 122, 0.36) !important;
   }
 
   /* Toàn web scrollbar tone đồng mờ thanh mảnh ThreeUI */
@@ -365,7 +387,7 @@
   }
 
   .video-frame {
-    @apply relative h-full min-h-0 w-full overflow-hidden rounded-2xl border border-stone-200 dark:border-[#2d2620] bg-stone-100 dark:bg-[#1c1815];
+    @apply relative h-full min-h-0 w-full overflow-hidden rounded-2xl border border-[#D4C9B6] dark:border-[#2d2620] bg-[#E3DCCD] dark:bg-[#1c1815];
   }
 
   .video-frame-speaking {
@@ -373,7 +395,7 @@
   }
 
   .room-shell {
-    @apply relative flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#FAF8F5] text-[#2D241E] dark:bg-[#141210] dark:text-[#f5ede3];
+    @apply relative flex h-dvh max-h-dvh flex-col overflow-hidden bg-[#EAE4D7] text-[#2E2620] dark:bg-[#141210] dark:text-[#f5ede3];
   }
 
   .type-meta {
