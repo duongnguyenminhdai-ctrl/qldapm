@@ -19,7 +19,7 @@
   --bs-H: min(46vh, 31vw);
   --bs-sans: var(--font-geist-sans), system-ui, sans-serif;
   --bs-serif: var(--font-serif), Georgia, serif;
-  --bs-display: var(--font-serif), Georgia, serif;
+  --bs-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif;
 
   position: relative;
   width: 100%;
@@ -81,16 +81,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--bs-rule);
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--bs-ink) 8%, transparent);
+  color: var(--bs-ink);
   white-space: nowrap;
-  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+  transition: background-color 0.3s var(--bs-ease), color 0.3s var(--bs-ease);
 }
 
 .bs3d-box:hover {
-  background-color: var(--bs-ink);
-  color: var(--bs-paper);
+  background-color: color-mix(in srgb, var(--bs-ink) 16%, transparent);
+  color: var(--bs-accent);
 }
 
 /* ── Height Probe ── */
@@ -150,10 +153,12 @@
 
 .bs3d-logo-primary {
   font-family: var(--bs-display);
-  font-weight: 700;
+  font-style: italic;
+  font-weight: 600;
   font-size: 22px;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  padding-right: 0.08em;
   white-space: nowrap;
 }
 
@@ -168,46 +173,43 @@
   white-space: nowrap;
 }
 
-/* ── Category Tabs ── */
-.bs3d-tabs {
+/* ── Center Enter CTA ── */
+.bs3d-center-cta-wrap {
   position: fixed;
   left: 50%;
-  top: calc(50% - var(--bs-H) / 2 - 86px);
+  top: max(84px, calc(50% - var(--bs-H) / 2 - 90px));
   transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  max-width: calc(100vw - 24px);
-  overflow-x: auto;
-  scrollbar-width: none;
   z-index: 20;
-}
-
-.bs3d-tab-btn {
-  position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
-  padding: 0 11px;
-  border: 1px solid var(--bs-rule);
-  margin-left: -1px;
-  color: var(--bs-muted);
-  background-color: transparent;
+}
+
+.bs3d-center-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--bs-accent);
+  color: var(--bs-accent-fg);
+  font-family: var(--bs-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
   white-space: nowrap;
-  transition: color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.42);
+  transition: transform 0.3s var(--bs-ease), filter 0.3s var(--bs-ease), box-shadow 0.3s var(--bs-ease);
 }
 
-.bs3d-tab-btn:hover {
-  color: var(--bs-ink);
-}
-
-.bs3d-tab-btn:first-of-type {
-  margin-left: 0;
-}
-
-.bs3d-tab-btn.is-active {
-  color: var(--bs-ink);
+.bs3d-center-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.52);
 }
 
 /* ── 3D Shelf Stage ── */
@@ -289,7 +291,6 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 5px;
-  border: 1px solid rgba(195, 164, 123, 0.28);
   box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.2), inset 2px 0 4px rgba(255, 245, 220, 0.12);
   text-align: center;
 }
@@ -313,7 +314,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 2px 4px;
-  border: 1px solid currentColor;
+  opacity: 0.85;
 }
 
 .bs3d-themed-cover {
@@ -323,7 +324,6 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 16px 14px;
-  border: 1px solid rgba(195, 164, 123, 0.28);
   box-shadow: inset 4px 0 12px rgba(0, 0, 0, 0.22);
 }
 
@@ -353,8 +353,7 @@
   flex: 1;
   min-height: 0;
   margin: 10px 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 2px;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -384,7 +383,7 @@
   width: 100%;
   height: 100%;
   background: var(--bs-sheet);
-  border: 1px solid var(--bs-rule);
+  border-radius: 6px;
   color: var(--bs-ink);
   padding: 10px 6px;
   flex-direction: column;
@@ -572,11 +571,12 @@
 .bs3d-toast {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 10px;
-  border: 1px solid var(--bs-accent);
-  background: var(--bs-paper);
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--bs-sheet);
   color: var(--bs-accent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   transform: translateY(120%);
 }
 
@@ -786,17 +786,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  padding: 0 22px;
+  height: 42px;
+  padding: 0 26px;
   margin-top: 10px;
-  border: 1px solid var(--bs-accent);
-  color: var(--bs-accent);
-  transition: background-color 0.35s var(--bs-ease), color 0.35s var(--bs-ease), border-color 0.35s var(--bs-ease);
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--bs-accent);
+  color: var(--bs-accent-fg);
+  font-family: var(--bs-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.42);
+  transition: transform 0.3s var(--bs-ease), filter 0.3s var(--bs-ease);
 }
 
 .bs3d-detail-watch:hover {
-  background-color: var(--bs-accent);
-  color: var(--bs-accent-fg);
+  transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 .bs3d-detail-poster-col {
@@ -835,24 +842,24 @@
   background-color: var(--bs-intro-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--bs-rule);
   will-change: transform;
   contain: layout style paint;
 }
 
 .bs3d-intro-mask {
   overflow: hidden;
-  padding: 6px 0;
+  padding: 8px 18px;
 }
 
 .bs3d-intro-title {
   margin: 0;
-  font-family: var(--bs-serif);
-  font-weight: 400;
+  font-family: var(--bs-display);
+  font-style: italic;
+  font-weight: 600;
   font-size: clamp(40px, 7vw, 108px);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  color: var(--bs-ink);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--bs-accent);
   text-align: center;
   text-wrap: balance;
   will-change: transform;
@@ -881,13 +888,14 @@
     font-size: 7px;
   }
 
-  .bs3d-tabs {
-    top: calc(50% - var(--bs-H) / 2 - 70px);
+  .bs3d-center-cta-wrap {
+    top: max(68px, calc(50% - var(--bs-H) / 2 - 74px));
   }
 
-  .bs3d-tab-btn {
-    padding: 0 7px;
-    font-size: 9px;
+  .bs3d-center-cta {
+    height: 32px;
+    padding: 0 18px;
+    font-size: 12px;
   }
 
   .bs3d-cap-title {
@@ -956,7 +964,7 @@
 
 /* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .bs3d-tab-btn,
+  .bs3d-center-cta,
   .bs3d-cur-ring,
   .bs3d-cur-dot,
   .bs3d-cur-lbl {

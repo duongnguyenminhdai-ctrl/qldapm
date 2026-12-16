@@ -72,7 +72,6 @@ export const BookShelf3D = forwardRef(function BookShelf3D(props, ref) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     props.books,
-    props.tabs,
     props.initialIndex,
     props.showChrome,
     props.showPaperGrain,
@@ -80,6 +79,7 @@ export const BookShelf3D = forwardRef(function BookShelf3D(props, ref) {
     props.brand?.primary,
     props.brand?.secondary,
     props.topLeftLabel,
+    props.centerActionLabel,
     props.topRightLabel,
     props.footerLeft,
     props.footerRightLabel,

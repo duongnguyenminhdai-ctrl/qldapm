@@ -116,7 +116,7 @@ function applyFaceMedia(el, media, book, kind, preloadUrls) {
       <div class="bs3d-themed-spine" style="background:${escapeHtml(media.background)};color:${escapeHtml(media.textColor)};">
         <span class="bs3d-lbl" style="font-size:8px;opacity:0.82;">${escapeHtml(media.kicker ?? book.category)}</span>
         <span class="bs3d-themed-spine-title">${escapeHtml(book.title)}</span>
-        <span class="bs3d-themed-spine-badge" style="${media.accentColor ? `border-color:${escapeHtml(media.accentColor)};color:${escapeHtml(media.accentColor)};` : ""}">${escapeHtml(badge)}</span>
+        <span class="bs3d-themed-spine-badge" style="${media.accentColor ? `color:${escapeHtml(media.accentColor)};` : ""}">${escapeHtml(badge)}</span>
       </div>
     `;
   } else {
@@ -169,10 +169,10 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   const showChrome = props.showChrome ?? true;
   const showPaperGrain = props.showPaperGrain ?? true;
   const showCustomCursor = props.showCustomCursor ?? true;
-  const tabs = props.tabs ?? [];
   const brandPrimary = props.brand?.primary ?? "Virtual Study Room";
   const brandSecondary = props.brand?.secondary ?? "";
-  const topLeftLabel = props.topLeftLabel ?? "ĐĂNG NHẬP";
+  const topLeftLabel = props.topLeftLabel ?? "";
+  const centerActionLabel = props.centerActionLabel ?? "";
   const topRightLabel = props.topRightLabel ?? "";
   const footerLeft = props.footerLeft ?? "";
   const footerRightLabel = props.footerRightLabel ?? "SAO CHÉP LINK";
@@ -211,37 +211,30 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   if (showChrome) {
     const topbar = document.createElement("header");
     topbar.className = "bs3d-topbar";
+    const leftMarkup = topLeftLabel
+      ? `<a href="#enter" class="bs3d-box bs3d-lbl bs3d-topbar-left" data-cur="btn">${escapeHtml(topLeftLabel)}</a>`
+      : `<div class="bs3d-topbar-left" aria-hidden="true"></div>`;
     topbar.innerHTML = `
-      <a href="#enter" class="bs3d-box bs3d-lbl bs3d-topbar-left" data-cur="btn">${escapeHtml(topLeftLabel)}</a>
+      ${leftMarkup}
       ${createLogoMarkup()}
       <div class="bs3d-lbl bs3d-topbar-right">${escapeHtml(topRightLabel)}</div>
     `;
-    backLink = topbar.querySelector(".bs3d-topbar-left");
+    backLink = topbar.querySelector("a.bs3d-topbar-left");
     container.appendChild(topbar);
   }
 
-  // 2. Category tabs
-  const tabBtns = new Map();
-  const highlightableTabs = new Set();
-  if (tabs.length > 0) {
-    const tabsNav = document.createElement("nav");
-    tabsNav.className = "bs3d-tabs";
-    tabsNav.setAttribute("aria-label", "Danh mục tính năng");
-
-    for (const tab of tabs) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "bs3d-lbl bs3d-tab-btn";
-      btn.textContent = tab.label;
-      btn.dataset.category = tab.key;
-      btn.dataset.cur = "btn";
-      tabsNav.appendChild(btn);
-      tabBtns.set(tab.key, btn);
-      if (tab.highlightable !== false) {
-        highlightableTabs.add(tab.key);
-      }
-    }
-    container.appendChild(tabsNav);
+  // 2. Center CTA (thay cho thanh danh mục)
+  let centerActionBtn = null;
+  if (centerActionLabel) {
+    const centerWrap = document.createElement("div");
+    centerWrap.className = "bs3d-center-cta-wrap";
+    centerActionBtn = document.createElement("button");
+    centerActionBtn.type = "button";
+    centerActionBtn.className = "bs3d-center-cta";
+    centerActionBtn.textContent = centerActionLabel;
+    centerActionBtn.dataset.cur = "btn";
+    centerWrap.appendChild(centerActionBtn);
+    container.appendChild(centerWrap);
   }
 
   // 3. 3D Shelf stage
@@ -529,14 +522,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   themedArt.setAttribute("width", "394");
   themedArt.setAttribute("height", "525");
   themedArt.setAttribute("preserveAspectRatio", "xMidYMid slice");
-  const themedArtFrame = document.createElementNS(SVG_NS, "rect");
-  themedArtFrame.setAttribute("x", "40");
-  themedArtFrame.setAttribute("y", "235");
-  themedArtFrame.setAttribute("width", "394");
-  themedArtFrame.setAttribute("height", "525");
-  themedArtFrame.setAttribute("fill", "none");
-  themedArtFrame.setAttribute("stroke-opacity", "0.38");
-  themedArtFrame.setAttribute("stroke-width", "1.5");
   const themedFoot = document.createElementNS(SVG_NS, "text");
   themedFoot.setAttribute("x", "40");
   themedFoot.setAttribute("y", "840");
@@ -548,7 +533,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   themedPosterG.appendChild(themedKicker);
   themedPosterG.appendChild(themedTitle);
   themedPosterG.appendChild(themedArt);
-  themedPosterG.appendChild(themedArtFrame);
   themedPosterG.appendChild(themedFoot);
 
   clippedG.appendChild(posterImg);
@@ -648,14 +632,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   let toastTimer = null;
   let toastAnim = null;
 
-  const updateCategoryIndicator = (category) => {
-    if (tabBtns.size === 0) return;
-    const isHighlightable = highlightableTabs.has(category);
-    tabBtns.forEach((btn, key) => {
-      btn.classList.toggle("is-active", isHighlightable && key === category);
-    });
-  };
-
   const measure = () => {
     W = window.innerWidth;
     VH = window.innerHeight;
@@ -673,8 +649,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
 
     playBtn.style.left = `${W / 2 - 0.5 * d - 6}px`;
     playBtn.style.top = `${shelfCy + 0.36 * H}px`;
-
-    updateCategoryIndicator(books[active].category);
   };
 
   const swapLine = (lineEl, text, dir) => {
@@ -726,12 +700,10 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       capTitleLine.firstElementChild.textContent = book.title;
       capSubLine.firstElementChild.textContent = subText;
       capYearLine.firstElementChild.textContent = badgeText;
-      updateCategoryIndicator(book.category);
     } else {
       swapLine(capTitleLine, book.title, dir);
       swapLine(capSubLine, subText, dir);
       swapLine(capYearLine, badgeText, dir);
-      updateCategoryIndicator(book.category);
       callbacksRef.current.onBookChange?.(book, idx);
     }
   };
@@ -999,16 +971,13 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       themedKicker.textContent = (cover.kicker ?? book.category).toUpperCase();
       themedTitle.setAttribute("fill", cover.textColor);
       setSvgTitleLines(themedTitle, book.title);
-      themedArtFrame.setAttribute("stroke", cover.accentColor ?? cover.textColor);
       themedFoot.setAttribute("fill", cover.accentColor ?? cover.textColor);
       themedFoot.textContent = `${book.yearOrBadge ?? ""}  ${cover.badge ?? ""}`.trim().toUpperCase();
       if (cover.imageUrl) {
         themedArt.style.display = "";
         themedArt.setAttribute("href", cover.imageUrl);
-        themedArtFrame.style.display = "";
       } else {
         themedArt.style.display = "none";
-        themedArtFrame.style.display = "none";
       }
     }
 
@@ -1177,19 +1146,6 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     });
   }
 
-  const tabCleanups = [];
-  for (const tab of tabs) {
-    const btn = tabBtns.get(tab.key);
-    if (!btn) continue;
-    const handler = () => {
-      if (isIntro || isOpen || externalModalOpen) return;
-      finishEntranceEarly();
-      jumpToBookIndex(tab.targetIndex);
-    };
-    btn.addEventListener("click", handler);
-    tabCleanups.push(() => btn.removeEventListener("click", handler));
-  }
-
   const onPrevClick = () => {
     if (!isIntro && !isOpen && !externalModalOpen) {
       finishEntranceEarly();
@@ -1220,6 +1176,11 @@ export function mountBookShelf3D(container, props, callbacksRef) {
     }
     jumpToBookIndex(initialIndex);
   };
+  const onCenterActionClick = () => {
+    if (isIntro || isOpen || externalModalOpen) return;
+    finishEntranceEarly();
+    callbacksRef.current.onBackClick?.();
+  };
   const onDetailCloseClick = () => closeDetail();
   const onWatchClick = () => {
     if (!isOpen) return;
@@ -1230,6 +1191,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   nextBtn.addEventListener("click", onNextClick);
   playBtn.addEventListener("click", onPlayRingClick);
   backLink?.addEventListener("click", onBackClick);
+  centerActionBtn?.addEventListener("click", onCenterActionClick);
   detailCloseBtn.addEventListener("click", onDetailCloseClick);
   detailWatchBtn.addEventListener("click", onWatchClick);
 
@@ -1507,13 +1469,13 @@ export function mountBookShelf3D(container, props, callbacksRef) {
       toastAnim?.cancel();
 
       for (const fn of tapeCleanups) fn();
-      for (const fn of tabCleanups) fn();
       for (const fn of shareCleanups) fn();
 
       prevBtn.removeEventListener("click", onPrevClick);
       nextBtn.removeEventListener("click", onNextClick);
       playBtn.removeEventListener("click", onPlayRingClick);
       backLink?.removeEventListener("click", onBackClick);
+      centerActionBtn?.removeEventListener("click", onCenterActionClick);
       detailCloseBtn.removeEventListener("click", onDetailCloseClick);
       detailWatchBtn.removeEventListener("click", onWatchClick);
 

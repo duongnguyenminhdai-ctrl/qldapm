@@ -235,14 +235,6 @@ const STUDY_SHELF_BOOKS = [
   },
 ];
 
-const SHELF_TABS = [
-  { key: "ALL", label: "Tất cả", targetIndex: 0, highlightable: false },
-  { key: "Phòng học", label: "Phòng học", targetIndex: 0 },
-  { key: "Trợ lý AI", label: "Trợ lý AI", targetIndex: 1 },
-  { key: "Học thuật", label: "Học thuật", targetIndex: 3 },
-  { key: "Không gian", label: "Không gian", targetIndex: 5 },
-];
-
 const DARK_THEME_TOKENS = {
   paper: "#141210",
   sheet: "#1c1815",
@@ -257,7 +249,7 @@ const DARK_THEME_TOKENS = {
   grainOpacity: "0.2",
   fontSans: "var(--font-geist-sans), system-ui, sans-serif",
   fontSerif: "var(--font-serif), Georgia, serif",
-  fontDisplay: "var(--font-serif), Georgia, serif",
+  fontDisplay: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif',
 };
 
 const LIGHT_THEME_TOKENS = {
@@ -274,7 +266,7 @@ const LIGHT_THEME_TOKENS = {
   grainOpacity: "0.4",
   fontSans: "var(--font-geist-sans), system-ui, sans-serif",
   fontSerif: "var(--font-serif), Georgia, serif",
-  fontDisplay: "var(--font-serif), Georgia, serif",
+  fontDisplay: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif',
 };
 
 export function Intro2Experience() {
@@ -282,14 +274,10 @@ export function Intro2Experience() {
   const { theme, resolvedTheme } = useTheme();
   const shelfRef = useRef(null);
   const [mounted, setMounted] = useState(false);
-  const [hasActiveSession, setHasActiveSession] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     resetIntroGate();
-    const user = getStoredUser();
-    const token = getAuthToken();
-    setHasActiveSession(Boolean(user && token));
   }, []);
 
   const isDark = !mounted || (resolvedTheme || theme || "dark") === "dark";
@@ -322,23 +310,20 @@ export function Intro2Experience() {
     router.push(user && token ? "/dashboard" : "/login");
   }, [router]);
 
-  const topLeftLabel = hasActiveSession ? "VÀO HỆ THỐNG →" : "ĐĂNG NHẬP →";
-  const watchLabel = hasActiveSession ? "VÀO KHÔNG GIAN HỌC TẬP →" : "ĐĂNG NHẬP & TRẢI NGHIỆM →";
-
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden">
       <BookShelf3D
         ref={shelfRef}
         books={STUDY_SHELF_BOOKS}
-        tabs={SHELF_TABS}
         initialIndex={0}
         brand={brandConfig}
-        topLeftLabel={topLeftLabel}
+        topLeftLabel=""
+        centerActionLabel="Đăng nhập →"
         topRightLabel=""
         footerLeft="© VIRTUAL STUDY ROOM · THƯ PHÒNG HỌC GIẢ"
         footerRightLabel="SAO CHÉP LINK"
-        watchButtonLabel={watchLabel}
-        closeButtonLabel="QUAY LẠI KỆ SÁCH"
+        watchButtonLabel="Đăng nhập →"
+        closeButtonLabel="← Quay lại kệ sách"
         cursorOpenTop="MỞ"
         cursorOpenBottom="XEM"
         intro={introConfig}
