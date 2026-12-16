@@ -13,7 +13,6 @@ import {
   Maximize2,
   Users,
   ScreenShare,
-  Sparkles,
   Volume2,
 } from "lucide-react";
 import { Track } from "livekit-client";

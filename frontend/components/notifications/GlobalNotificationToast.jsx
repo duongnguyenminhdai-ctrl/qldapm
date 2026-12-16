@@ -6,7 +6,6 @@ import {
   FileText,
   DoorOpen,
   Flame,
-  Sparkles,
   MessageSquare,
   X,
   ExternalLink,
@@ -213,7 +212,7 @@ function ToastItem({ toast, onClose, onClick }) {
         return <Flame className="h-4 w-4 text-[#c3a47b]" strokeWidth={1.75} />;
       case "SYSTEM":
       default:
-        return <Sparkles className="h-4 w-4 text-[#e8cca4]" strokeWidth={1.75} />;
+        return <Bell className="h-4 w-4 text-[#e8cca4]" strokeWidth={1.75} />;
     }
   };
 

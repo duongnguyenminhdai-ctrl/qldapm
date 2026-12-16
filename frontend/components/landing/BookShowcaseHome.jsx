@@ -62,7 +62,7 @@ const SORT_OPTIONS = [
 ];
 
 const TITLE_FILTER_TABS = [
-  { id: "all", label: "✨ Tất cả" },
+  { id: "all", label: "Tất cả" },
   { id: "STREAK", label: "🔥 Chuỗi ngày" },
   { id: "HOURS", label: "🕒 Tổng giờ học" },
   { id: "PRO", label: "👑 Gói Pro" },

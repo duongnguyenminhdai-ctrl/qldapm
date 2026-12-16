@@ -18,7 +18,6 @@ import {
   AlertCircle,
   Users,
   LogOut,
-  Sparkles,
   ShieldAlert,
   Scale,
 } from "lucide-react";

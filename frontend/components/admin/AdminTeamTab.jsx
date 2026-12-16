@@ -10,7 +10,6 @@ import {
   Calendar,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";

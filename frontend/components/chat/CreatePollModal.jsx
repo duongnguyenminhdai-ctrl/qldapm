@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { BarChart2, Plus, X, Trash2, Settings, CheckSquare, Sparkles } from "lucide-react";
+import { BarChart2, Plus, X, Trash2, Settings, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -228,7 +228,7 @@ export default function CreatePollModal({
           {/* Preset gợi ý nhanh */}
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="text-[11px] text-stone-400 flex items-center gap-1 select-none">
-              <Sparkles className="h-3 w-3 text-[#c3a47b]" /> Mẫu:
+              Mẫu:
             </span>
             <button
               type="button"

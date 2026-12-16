@@ -10,7 +10,7 @@ import {
   Eye,
   EyeOff,
   Camera,
-  Sparkles,
+  Shuffle,
   Check,
   AlertCircle,
   Save,
@@ -748,7 +748,7 @@ export default function ProfileClient() {
                       onClick={handleRandomAvatar}
                       className="h-8 gap-1.5 text-xs text-[#6e6358] dark:text-[#a89b8d] hover:bg-[#eee5da] dark:hover:bg-[#26201c] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-amber-700 dark:text-[#c3a47b]" />
+                      <Shuffle className="h-3.5 w-3.5 text-amber-700 dark:text-[#c3a47b]" />
                       <span>Avatar ngẫu nhiên</span>
                     </Button>
                   </div>

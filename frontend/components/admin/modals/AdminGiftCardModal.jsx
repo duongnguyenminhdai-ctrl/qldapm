@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Gift, Sparkles, Layers, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { X, Gift, Layers, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/lib/api";
 import { SCHOLAR_CARDS } from "@/constants/cardsData";
@@ -246,7 +246,7 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
             <div className="space-y-3">
               <div className="p-3 rounded-xl border border-amber-600/30 dark:border-amber-500/30 bg-amber-500/15 dark:bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200">
                 <div className="flex items-center gap-1.5 font-bold mb-1">
-                  <Sparkles className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <Layers className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                   <span>Trọn bộ 7 lá bài học giả (Thẻ 1 đến 7)</span>
                 </div>
                 <p className="text-[11px] text-amber-900/80 dark:text-amber-300/80">

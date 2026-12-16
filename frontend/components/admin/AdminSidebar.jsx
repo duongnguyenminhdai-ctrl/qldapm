@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import {
   ShieldCheck,
   PanelLeftClose,
-  Sparkles,
   ArrowLeft,
   ExternalLink,
   LogOut,
@@ -61,7 +60,6 @@ export function AdminSidebar({
                 </span>
                 <span className="text-[10px] font-mono text-amber-700 dark:text-[#c3a47b] uppercase tracking-widest font-semibold flex items-center gap-1">
                   <span>ADMIN PORTAL</span>
-                  <Sparkles className="h-2.5 w-2.5 text-amber-500 dark:text-amber-400" />
                 </span>
               </div>
             </Link>

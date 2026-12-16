@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Sparkles, Layers, Quote, Award, CheckCircle2, Clock } from "lucide-react";
+import { X, Layers, Quote, Award, CheckCircle2, Clock } from "lucide-react";
 import { ReflectiveCard } from "./ReflectiveCard";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,7 @@ export function CardDetailModal({ isOpen, onClose, card, count = 0 }) {
               />
             </div>
             <p className="mt-2.5 text-[11px] text-[#8C7E72] dark:text-[#786c5e] font-mono italic">
-              ✨ Rê chuột trên thẻ để thấy hiệu ứng quang học 3D
+              Rê chuột trên thẻ để thấy hiệu ứng quang học 3D
             </p>
           </div>
 

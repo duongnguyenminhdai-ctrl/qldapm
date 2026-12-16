@@ -9,7 +9,6 @@ import {
   FileText,
   Shield,
   Star,
-  Sparkles,
   Loader2,
   CalendarCheck,
 } from "lucide-react";
@@ -170,7 +169,7 @@ export default function PricingModal({ isOpen, onClose, user }) {
             <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-xs font-bold text-stone-950 flex items-center gap-1 shadow-sm">
               {isCurrentlyVip ? (
                 <>
-                  <Sparkles className="w-3 h-3 fill-current" />
+                  <Check className="w-3 h-3" />
                   <span>Đang hoạt động</span>
                 </>
               ) : (
@@ -237,7 +236,7 @@ export default function PricingModal({ isOpen, onClose, user }) {
                   </div>
                   <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-medium pt-1 border-t border-amber-500/20">
                     <span className="flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                      <CalendarCheck className="w-3.5 h-3.5 text-emerald-500" />
                       Sau gia hạn (+{addedDays} ngày):
                     </span>
                     <strong className="font-mono text-emerald-800 dark:text-emerald-300">
@@ -292,7 +291,7 @@ export default function PricingModal({ isOpen, onClose, user }) {
                   </>
                 ) : isCurrentlyVip ? (
                   <>
-                    <Sparkles className="w-4 h-4 text-stone-950" />
+                    <Crown className="w-4 h-4 text-stone-950" />
                     <span>
                       Gia hạn ngay — {selectedPackage ? new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(selectedPackage.amount) : "99,000 ₫"}
                     </span>

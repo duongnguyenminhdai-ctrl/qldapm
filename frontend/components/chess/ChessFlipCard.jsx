@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Sparkles, Crown } from "lucide-react";
+import { Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -146,10 +146,6 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
           >
             {/* Họa tiết viền cổ điển Dark Academia */}
             <div className="absolute inset-1.5 rounded-xl border border-amber-700/20 pointer-events-none" />
-            <div className="absolute top-2 left-2 text-[10px] text-amber-800/40">✦</div>
-            <div className="absolute top-2 right-2 text-[10px] text-amber-800/40">✦</div>
-            <div className="absolute bottom-2 left-2 text-[10px] text-amber-800/40">✦</div>
-            <div className="absolute bottom-2 right-2 text-[10px] text-amber-800/40">✦</div>
 
             {/* Header thẻ */}
             <div className="text-center pt-2">
@@ -165,7 +161,6 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
             <div className="relative my-auto flex flex-col items-center justify-center">
               <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-amber-100 to-amber-200/90 shadow-inner border border-amber-300">
                 <Crown className="h-12 w-12 text-amber-600 drop-shadow-[0_2px_8px_rgba(217,119,6,0.5)]" />
-                <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-500 animate-spin" style={{ animationDuration: "6s" }} />
               </div>
             </div>
 
@@ -195,10 +190,6 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
           >
             {/* Họa tiết viền huyền bí */}
             <div className="absolute inset-1.5 rounded-xl border border-amber-500/15 pointer-events-none" />
-            <div className="absolute top-2 left-2 text-[10px] text-amber-400/30">✦</div>
-            <div className="absolute top-2 right-2 text-[10px] text-amber-400/30">✦</div>
-            <div className="absolute bottom-2 left-2 text-[10px] text-amber-400/30">✦</div>
-            <div className="absolute bottom-2 right-2 text-[10px] text-amber-400/30">✦</div>
 
             {/* Header thẻ */}
             <div className="text-center pt-2">
@@ -214,7 +205,6 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
             <div className="relative my-auto flex flex-col items-center justify-center">
               <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#2A2019] to-[#120E0B] shadow-inner border border-amber-500/30 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
                 <Crown className="h-12 w-12 text-zinc-300 drop-shadow-[0_2px_12px_rgba(245,158,11,0.4)]" />
-                <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-400 animate-spin" style={{ animationDuration: "6s" }} />
               </div>
             </div>
 

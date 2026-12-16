@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FlashlightPasswordField, OwlMascot } from "./FlashlightPasswordField";
+import { AuthEmailField } from "./AuthEmailField";
+import { FlashlightPasswordField } from "./FlashlightPasswordField";
 import { authApi, setAuthSession, REVOKE_NOTICE_KEY } from "@/lib/api";
 import {
   normalizeEmailWithGmail,
@@ -123,40 +123,21 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         </div>
       ) : null}
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-        {/* Ô Email: Không gắn đèn pin, con cú đậu gọn gàng trên nhãn */}
-        <div className="relative">
-          <div className="flex items-center justify-between mb-1.5">
-            <label
-              htmlFor="email"
-              className="text-xs font-medium text-[#2D241E] dark:text-[#d8c8b4]"
-            >
-              Email
-            </label>
-            <div className="owl-wrapper scale-75 origin-bottom-right">
-              <OwlMascot />
-            </div>
-          </div>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            placeholder="vd: nguyenvana hoặc ban@gmail.com"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              clearFieldError("email");
-            }}
-            onBlur={() => {
-              const normalized = normalizeEmailWithGmail(email);
-              if (normalized && normalized !== email) {
-                setEmail(normalized);
-                clearFieldError("email");
-              }
-            }}
-            error={fieldErrors.email}
-          />
-        </div>
+        {/* Ô Email: Đồng bộ ngày/đêm, con cú đậu gọn sát mép trên bên phải */}
+        <AuthEmailField
+          id="email"
+          name="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError("email");
+          }}
+          onNormalize={(normalized) => {
+            setEmail(normalized);
+            clearFieldError("email");
+          }}
+          error={fieldErrors.email}
+        />
 
         {/* Ô Mật khẩu: Đèn pin cố định DUY NHẤT ở mép phải, hiển thị trọn vẹn khi click/hover */}
         <FlashlightPasswordField
@@ -214,15 +195,12 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
           )}
         </Button>
 
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-[#3a3128]" />
-          </div>
-          <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-            <span className="bg-[#201b18] px-2.5 text-[#75695e]">
-              Hoặc tiếp tục với
-            </span>
-          </div>
+        <div className="my-4 flex items-center gap-3">
+          <span className="h-px flex-1 bg-[#3a3128]/90 border-t border-[#3a3128]" />
+          <span className="text-[11px] uppercase tracking-wider text-[#75695e] shrink-0">
+            Hoặc tiếp tục với
+          </span>
+          <span className="h-px flex-1 bg-[#3a3128]/90 border-t border-[#3a3128]" />
         </div>
 
         <GoogleAuthButton

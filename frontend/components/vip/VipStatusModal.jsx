@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Crown,
   X,
-  Sparkles,
   ShieldCheck,
   Zap,
   Layers,
@@ -208,7 +207,7 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 text-xs font-serif font-bold tracking-wide hover:scale-105 active:scale-95 transition-all shadow-xs cursor-pointer"
                   title="Gia hạn thêm ngày vào hạn hiện tại"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
                   <span>Gia hạn ngay</span>
                 </button>
               </div>
@@ -245,7 +244,7 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
         {/* 3. Danh sách đặc quyền đang sở hữu */}
         <div className="space-y-3 mb-5 shrink-0">
           <h3 className="text-xs font-mono uppercase tracking-widest text-amber-400/90 font-semibold flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
             <span>Đặc quyền đang sở hữu</span>
           </h3>
 
@@ -294,7 +293,6 @@ export function VipStatusModal({ isOpen, onClose, user, onOpenPricing }) {
           >
             <Crown className="w-4 h-4" />
             <span>{isVipActive ? "Gia hạn Gói VIP" : "Mua Gói VIP"}</span>
-            <Sparkles className="w-3.5 h-3.5 opacity-90" />
           </button>
 
           {/* Nút phụ: Đến Kho Thẻ Bài */}

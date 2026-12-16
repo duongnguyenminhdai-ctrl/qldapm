@@ -11,7 +11,6 @@ import {
   Video,
   Plus,
   ArrowRight,
-  Sparkles,
   Lock,
   Globe,
   Radio,
@@ -327,7 +326,7 @@ export function HomeBentoGrid() {
         <section className="flex flex-col justify-between rounded-2xl border border-[#D4C9B6]/80 bg-[#F2EDE2]/90 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800/60 dark:bg-zinc-900/50 sm:p-8 lg:col-span-7">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-300">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" strokeWidth={1.75} />
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
               <span>Không gian học tập nhóm trực tuyến</span>
             </div>
 

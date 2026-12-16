@@ -140,6 +140,7 @@ export const FlashlightPasswordField = forwardRef(function FlashlightPasswordFie
           id={fieldId}
           name={name}
           type={isTorchActive ? "text" : "password"}
+          data-torch-active={isTorchActive ? "true" : undefined}
           placeholder={placeholder}
           required={required}
           autoComplete={autoComplete}

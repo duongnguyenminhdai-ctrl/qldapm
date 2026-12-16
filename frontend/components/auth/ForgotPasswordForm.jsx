@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthEmailField } from "@/components/auth/AuthEmailField";
 import { FlashlightPasswordField, OwlMascot } from "@/components/auth/FlashlightPasswordField";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { authApi } from "@/lib/api";
@@ -343,48 +344,35 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
           </div>
 
           {method === "EMAIL" ? (
-            <div className="relative">
-              <div className="flex items-center justify-between mb-1.5">
-                <label
-                  htmlFor="forgot-email"
-                  className="text-xs font-medium text-[#2D241E] dark:text-[#d8c8b4]"
-                >
-                  Email tài khoản
-                </label>
-                <div className="owl-wrapper scale-75 origin-bottom-right">
-                  <OwlMascot />
-                </div>
-              </div>
-              <Input
-                id="forgot-email"
-                type="email"
-                placeholder="vd: nguyenvana hoặc ban@gmail.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  clearError();
-                }}
-                onBlur={() => {
-                  const normalized = normalizeEmailWithGmail(email);
-                  if (normalized && normalized !== email) {
-                    setEmail(normalized);
-                    clearError();
-                  }
-                }}
-                required
-                autoFocus
-              />
-            </div>
+            <AuthEmailField
+              id="forgot-email"
+              name="email"
+              label="Email tài khoản"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearError();
+              }}
+              onNormalize={(normalized) => {
+                setEmail(normalized);
+                clearError();
+              }}
+              required
+              autoFocus
+            />
           ) : (
             <div className="relative">
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="relative flex items-end justify-between mb-1.5 min-h-[20px]">
                 <label
                   htmlFor="forgot-phone"
                   className="text-xs font-medium text-[#2D241E] dark:text-[#d8c8b4]"
                 >
                   Số điện thoại đã xác minh
                 </label>
-                <div className="owl-wrapper scale-75 origin-bottom-right">
+                <div
+                  className="owl-wrapper pointer-events-none absolute right-1 -bottom-[6px] z-20 scale-[0.72] origin-bottom-right"
+                  aria-hidden="true"
+                >
                   <OwlMascot />
                 </div>
               </div>

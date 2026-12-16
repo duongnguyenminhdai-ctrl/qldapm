@@ -6,7 +6,6 @@ import {
   Trophy,
   Scale,
   ShieldAlert,
-  Sparkles,
   AlertCircle,
   Clock,
   RotateCcw,
@@ -97,10 +96,6 @@ export default function GameOverModal({
               <div className="relative flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400 bg-gradient-to-b from-amber-500/20 to-amber-950/80 shadow-[0_0_30px_rgba(251,191,36,0.6)]">
                 <Trophy className="h-9 w-9 text-amber-300 animate-bounce" />
               </div>
-              <Sparkles
-                className="absolute -top-1 -right-1 h-5 w-5 text-amber-300 animate-spin"
-                style={{ animationDuration: "6s" }}
-              />
             </div>
 
             {/* Banner Vàng kim rực rỡ */}

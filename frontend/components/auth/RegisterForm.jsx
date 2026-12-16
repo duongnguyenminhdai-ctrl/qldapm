@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FlashlightPasswordField, OwlMascot } from "@/components/auth/FlashlightPasswordField";
+import { AuthEmailField } from "@/components/auth/AuthEmailField";
+import { FlashlightPasswordField } from "@/components/auth/FlashlightPasswordField";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { authApi, setAuthSession } from "@/lib/api";
@@ -209,40 +210,21 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
             error={fieldErrors.name}
           />
 
-          {/* Ô Email: Không gắn đèn pin, con cú đậu gọn gàng trên nhãn */}
-          <div className="relative">
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="email"
-                className="text-xs font-medium text-[#2D241E] dark:text-[#d8c8b4]"
-              >
-                Email
-              </label>
-              <div className="owl-wrapper scale-75 origin-bottom-right">
-                <OwlMascot />
-              </div>
-            </div>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="vd: nguyenvana hoặc ban@gmail.com"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                clearFieldError("email");
-              }}
-              onBlur={() => {
-                const normalized = normalizeEmailWithGmail(email);
-                if (normalized && normalized !== email) {
-                  setEmail(normalized);
-                  clearFieldError("email");
-                }
-              }}
-              error={fieldErrors.email}
-            />
-          </div>
+          {/* Ô Email: Đồng bộ ngày/đêm, con cú đậu gọn sát mép trên bên phải */}
+          <AuthEmailField
+            id="email"
+            name="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
+            onNormalize={(normalized) => {
+              setEmail(normalized);
+              clearFieldError("email");
+            }}
+            error={fieldErrors.email}
+          />
 
           {/* Ô Mật khẩu: Chứa chiếc đèn pin DUY NHẤT */}
           <FlashlightPasswordField

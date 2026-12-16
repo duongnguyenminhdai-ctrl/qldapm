@@ -14,7 +14,6 @@ import {
   Calendar,
   X,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";

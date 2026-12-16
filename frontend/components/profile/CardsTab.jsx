@@ -2,7 +2,6 @@
 
 import React, { useState, useRef } from "react";
 import {
-  Sparkles,
   Clock,
   Layers,
   Crown,
@@ -370,7 +369,7 @@ export function CardsTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-200/60 dark:border-amber-500/20 pb-3">
           <div>
             <h3 className="text-base font-serif font-bold text-[#2D241E] dark:text-[#f5ede3] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Kho Thẻ Bài Học Giả (Chroma Grid)</span>
             </h3>
             <p className="text-xs text-[#6e6358] dark:text-[#a89b8d]">

@@ -22,18 +22,8 @@ import {
 import { adminApi } from "@/lib/api";
 import { AdminRevenueAnalytics } from "./AdminRevenueAnalytics";
 
-const TIME_RANGES = [
-  { id: "all", label: "Toàn thời gian" },
-  { id: "week", label: "Tuần này" },
-  { id: "month", label: "Tháng này" },
-  { id: "year", label: "Năm nay" },
-];
-
 export function AdminOverviewTab({ stats, loading }) {
-  // 1. Quản lý Mốc thời gian Doanh thu
-  const [revenueRange, setRevenueRange] = useState("all");
-
-  // 2. Quản lý Bảng Giao dịch VNPay (Search, Filter, Sort, Pagination)
+  // Quản lý Bảng Giao dịch VNPay (Search, Filter, Sort, Pagination)
   const [transactions, setTransactions] = useState([]);
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -121,11 +111,9 @@ export function AdminOverviewTab({ stats, loading }) {
     successTransactions = 0,
   } = stats;
 
-  // Lấy dữ liệu doanh thu tương ứng với mốc thời gian được chọn
-  const activeRevenueData = revenueByRange[revenueRange] || {
-    total: totalRevenue,
-    count: successTransactions,
-  };
+  // Tổng doanh thu & số giao dịch thành công toàn thời gian
+  const allTimeRevenue = revenueByRange?.all?.total ?? totalRevenue;
+  const allTimeTransactions = revenueByRange?.all?.count ?? successTransactions;
 
   return (
     <div className="space-y-6">
@@ -154,46 +142,26 @@ export function AdminOverviewTab({ stats, loading }) {
           </div>
         </div>
 
-        {/* Metric 2: Doanh thu VNPay (Có bộ chọn mốc thời gian Tuần / Tháng / Năm / Toàn bộ) */}
-        <div className="rounded-2xl border border-amber-300/80 dark:border-[#c3a47b]/40 bg-white/90 dark:bg-[#201b18]/85 backdrop-blur-md p-4 transition-all duration-200 hover:border-amber-400 dark:hover:border-[#c3a47b]/60 shadow-sm flex flex-col justify-between relative overflow-hidden">
-          <div className="flex items-center justify-between gap-1">
+        {/* Metric 2: Tổng doanh thu VNPay (Toàn thời gian) */}
+        <div className="rounded-2xl border border-amber-300/80 dark:border-[#c3a47b]/40 bg-white/90 dark:bg-[#201b18]/85 backdrop-blur-md p-4 transition-all duration-200 hover:border-amber-400 dark:hover:border-[#c3a47b]/60 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-amber-900 dark:text-[#e8cca4] font-serif">
-              Doanh thu VNPay
+              Tổng doanh thu VNPay
             </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-              <DollarSign className="h-3.5 w-3.5" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              <DollarSign className="h-4 w-4" />
             </div>
-          </div>
-
-          {/* Bộ chọn mốc thời gian */}
-          <div className="mt-2.5 flex items-center gap-1 p-0.5 rounded-lg bg-amber-100/70 dark:bg-[#161311] border border-amber-200/80 dark:border-[#3a3128]/80 text-[10px]">
-            {TIME_RANGES.map((r) => {
-              const isSelected = revenueRange === r.id;
-              return (
-                <button
-                  key={r.id}
-                  onClick={() => setRevenueRange(r.id)}
-                  className={`flex-1 py-0.5 rounded text-center font-medium transition ${
-                    isSelected
-                      ? "bg-amber-600 text-white dark:bg-[#c3a47b] dark:text-[#141210] shadow-xs font-semibold"
-                      : "text-stone-600 dark:text-[#a89b8d] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
           </div>
 
           <div className="mt-3">
             <span className="text-2xl font-serif font-bold tracking-tight text-amber-700 dark:text-amber-300">
-              {formatVnd(activeRevenueData.total)}
+              {formatVnd(allTimeRevenue)}
             </span>
             <p className="mt-1 text-xs text-stone-500 dark:text-[#75695e]">
               <span className="text-amber-800 dark:text-[#e8cca4] font-medium font-mono">
-                {activeRevenueData.count}
+                {allTimeTransactions}
               </span>{" "}
-              giao dịch thành công
+              giao dịch thành công (toàn thời gian)
             </p>
           </div>
         </div>

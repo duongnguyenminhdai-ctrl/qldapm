@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, Shield, Flame, Award, Clock, Star } from "lucide-react";
+import { Shield, Flame, Award, Clock, Star } from "lucide-react";
 import { TITLE_STYLE_MAP } from "@/lib/titlesConfig";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +30,11 @@ export default function UserTitleBadge({
   };
 
   const getIcon = () => {
-    if (meta.tag === "Tu tiên") return Sparkles;
+    if (meta.tag === "Tu tiên") return Star;
     if (meta.tag === "Quân hàm" || meta.tag === "Lục quân") return Shield;
     if (meta.tag === "Hải quân" || meta.tag === "Ngũ sao") return Star;
     if (meta.tag === "Gói Pro" || meta.tag?.includes("Pro")) return Award;
-    return Sparkles;
+    return Award;
   };
 
   const IconComponent = getIcon();

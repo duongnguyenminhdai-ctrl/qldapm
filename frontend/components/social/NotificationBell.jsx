@@ -10,7 +10,6 @@ import {
   FileText,
   DoorOpen,
   Flame,
-  Sparkles,
   MessageSquare,
   UserCheck,
   X,
@@ -545,7 +544,7 @@ export function NotificationBell({ user }) {
         return <Gift className="h-4 w-4 text-amber-400" strokeWidth={ICON_STROKE} />;
       case "SYSTEM":
       default:
-        return <Sparkles className="h-4 w-4 text-purple-500" strokeWidth={ICON_STROKE} />;
+        return <Bell className="h-4 w-4 text-purple-500" strokeWidth={ICON_STROKE} />;
     }
   };
 

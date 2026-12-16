@@ -309,7 +309,6 @@ export function VAIChatSection({
             >
               <Crown className="w-4 h-4" />
               <span>Nâng Cấp VIP Để Trò Chuyện</span>
-              <Sparkles className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : messages.length === 0 ? (

@@ -9,7 +9,6 @@ import {
   Eye,
   Lock,
   Globe,
-  Sparkles,
   RefreshCw,
   Copy,
   Check,

@@ -14,7 +14,6 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -529,7 +528,6 @@ export function AmbientSoundWidget({ className }) {
           {/* Quick Presets Bar */}
           <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-b border-stone-200 bg-stone-100/60 dark:border-zinc-800/50 dark:bg-zinc-900/40 scrollbar-quiet">
             <span className="flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-500 shrink-0 mr-0.5">
-              <Sparkles className="h-3 w-3 text-amber-500" strokeWidth={ICON_STROKE} />
               Gợi ý:
             </span>
             {PRESETS.map((p) => {

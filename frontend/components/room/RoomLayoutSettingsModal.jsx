@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useId } from "react";
-import { X, LayoutGrid, Grid2X2, Grid3X3, Sparkles } from "lucide-react";
+import { X, LayoutGrid, Grid2X2, Grid3X3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const TILE_STEPS = [6, 9, 16, 30, 42, 49];
@@ -10,25 +10,21 @@ export const LAYOUT_MODES = [
   {
     id: "auto",
     title: "Tự động (linh động)",
-    hasSparkle: true,
     description: "Tối ưu hóa bố cục linh hoạt theo số người và nội dung chia sẻ",
   },
   {
     id: "grid",
     title: "Ô (cũ)",
-    hasSparkle: false,
     description: "Hiển thị tất cả thành viên theo dạng lưới ô đều nhau",
   },
   {
     id: "spotlight",
     title: "Tiêu điểm",
-    hasSparkle: false,
     description: "Chỉ hiển thị 1 ô lớn toàn màn hình cho người nói hoặc màn hình chia sẻ",
   },
   {
     id: "sidebar",
     title: "Thanh bên",
-    hasSparkle: false,
     description: "Người nói hoặc màn hình chia sẻ ở khung chính, thành viên khác ở cột bên phải",
   },
 ];
@@ -131,9 +127,6 @@ export function RoomLayoutSettingsModal({
                     <span className="text-sm font-medium text-stone-800 dark:text-stone-200">
                       {mode.title}
                     </span>
-                    {mode.hasSparkle && (
-                      <Sparkles className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 fill-current" />
-                    )}
                   </div>
                 </div>
 

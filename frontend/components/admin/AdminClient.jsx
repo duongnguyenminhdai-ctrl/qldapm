@@ -19,7 +19,6 @@ import {
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
 } from "lucide-react";
 import { getStoredUser, clearAuthSession, adminApi } from "@/lib/api";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";

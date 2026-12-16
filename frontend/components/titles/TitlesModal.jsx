@@ -8,7 +8,6 @@ import {
   Flame,
   Clock,
   Crown,
-  Sparkles,
   Shield,
   Star,
   Award,
@@ -427,7 +426,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
         {/* Category Tabs */}
         <div className="px-6 pt-3 pb-2 border-b border-amber-900/10 dark:border-amber-500/20 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
           {[
-            { id: "ALL", label: "Tất cả", icon: Sparkles },
+            { id: "ALL", label: "Tất cả", icon: Award },
             { id: "STREAK", label: "Chuỗi ngày", icon: Flame },
             { id: "HOURS", label: "Tổng giờ học", icon: Clock },
             { id: "PRO", label: "Gói Pro", icon: Crown },

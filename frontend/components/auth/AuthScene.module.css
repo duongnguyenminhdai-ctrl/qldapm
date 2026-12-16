@@ -228,10 +228,14 @@
 }
 
 /* Day Mode Styling Overrides for Inputs & Form Typography */
-.sceneCardDay input:not([type="checkbox"]):not([type="radio"]) {
+.sceneCardDay input:not([type="checkbox"]):not([type="radio"]):not([data-torch-active="true"]) {
   background-color: #EFEAE0 !important;
   border-color: #CFC3AE !important;
   color: #2E2620 !important;
+}
+
+.sceneCardDay input:not([type="checkbox"]):not([type="radio"]):not([data-torch-active="true"]):focus {
+  border-color: #9C7440 !important;
 }
 
 .sceneCardDay input::placeholder {
@@ -240,6 +244,43 @@
 
 .sceneCardDay label {
   color: #3E3228 !important;
+}
+
+.sceneCardDay input:-webkit-autofill,
+.sceneCardDay input:-webkit-autofill:hover,
+.sceneCardDay input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #EFEAE0 inset !important;
+  -webkit-text-fill-color: #2E2620 !important;
+  caret-color: #2E2620;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Night Mode Styling Overrides for Inputs, Labels & Browser Autofill */
+.sceneCardNight input:not([type="checkbox"]):not([type="radio"]):not([data-torch-active="true"]) {
+  background-color: #141210 !important;
+  border-color: #3a3128 !important;
+  color: #f5ede3 !important;
+}
+
+.sceneCardNight input:not([type="checkbox"]):not([type="radio"]):not([data-torch-active="true"]):focus {
+  border-color: #c3a47b !important;
+}
+
+.sceneCardNight input::placeholder {
+  color: #75695e !important;
+}
+
+.sceneCardNight label {
+  color: #d8c8b4 !important;
+}
+
+.sceneCardNight input:-webkit-autofill,
+.sceneCardNight input:-webkit-autofill:hover,
+.sceneCardNight input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #141210 inset !important;
+  -webkit-text-fill-color: #f5ede3 !important;
+  caret-color: #f5ede3;
+  transition: background-color 9999s ease-out 0s;
 }
 
 .sceneCardDay .border-\[\#3a3128\] {
