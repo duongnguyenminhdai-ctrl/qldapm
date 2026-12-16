@@ -312,7 +312,7 @@ export function Intro2Experience({ onComplete } = {}) {
     const token = getAuthToken();
     const hasSession = Boolean(user && token);
     if (hasSession) {
-      showPageCurtain("Đang vào không gian học tập...", { hold: false });
+      showPageCurtain("Đang vào không gian học tập...", { hold: true });
     }
     router.push(hasSession ? "/dashboard" : "/login");
   }, [onComplete, router]);

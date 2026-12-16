@@ -23,7 +23,7 @@ function HomeContent() {
     const user = getStoredUser();
     const token = getAuthToken();
     if (user && token) {
-      showPageCurtain("Đang vào không gian học tập...", { hold: false });
+      showPageCurtain("Đang vào không gian học tập...", { hold: true });
       router.push(bookParam ? `/dashboard?book=${bookParam}` : "/dashboard");
     } else {
       if (typeof window !== "undefined") {

@@ -52,8 +52,11 @@ export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
                   token: res.data.token,
                   user: res.data.user,
                 });
-                showPageCurtain("Đang vào không gian học tập...", { hold: false });
-                router.push(callbackUrl === "/" ? "/dashboard" : callbackUrl);
+                const nextTarget = callbackUrl === "/" ? "/dashboard" : callbackUrl;
+                const isManagedTarget =
+                  nextTarget.startsWith("/dashboard") || nextTarget.startsWith("/room/");
+                showPageCurtain("Đang vào không gian học tập...", { hold: isManagedTarget });
+                router.push(nextTarget);
                 router.refresh();
               } else {
                 hidePageCurtain({ fast: true });

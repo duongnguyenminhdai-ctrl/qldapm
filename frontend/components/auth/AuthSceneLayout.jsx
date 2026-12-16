@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { resetIntroGate } from "@/lib/introGate";
 import { AuthSceneProvider, useAuthScene } from "./AuthSceneContext";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
@@ -265,7 +266,8 @@ function AuthSceneCardInner({
               </button>
             ) : (
               <Link
-                href="/dashboard"
+                href="/"
+                onClick={() => resetIntroGate()}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-black/30 hover:bg-black/50 backdrop-blur-md border border-white/15 transition-colors cursor-pointer"
               >
                 <span>←</span>
@@ -317,13 +319,31 @@ function AuthSceneCardInner({
         >
           {/* Header Branding */}
           <div className="mb-5 text-center">
-            <Link href="/dashboard" className="inline-block mb-2.5">
-              <img
-                src="/image/logo.png"
-                alt="Virtual Study Room Logo"
-                className="h-10 sm:h-11 w-auto object-contain mx-auto drop-shadow-md hover:scale-105 transition-transform duration-200"
-              />
-            </Link>
+            {onBackToIntro ? (
+              <button
+                type="button"
+                onClick={onBackToIntro}
+                className="inline-block mb-2.5 cursor-pointer"
+              >
+                <img
+                  src="/image/logo.png"
+                  alt="Virtual Study Room Logo"
+                  className="h-10 sm:h-11 w-auto object-contain mx-auto drop-shadow-md hover:scale-105 transition-transform duration-200"
+                />
+              </button>
+            ) : (
+              <Link
+                href="/"
+                onClick={() => resetIntroGate()}
+                className="inline-block mb-2.5"
+              >
+                <img
+                  src="/image/logo.png"
+                  alt="Virtual Study Room Logo"
+                  className="h-10 sm:h-11 w-auto object-contain mx-auto drop-shadow-md hover:scale-105 transition-transform duration-200"
+                />
+              </Link>
+            )}
 
             <h1
               className={cn(

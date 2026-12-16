@@ -134,7 +134,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
           user: result.data.user,
         });
 
-        showPageCurtain("Đang vào không gian học tập...", { hold: false });
+        showPageCurtain("Đang vào không gian học tập...", { hold: true });
         router.push("/dashboard");
         router.refresh();
         return;

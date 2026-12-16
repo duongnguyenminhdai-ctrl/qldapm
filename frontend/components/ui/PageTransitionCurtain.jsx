@@ -151,7 +151,7 @@ export function GlobalPageTransitionCurtain() {
 
       const elapsed = performance.now() - shownAtRef.current;
       const minHoldMs = fast ? 120 : 380;
-      const delay = Math.max(0, minHoldMs - elapsed);
+      const delay = Math.max(fast ? 0 : 40, minHoldMs - elapsed);
 
       minWaitTimerRef.current = window.setTimeout(() => {
         minWaitTimerRef.current = null;
@@ -168,12 +168,14 @@ export function GlobalPageTransitionCurtain() {
       const wasHidden = phaseRef.current === "idle" || phaseRef.current === "lifting";
 
       heldRef.current = Boolean(hold);
-      setSubtitle(nextSubtitle || "");
       setFastLift(false);
 
       if (wasHidden) {
         shownAtRef.current = performance.now();
         setAnimKey((k) => k + 1);
+        setSubtitle(nextSubtitle || "");
+      } else if (nextSubtitle) {
+        setSubtitle(nextSubtitle);
       }
 
       setPhase("showing");
@@ -233,7 +235,9 @@ export function GlobalPageTransitionCurtain() {
         // Intro tại "/" và "/intro2" đã có rèm mở đầu riêng của BookShelf3D
         if (url.pathname === "/" || url.pathname === "/intro2") return;
 
-        triggerShow("", { hold: false });
+        const isManagedRoute =
+          url.pathname === "/dashboard" || url.pathname.startsWith("/room/");
+        triggerShow("", { hold: isManagedRoute });
       } catch (_) {}
     };
 

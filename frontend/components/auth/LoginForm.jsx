@@ -98,7 +98,9 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         user: result.data?.user,
       });
 
-      showPageCurtain("Đang vào không gian học tập...", { hold: false });
+      const isManagedTarget =
+        callbackUrl.startsWith("/dashboard") || callbackUrl.startsWith("/room/");
+      showPageCurtain("Đang vào không gian học tập...", { hold: isManagedTarget });
       router.push(callbackUrl);
       router.refresh();
     } catch (error) {

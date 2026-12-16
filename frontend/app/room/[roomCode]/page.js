@@ -213,10 +213,13 @@ export default function RoomPage() {
     } else {
       hidePageCurtain();
     }
+  }, [status]);
+
+  useEffect(() => {
     return () => {
       hidePageCurtain();
     };
-  }, [status]);
+  }, []);
 
   if (status === "loading") {
     return <RoomSkeleton />;

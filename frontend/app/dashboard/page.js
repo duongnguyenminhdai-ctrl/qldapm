@@ -65,10 +65,13 @@ export default function DashboardPage() {
     } else {
       hidePageCurtain();
     }
+  }, [isLoading]);
+
+  useEffect(() => {
     return () => {
       hidePageCurtain();
     };
-  }, [isLoading]);
+  }, []);
 
   if (isLoading || !isAuthenticated) {
     return <div className="fixed inset-0 bg-[#EAE4D7] dark:bg-[#141210]" />;
