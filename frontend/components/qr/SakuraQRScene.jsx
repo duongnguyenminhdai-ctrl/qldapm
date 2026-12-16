@@ -1373,7 +1373,7 @@ export function SakuraQRScene({
         <button
           type="button"
           onClick={() => apiRef.current?.toggleQR()}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#d4a9af]/65 bg-[#faf2ef]/90 px-3.5 py-1.5 text-xs font-semibold text-[var(--sakura-deep)] shadow-sm backdrop-blur-md transition hover:brightness-95 active:scale-95 dark:border-[#c8707c]/35 dark:bg-[#2a1f20]/90 dark:text-[var(--sakura-tint)] cursor-pointer"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#d4a9af]/65 bg-[#faf2ef]/90 px-3.5 py-1.5 text-xs font-semibold text-[var(--sakura-deep)] shadow-sm backdrop-blur-md transition hover:brightness-95 active:scale-95 dark:border-white/15 dark:bg-[#1a1513]/90 dark:text-[var(--sakura-tint)] dark:shadow-md dark:shadow-black/30 cursor-pointer"
         >
           <svg
             className="h-3.5 w-3.5 shrink-0"
@@ -1396,7 +1396,7 @@ export function SakuraQRScene({
         <div
           role="toolbar"
           aria-label="Điều khiển Sakura QR"
-          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#d6bbb7]/70 bg-[#f0e0dc]/85 p-1 shadow-sm backdrop-blur-md dark:border-[#c8707c]/25 dark:bg-[#231a1b]/88"
+          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#d6bbb7]/70 bg-[#f0e0dc]/85 p-1 shadow-sm backdrop-blur-md dark:border-[#3a3128] dark:bg-[#1a1513]/90 dark:shadow-lg dark:shadow-black/40"
         >
           <button
             type="button"
@@ -1405,8 +1405,8 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               swatchesOpen
-                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
-                : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-sm ring-1 ring-[#d4a9af]/45 dark:bg-[#2c2420] dark:text-[var(--sakura-tint)] dark:ring-1 dark:ring-white/15 dark:shadow-sm"
+                : "text-[#5D5147] hover:bg-white/55 hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-white/10 dark:hover:text-[#f5ede3]"
             )}
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -1428,8 +1428,8 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               autoBloom
-                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
-                : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-sm ring-1 ring-[#d4a9af]/45 dark:bg-[#2c2420] dark:text-[var(--sakura-tint)] dark:ring-1 dark:ring-white/15 dark:shadow-sm"
+                : "text-[#5D5147] hover:bg-white/55 hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-white/10 dark:hover:text-[#f5ede3]"
             )}
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -1440,7 +1440,7 @@ export function SakuraQRScene({
                 <path d="M6.5 19.8c-1.5-1.1-1.4-3.1 0-4.4l2.2-2.2 1.6 2.2 2.5 1-1.7 2.6c-1.1 1.6-3.2 1.9-4.6.8Z" />
                 <path d="M3 9.2c.6-1.8 2.5-2.1 4.2-1.2L10 9.4l-1.6 2.2-.1 2.7-3-.9C3.4 12.8 2.4 11 3 9.2Z" />
               </g>
-              <circle cx="12" cy="12" r="2.2" fill="#f6e8e5" />
+              <circle cx="12" cy="12" r="2.2" className="fill-[#f0e0dc] dark:fill-[#1a1513]" />
             </svg>
             <span>Tự nở</span>
           </button>
@@ -1452,8 +1452,8 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer",
               breeze
-                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
-                : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-sm ring-1 ring-[#d4a9af]/45 dark:bg-[#2c2420] dark:text-[var(--sakura-tint)] dark:ring-1 dark:ring-white/15 dark:shadow-sm"
+                : "text-[#5D5147] hover:bg-white/55 hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-white/10 dark:hover:text-[#f5ede3]"
             )}
           >
             <svg
@@ -1481,8 +1481,8 @@ export function SakuraQRScene({
             className={cn(
               "inline-flex items-center justify-center rounded-full px-2.5 py-1.5 transition cursor-pointer",
               soundOn
-                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-xs dark:bg-[#3a2a2c] dark:text-[var(--sakura-tint)]"
-                : "text-[#6f5555] hover:bg-white/45 dark:text-[#cbb2b5] dark:hover:bg-white/10"
+                ? "bg-[#faf5f3] text-[var(--sakura-deep)] shadow-sm ring-1 ring-[#d4a9af]/45 dark:bg-[#2c2420] dark:text-[var(--sakura-tint)] dark:ring-1 dark:ring-white/15 dark:shadow-sm"
+                : "text-[#5D5147] hover:bg-white/55 hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-white/10 dark:hover:text-[#f5ede3]"
             )}
           >
             {soundOn ? (
@@ -1525,7 +1525,7 @@ export function SakuraQRScene({
           className={cn(
             "flex items-center justify-center gap-2.5 rounded-full border px-3 backdrop-blur-md transition-all duration-300",
             swatchesOpen
-              ? "pointer-events-auto max-h-16 overflow-visible border-[#d6bbb7]/75 bg-[#faf2ef]/90 py-2 opacity-100 shadow-sm dark:border-[#c8707c]/30 dark:bg-[#231a1b]/90"
+              ? "pointer-events-auto max-h-16 overflow-visible border-[#d6bbb7]/75 bg-[#faf2ef]/90 py-2 opacity-100 shadow-sm dark:border-[#3a3128] dark:bg-[#1a1513]/95 dark:shadow-lg dark:shadow-black/40"
               : "pointer-events-none max-h-0 overflow-hidden border-transparent bg-transparent py-0 opacity-0"
           )}
         >

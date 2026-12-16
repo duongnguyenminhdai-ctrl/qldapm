@@ -97,7 +97,7 @@ export function RoomQRCodeModal({
         className="max-w-lg max-h-[92dvh] overflow-y-auto overflow-x-hidden border-[#D4C9B6] bg-[#F2EDE2] p-4 sm:p-5 text-[#2E2620] shadow-2xl backdrop-blur-md dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3]"
       >
         <DialogHeader className="text-center sm:text-center space-y-1">
-          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d4a9af]/60 bg-[#f6e8e5] text-[var(--sakura-deep)] dark:border-[#c8707c]/30 dark:bg-[#2a1f20] dark:text-[var(--sakura-tint)] transition-colors">
+          <div className="mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d4a9af]/60 bg-[#f6e8e5] text-[var(--sakura-deep)] dark:border-[#3a3128] dark:bg-[#241e1b] dark:text-[var(--sakura-tint)] transition-colors">
             <QrCode className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <DialogTitle className="font-serif text-lg font-bold text-[#2E2620] dark:text-[#f5ede3]">
@@ -139,7 +139,7 @@ export function RoomQRCodeModal({
             </div>
 
             {isApprovalRequired ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-600/35 bg-amber-500/12 px-2.5 py-1 text-[11px] font-medium text-amber-900 dark:text-[#e8cca4]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-600/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-900 dark:text-[#e8cca4]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Có xét duyệt</span>
               </div>
@@ -177,7 +177,7 @@ export function RoomQRCodeModal({
               type="button"
               variant="outline"
               onClick={handleShare}
-              className="gap-1.5 border-[#d4a9af]/70 bg-[#f5e6e3] text-xs font-medium text-[var(--sakura-deep)] hover:bg-[#edd7d3] dark:border-[#c8707c]/35 dark:bg-[#2a1f20] dark:text-[var(--sakura-tint)] dark:hover:bg-[#382729] transition-colors"
+              className="gap-1.5 border-[#d4a9af]/70 bg-[#f5e6e3] text-xs font-medium text-[var(--sakura-deep)] hover:bg-[#edd7d3] dark:border-[#3a3128] dark:bg-[#241e1b] dark:text-[var(--sakura-tint)] dark:hover:bg-[#2e2622] transition-colors"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Chia sẻ</span>
