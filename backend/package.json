@@ -7,6 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node scripts/smoke-check.js",
+    "test:integration": "node scripts/integration-test.js",
     "clean-rooms": "node src/utils/cleanTestRooms.js"
   },
   "keywords": [
