@@ -4170,8 +4170,10 @@ const initSocket = (io) => {
           roomCode = data;
         }
 
+        let normalizedCode = "";
+
         if (roomCode) {
-          let normalizedCode = roomCode.trim().toUpperCase();
+          normalizedCode = roomCode.trim().toUpperCase();
 
           // Nếu roomCode truyền vào là MongoDB ObjectId 24 ký tự hex, tìm roomCode thật
           if (normalizedCode.match(/^[0-9A-F]{24}$/i)) {
@@ -4442,7 +4444,7 @@ const initSocket = (io) => {
             ) {
               activeRoomSessions.delete(uIdKey);
               console.log(
-                `[Socket Session] Đã xóa activeRoomSession của user ${uIdKey} khi tất cả thiết bị rời phòng ${normalizedCode}`
+                `[Socket Session] Đã xóa activeRoomSession của user ${uIdKey} khi tất cả thiết bị rời phòng ${normalizedCode || current.roomCode || ""}`
               );
             }
           }
