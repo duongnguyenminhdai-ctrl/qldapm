@@ -500,25 +500,25 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
     return (
       <div
         className={cn(
-          "fixed z-50 flex flex-col border border-amber-500/30 bg-[#16120f]/98 shadow-2xl backdrop-blur-md transition-all duration-200 overflow-hidden",
+          "fixed z-50 flex flex-col border border-[#D4C9B6] dark:border-amber-500/30 bg-[#F2EDE2]/95 dark:bg-[#16120f]/95 shadow-2xl backdrop-blur-md transition-all duration-200 overflow-hidden text-[#2E2620] dark:text-[#f5ede3]",
           "w-[94vw] max-h-[85dvh] mx-auto rounded-2xl inset-x-0 bottom-2.5 sm:inset-x-auto sm:right-6 sm:bottom-0 sm:w-96 sm:mx-0 sm:rounded-b-none",
           isMinimized ? "h-12" : "h-[80vh] sm:h-[30rem]"
         )}
       >
         {isMinimized ? (
-          <div className="flex h-12 items-center justify-between border-b border-amber-500/20 px-3.5 bg-gradient-to-r from-amber-500/10 via-transparent to-transparent">
+          <div className="flex h-12 items-center justify-between border-b border-[#D4C9B6] dark:border-amber-500/20 px-3.5 bg-gradient-to-r from-[#9C7440]/15 via-transparent to-transparent dark:from-amber-500/10">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="relative shrink-0">
                 <div className="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_8px_rgba(245,158,11,0.35)]">
-                  <div className="w-full h-full rounded-full bg-[#181310] flex items-center justify-center">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300 drop-shadow-[0_0_4px_rgba(251,191,36,0.85)]" />
+                  <div className="w-full h-full rounded-full bg-[#F2EDE2] dark:bg-[#181310] flex items-center justify-center">
+                    <Sparkles className="w-3.5 h-3.5 text-[#9C7440] dark:text-amber-300" />
                   </div>
                 </div>
-                <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-zinc-950 bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.8)]" />
+                <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-[#F2EDE2] dark:ring-zinc-950 bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.8)]" />
               </div>
               <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                <p className="truncate text-xs font-serif font-bold text-amber-200">V AI</p>
-                <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                <p className="truncate text-xs font-serif font-bold text-[#855D2B] dark:text-amber-200">V AI</p>
+                <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase bg-[#9C7440]/15 text-[#855D2B] border border-[#9C7440]/40 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40">
                   AI Agent
                 </span>
               </div>
@@ -527,7 +527,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
               <button
                 type="button"
                 onClick={() => setIsMinimized(false)}
-                className="rounded-lg p-1 text-stone-400 hover:bg-stone-800 hover:text-stone-100 cursor-pointer"
+                className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
                 title="Mở rộng cửa sổ"
               >
                 <Minus className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
@@ -535,7 +535,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1 text-stone-400 hover:bg-stone-800 hover:text-stone-100 cursor-pointer"
+                className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 cursor-pointer"
                 title="Đóng cửa sổ"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
@@ -570,18 +570,18 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
       ref={chatContainerRef}
       onPaste={handlePaste}
       className={cn(
-        "fixed z-50 flex flex-col border border-zinc-800/80 bg-zinc-950/95 shadow-2xl backdrop-blur-sm transition-all duration-200",
+        "fixed z-50 flex flex-col border border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#16120f]/95 dark:text-[#f5ede3] shadow-2xl backdrop-blur-sm transition-all duration-200",
         "w-[94vw] max-h-[85dvh] mx-auto rounded-2xl inset-x-0 bottom-2.5 sm:inset-x-auto sm:right-6 sm:bottom-0 sm:w-96 sm:mx-0 sm:rounded-b-none",
         isMinimized ? "h-12" : "h-[80vh] sm:h-[28rem]"
       )}
     >
       {/* Header */}
-      <div className="flex h-12 items-center justify-between border-b border-zinc-800/60 px-3.5">
+      <div className="flex h-12 items-center justify-between border-b border-[#D4C9B6] dark:border-[#2d2620] px-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative">
-            <Avatar className="h-7 w-7 border border-zinc-800">
+            <Avatar className="h-7 w-7 border border-[#D4C9B6] dark:border-[#3a3128]">
               <AvatarImage src={isGroup ? "" : partner?.avatar} />
-              <AvatarFallback className="text-[10px] bg-zinc-800 text-zinc-300">
+              <AvatarFallback className="text-[10px] bg-[#E5DEC9] text-[#5D5147] dark:bg-[#26201c] dark:text-[#d8c8b4]">
                 {isGroup ? (
                   <Users className="h-3.5 w-3.5" />
                 ) : (
@@ -591,16 +591,16 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
             </Avatar>
             {!isGroup && (
               <span
-                className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-zinc-950 ${
-                  isOnline ? "bg-emerald-500" : "bg-zinc-600"
+                className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-[#F2EDE2] dark:ring-[#16120f] ${
+                  isOnline ? "bg-emerald-500" : "bg-[#A89B8D] dark:bg-zinc-600"
                 }`}
               />
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-zinc-100">{title}</p>
+            <p className="truncate text-xs font-semibold text-[#2E2620] dark:text-[#f5ede3]">{title}</p>
             {!isGroup && (
-              <p className="text-[10px] text-zinc-500">
+              <p className="text-[10px] text-[#7A6E63] dark:text-[#8C7E72]">
                 {isOnline ? "Đang hoạt động" : "Ngoại tuyến"}
               </p>
             )}
@@ -611,7 +611,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
           <button
             type="button"
             onClick={() => setIsDeleteModalOpen(true)}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-rose-950/40 hover:text-rose-400 transition-colors"
+            className="rounded-lg p-1 text-[#5D5147] hover:bg-rose-500/15 hover:text-rose-700 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
             title="Xóa cuộc trò chuyện này"
             aria-label="Xóa cuộc trò chuyện"
           >
@@ -621,7 +621,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
             <button
               type="button"
               onClick={() => setIsUnfriendModalOpen(true)}
-              className="rounded-lg p-1 text-zinc-400 hover:bg-rose-950/40 hover:text-rose-400 transition-colors"
+              className="rounded-lg p-1 text-[#5D5147] hover:bg-rose-500/15 hover:text-rose-700 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors cursor-pointer"
               title={`Hủy kết bạn với ${partner.name || "người dùng"}`}
               aria-label="Hủy kết bạn"
             >
@@ -630,14 +630,14 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
           )}
           <button
             onClick={() => setIsMinimized(!isMinimized)}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:text-zinc-400 dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] cursor-pointer"
             aria-label="Thu nhỏ"
           >
             <Minus className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
           </button>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:text-zinc-400 dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] cursor-pointer"
             aria-label="Đóng chat"
           >
             <X className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
@@ -650,10 +650,10 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
         <>
           <div className="overflow-y-auto flex-1 p-3 space-y-2.5">
             {messages.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center text-center text-zinc-500">
-                <MessageSquare className="h-6 w-6 text-zinc-700 mb-1" strokeWidth={1.5} />
+              <div className="flex h-full flex-col items-center justify-center text-center text-[#5D5147] dark:text-[#8C7E72]">
+                <MessageSquare className="h-6 w-6 text-[#9C7440]/50 dark:text-zinc-700 mb-1" strokeWidth={1.5} />
                 <p className="text-xs">Bắt đầu cuộc trò chuyện ngay!</p>
-                <p className="text-[10px] text-zinc-600 mt-1">
+                <p className="text-[10px] text-[#7A6E63] dark:text-zinc-500 mt-1">
                   (Dán ảnh Ctrl + V hoặc tải ảnh trực tiếp)
                 </p>
               </div>
@@ -672,19 +672,19 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                       className={`flex flex-col ${isMe ? "items-end" : "items-start"} gap-0.5`}
                     >
                       {!isMe && isGroup && (
-                        <span className="mb-0.5 text-[10px] text-zinc-500 px-1">
+                        <span className="mb-0.5 text-[10px] text-[#7A6E63] dark:text-zinc-500 px-1">
                           {msg.sender?.name || "Thành viên"}
                         </span>
                       )}
-                      <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-zinc-700/60 bg-transparent px-3 py-1.5 text-xs italic text-zinc-500 select-none">
-                        <RotateCcw className="h-3 w-3 shrink-0 text-zinc-600" />
+                      <div className="inline-flex items-center gap-1.5 rounded-2xl border border-dashed border-[#CFC3AE] dark:border-zinc-700/60 bg-transparent px-3 py-1.5 text-xs italic text-[#7A6E63] dark:text-zinc-500 select-none">
+                        <RotateCcw className="h-3 w-3 shrink-0 text-[#7A6E63] dark:text-zinc-600" />
                         <span>
                           {isMe
                             ? "Bạn đã thu hồi một tin nhắn"
                             : `${msg.sender?.name || "Đối phương"} đã thu hồi một tin nhắn`}
                         </span>
                       </div>
-                      <span className="mt-0.5 px-1 text-[9px] text-zinc-600">
+                      <span className="mt-0.5 px-1 text-[9px] text-[#7A6E63] dark:text-zinc-600">
                         {new Date(msg.createdAt).toLocaleTimeString("vi-VN", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -705,7 +705,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                     className={`group flex flex-col ${isMe ? "items-end" : "items-start"}`}
                   >
                     {!isMe && isGroup && (
-                      <span className="mb-0.5 text-[10px] text-zinc-500 px-1">
+                      <span className="mb-0.5 text-[10px] text-[#7A6E63] dark:text-zinc-500 px-1">
                         {msg.sender?.name || "Thành viên"}
                       </span>
                     )}
@@ -718,7 +718,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                             type="button"
                             onClick={() => setRecallTargetMsg(msg)}
                             title="Thu hồi tin nhắn"
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full text-zinc-500 hover:text-rose-400 hover:bg-zinc-800/80 focus:opacity-100 shrink-0 cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full text-[#7A6E63] hover:text-rose-700 hover:bg-[#E5DEC9] dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-zinc-800/80 focus:opacity-100 shrink-0 cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
@@ -743,8 +743,8 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                         <div
                           className={`rounded-2xl p-2.5 text-xs leading-relaxed space-y-1.5 break-words ${
                             isMe
-                              ? "bg-zinc-800 text-zinc-100 rounded-br-none border border-zinc-700/60"
-                              : "bg-zinc-900 text-zinc-100 rounded-bl-none border border-zinc-800"
+                              ? "bg-[#9C7440] text-[#F7F4EC] border border-[#855D2B]/40 dark:bg-[#2a231c] dark:text-[#f5ede3] dark:border-[#c3a47b]/30 rounded-br-none"
+                              : "bg-[#E5DEC9] text-[#2E2620] border border-[#D4C9B6] dark:bg-[#201b18] dark:text-[#f5ede3] dark:border-[#3a3128] rounded-bl-none"
                           }`}
                         >
                           {/* Hiển thị file đính kèm nếu có */}
@@ -790,7 +790,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                       </div>
                     )}
 
-                    <span className="mt-0.5 px-1 text-[9px] text-zinc-600">
+                    <span className="mt-0.5 px-1 text-[9px] text-[#7A6E63] dark:text-zinc-500">
                       {new Date(msg.createdAt).toLocaleTimeString("vi-VN", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -819,7 +819,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
 
           {/* Input form */}
           {isRecordingVoice ? (
-            <div className="border-t border-zinc-800/60 p-2 pb-[env(safe-area-inset-bottom,1.5rem)] sm:pb-2 bg-zinc-950/80">
+            <div className="border-t border-[#D4C9B6] dark:border-[#2d2620] p-2 pb-[env(safe-area-inset-bottom,1.5rem)] sm:pb-2 bg-[#EAE4D7]/90 dark:bg-[#16120f]/90">
               <VoiceRecorder
                 onSend={handleSendVoice}
                 onCancel={() => setIsRecordingVoice(false)}
@@ -829,7 +829,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
           ) : (
             <form
               onSubmit={handleSend}
-              className="flex items-center gap-1.5 border-t border-zinc-800/60 p-2 pb-[env(safe-area-inset-bottom,1.5rem)] sm:pb-2 bg-zinc-950/80 relative z-20"
+              className="flex items-center gap-1.5 border-t border-[#D4C9B6] dark:border-[#2d2620] p-2 pb-[env(safe-area-inset-bottom,1.5rem)] sm:pb-2 bg-[#EAE4D7]/90 dark:bg-[#16120f]/90 relative z-20"
             >
               {/* Input file ẩn */}
               <input
@@ -845,7 +845,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 title="Đính kèm file, tài liệu hoặc ảnh (Tối đa 15MB)"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 transition"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#CFC3AE] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E0D8C8] hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] transition cursor-pointer"
               >
                 <Paperclip className="h-4 w-4" strokeWidth={ICON_STROKE} />
               </button>
@@ -855,7 +855,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                 type="button"
                 onClick={() => setIsRecordingVoice(true)}
                 title="Ghi âm tin nhắn thoại"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-amber-400 transition"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#CFC3AE] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E0D8C8] hover:text-[#9C7440] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-amber-400 transition cursor-pointer"
               >
                 <Mic className="h-4 w-4" strokeWidth={ICON_STROKE} />
               </button>
@@ -863,7 +863,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
               {/* Emoji Picker Popover */}
               <EmojiPickerPopover
                 onSelect={(emoji) => setText((prev) => prev + emoji)}
-                triggerClassName="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-amber-400 transition"
+                triggerClassName="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#CFC3AE] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E0D8C8] hover:text-[#9C7440] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-amber-400 transition"
                 align="left"
                 popoverClassName="-left-14 sm:-left-16"
               />
@@ -884,7 +884,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                     ? "Thêm ghi chú cho tệp đính kèm..."
                     : "Nhập tin nhắn (Ctrl+V để dán ảnh)..."
                 }
-                className="flex-1 rounded-xl border border-zinc-800/80 bg-zinc-900/80 px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                className="flex-1 rounded-xl border border-[#CFC3AE] bg-[#F2EDE2] px-3 py-1.5 text-xs text-[#2E2620] placeholder:text-[#7A6E63] focus:border-[#9C7440] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:border-[#c3a47b] dark:focus:ring-[#c3a47b]"
               />
 
               <Button
@@ -895,7 +895,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                   loading ||
                   uploadingFile
                 }
-                className="h-8 w-8 shrink-0 rounded-xl p-0 bg-zinc-100 text-zinc-950 hover:bg-white disabled:opacity-50"
+                className="h-8 w-8 shrink-0 rounded-xl p-0 bg-[#9C7440] text-[#F7F4EC] hover:bg-[#855D2B] dark:bg-[#c3a47b] dark:text-[#141210] dark:hover:bg-[#d6b88f] disabled:opacity-50"
               >
                 {loading || uploadingFile ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -919,13 +919,13 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
             open={Boolean(recallTargetMsg)}
             onOpenChange={(open) => !open && !isRecalling && setRecallTargetMsg(null)}
           >
-            <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-xs p-5">
+            <DialogContent className="border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#16120f] dark:text-[#f5ede3] sm:max-w-xs p-5">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                  <RotateCcw className="h-4 w-4 text-amber-400" />
+                <DialogTitle className="flex items-center gap-2 text-sm font-semibold text-[#2E2620] dark:text-[#f5ede3]">
+                  <RotateCcw className="h-4 w-4 text-[#9C7440] dark:text-amber-400" />
                   Thu hồi tin nhắn?
                 </DialogTitle>
-                <DialogDescription className="text-xs text-zinc-400 pt-1 leading-relaxed">
+                <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] pt-1 leading-relaxed">
                   Bạn có chắc muốn thu hồi tin nhắn này với mọi người? Tệp đính kèm và ảnh trên đám mây sẽ được xóa sạch.
                 </DialogDescription>
               </DialogHeader>
@@ -936,7 +936,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                   size="sm"
                   disabled={isRecalling}
                   onClick={() => setRecallTargetMsg(null)}
-                  className="text-xs text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                  className="text-xs text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E5DEC9] dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-900"
                 >
                   Hủy
                 </Button>

@@ -785,7 +785,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
     >
       <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#1c1815] shadow-2xl">
         {/* Header bảng vẽ */}
-        <div className="flex h-13 items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4] dark:border-[#2d2620] dark:bg-[#181513] px-4 py-2.5">
+        <div className="flex h-[52px] items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4] dark:border-[#2d2620] dark:bg-[#181513] px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <span className="flex h-2 w-2 rounded-full bg-[#8B622D] dark:bg-[#c3a47b]" />
             <h2 className="font-serif text-base font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]">
@@ -932,7 +932,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
                     title={c.value === "#F5EDE3" && !isDark ? "Mực mặc định" : c.name}
                     style={{ backgroundColor: visibleColor }}
                     className={cn(
-                      "h-4 w-4 rounded-full border border-[#2E2620]/25 dark:border-white/25 transition-transform hover:scale-110 shadow-xs",
+                      "h-4 w-4 rounded-full border border-[#2E2620]/25 dark:border-white/25 transition-transform hover:scale-110 shadow-sm",
                       color === c.value && tool === "pen"
                         ? "ring-2 ring-[#8B622D] dark:ring-[#c3a47b] ring-offset-2 ring-offset-[#F2EDE2] dark:ring-offset-[#1e1916]"
                         : "opacity-85"

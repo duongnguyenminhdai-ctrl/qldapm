@@ -47,7 +47,7 @@ export function BrandCurtainView({
       aria-live="polite"
       aria-label={subtitle || "Virtual Study Room"}
       className={cn(
-        "fixed inset-0 z-[95] flex flex-col items-center justify-center p-6 select-none",
+        "fixed inset-0 z-[110] flex flex-col items-center justify-center p-6 select-none",
         "bg-[#EAE4D7]/85 dark:bg-[#141210]/85 backdrop-blur-[20px]",
         lifting
           ? fastLift

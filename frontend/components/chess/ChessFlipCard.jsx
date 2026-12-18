@@ -107,7 +107,7 @@ export function ChessFlipCard({ isWhite = true, onComplete }) {
       {/* Container có perspective 1000px */}
       <div
         className={cn(
-          "relative flex items-center justify-center transition-all duration-400 ease-in-out",
+          "relative flex items-center justify-center transition-all duration-300 ease-in-out",
           isOutro ? "scale-0 opacity-0" : "scale-100 opacity-100"
         )}
         style={{ perspective: "1000px" }}

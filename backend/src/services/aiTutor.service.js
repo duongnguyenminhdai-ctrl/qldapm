@@ -98,6 +98,50 @@ const CANDIDATE_MODELS = [
   "gemini-3-flash-preview",
 ];
 
+const ALLOWED_AUDIO_MIME_TYPES = new Set([
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/flac",
+]);
+const MAX_AUDIO_BASE64_LENGTH = 5_500_000; // <= 5.5MB base64 (~4MB raw)
+const MAX_FALLBACK_MODELS = 3;
+const MODEL_CALL_TIMEOUT_MS = 25000;
+
+function normalizeAllowedAudioMime(rawMime) {
+  if (rawMime === undefined || rawMime === null || String(rawMime).trim() === "") {
+    return "audio/webm";
+  }
+  if (typeof rawMime !== "string") return null;
+  const baseMime = rawMime.split(";")[0].trim().toLowerCase();
+  return ALLOWED_AUDIO_MIME_TYPES.has(baseMime) ? baseMime : null;
+}
+
+function isFatalNonRetryableGeminiError(err) {
+  const status = Number(err?.status || err?.statusCode || 0);
+  if ([400, 401, 403, 429].includes(status)) return true;
+  const msg = String(err?.message || "");
+  return /API_KEY_INVALID|API key not valid|INVALID_ARGUMENT|PERMISSION_DENIED|RESOURCE_EXHAUSTED|\b(400|401|403|429)\b/i.test(
+    msg
+  );
+}
+
+async function withTimeout(promise, ms, timeoutMessage) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(timeoutMessage)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 const CONTEXT_INSTRUCTIONS = {
   GENERAL_QA:
     "Chế độ: Hỏi đáp & Giải thích kiến thức tổng quát. Trả lời trực quan, dễ hiểu, có ví dụ minh họa và đúc kết ngắn gọn.",
@@ -178,8 +222,8 @@ ${platformKnowledge ? `${platformKnowledge}\n\n---\n` : ""}Khả năng chuyên s
   const forceProxy = process.env.GEMINI_FORCE_PROXY === "true";
   const hasProxy = Boolean(process.env.GEMINI_PROXY_URL && process.env.GEMINI_PROXY_URL.trim());
 
-  // Thử lần lượt các model Flash để đảm bảo dịch vụ luôn thông suốt
-  for (const modelName of CANDIDATE_MODELS) {
+  // Thử tối đa 3 model Flash ưu tiên để tránh khuếch đại quota khi lỗi
+  for (const modelName of CANDIDATE_MODELS.slice(0, MAX_FALLBACK_MODELS)) {
     try {
       let responseText = "";
 
@@ -216,14 +260,11 @@ ${platformKnowledge ? `${platformKnowledge}\n\n---\n` : ""}Khả năng chuyên s
             ? model.startChat({ history: recentHistory }).sendMessage(promptText)
             : model.generateContent(promptText);
 
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(
-            () => reject(new Error(`Model ${modelName} phản hồi quá 20 giây`)),
-            20000
-          )
+        const result = await withTimeout(
+          generatePromise,
+          MODEL_CALL_TIMEOUT_MS,
+          `Model ${modelName} phản hồi quá ${MODEL_CALL_TIMEOUT_MS / 1000} giây`
         );
-
-        const result = await Promise.race([generatePromise, timeoutPromise]);
         responseText = result.response.text();
       }
 
@@ -271,7 +312,7 @@ ${platformKnowledge ? `${platformKnowledge}\n\n---\n` : ""}Khả năng chuyên s
       console.warn(
         `[AITutorService] Model [${modelName}] gặp lỗi: ${errMsg.slice(0, 120)}. Đang thử model dự phòng tiếp theo...`
       );
-      // Nếu là lỗi cấu hình API key không hợp lệ thì không cần lặp qua các model khác
+      // Nếu là lỗi cấu hình API key hoặc 4xx/429 không thể retry thì dừng ngay
       if (
         errMsg.includes("API_KEY_INVALID") ||
         errMsg.includes("API key not valid")
@@ -279,6 +320,9 @@ ${platformKnowledge ? `${platformKnowledge}\n\n---\n` : ""}Khả năng chuyên s
         throw new Error(
           "Khóa GEMINI_API_KEY không hợp lệ hoặc đã bị vô hiệu hóa. Vui lòng kiểm tra lại API Key."
         );
+      }
+      if (isFatalNonRetryableGeminiError(err) && !isLocationUnsupportedError(err)) {
+        break;
       }
     }
   }
@@ -317,8 +361,18 @@ async function transcribeAudioWithGemini({
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !audioBase64) return "";
 
+  if (typeof audioBase64 !== "string" || audioBase64.length > MAX_AUDIO_BASE64_LENGTH) {
+    throw new Error("Dữ liệu âm thanh vượt quá giới hạn cho phép (tối đa 5.5MB base64).");
+  }
+
+  const cleanMime = normalizeAllowedAudioMime(mimeType);
+  if (!cleanMime) {
+    throw new Error(
+      "Định dạng âm thanh không được hỗ trợ. Chỉ chấp nhận audio/webm, audio/ogg, audio/mp4, audio/mpeg, audio/wav, audio/flac."
+    );
+  }
+
   const genAI = new GoogleGenerativeAI(apiKey);
-  const cleanMime = (mimeType || "audio/webm").split(";")[0].trim();
   const safeSubject = sanitizeRoomSubject(roomSubject, 80);
 
   const promptText = `Bạn là hệ thống AI nhận diện giọng nói tiếng Việt độ chính xác cao.
@@ -331,7 +385,7 @@ Nhiệm vụ:
 3. Nếu âm thanh chỉ là khoảng lặng (silence), tiếng thở, tiếng gõ bàn phím hoặc tạp âm không chứa tiếng người nói, hãy trả về đúng từ: [EMPTY].
 4. CHỈ TRẢ VỀ văn bản đã chép lời, TUYỆT ĐỐI KHÔNG thêm lời giải thích, không thêm định dạng thừa.`;
 
-  for (const modelName of CANDIDATE_MODELS) {
+  for (const modelName of CANDIDATE_MODELS.slice(0, MAX_FALLBACK_MODELS)) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,
@@ -341,26 +395,33 @@ Nhiệm vụ:
         },
       });
 
-      const result = await model.generateContent([
-        {
-          inlineData: {
-            mimeType: cleanMime,
-            data: audioBase64,
+      const result = await withTimeout(
+        model.generateContent([
+          {
+            inlineData: {
+              mimeType: cleanMime,
+              data: audioBase64,
+            },
           },
-        },
-        { text: promptText },
-      ]);
+          { text: promptText },
+        ]),
+        MODEL_CALL_TIMEOUT_MS,
+        `Model ${modelName} chép lời quá ${MODEL_CALL_TIMEOUT_MS / 1000} giây`
+      );
 
-      const text = result?.response?.text()?.trim() || "";
-      if (text.includes("[EMPTY]") || !text) {
+      const rawText = result?.response?.text()?.trim() || "";
+      if (rawText.includes("[EMPTY]") || !rawText) {
         return "";
       }
-      return text;
+      return sanitizeTutorReply(rawText);
     } catch (err) {
       console.warn(
         `[GeminiAudio] Model [${modelName}] lỗi chép lời:`,
         err.message?.slice(0, 100)
       );
+      if (isFatalNonRetryableGeminiError(err)) {
+        break;
+      }
     }
   }
 
@@ -400,17 +461,24 @@ Hãy tổng hợp thành một báo cáo tóm tắt học tập súc tích, chuy
 ## 💡 Các câu hỏi / Vấn đề đã được giải đáp
 ## 🚀 Bài tập & Kế hoạch hành động tiếp theo (Action Items)`;
 
-  for (const modelName of CANDIDATE_MODELS) {
+  for (const modelName of CANDIDATE_MODELS.slice(0, MAX_FALLBACK_MODELS)) {
     try {
       const model = genAI.getGenerativeModel({ model: modelName });
-      const result = await model.generateContent(prompt);
+      const result = await withTimeout(
+        model.generateContent(prompt),
+        MODEL_CALL_TIMEOUT_MS,
+        `Model ${modelName} tóm tắt quá ${MODEL_CALL_TIMEOUT_MS / 1000} giây`
+      );
       const summaryText = result?.response?.text()?.trim();
-      if (summaryText) return summaryText;
+      if (summaryText) return sanitizeTutorReply(summaryText);
     } catch (err) {
       console.warn(
         `[GeminiSummarize] Model [${modelName}] lỗi:`,
         err.message?.slice(0, 100)
       );
+      if (isFatalNonRetryableGeminiError(err)) {
+        break;
+      }
     }
   }
 
@@ -422,6 +490,11 @@ module.exports = {
   transcribeAudioWithGemini,
   summarizeTranscriptWithGemini,
   loadStudyRoomKnowledge,
+  normalizeAllowedAudioMime,
+  ALLOWED_AUDIO_MIME_TYPES,
+  MAX_AUDIO_BASE64_LENGTH,
+  MAX_FALLBACK_MODELS,
+  MODEL_CALL_TIMEOUT_MS,
   CONTEXT_INSTRUCTIONS,
   CANDIDATE_MODELS,
 };

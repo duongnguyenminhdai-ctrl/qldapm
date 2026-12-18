@@ -561,13 +561,14 @@ export function ChessStage({
   }
 
   return (
-    <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-start md:justify-center overflow-y-auto overflow-x-hidden p-2 py-4">
-      {/* 1. THẺ VIDEO ĐỐI THỦ: Cố định góc trên bên trái */}
-      <div className="fixed top-20 left-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
+    <div className="relative h-full w-full min-h-0">
+      {/* 1. THẺ VIDEO ĐỐI THỦ: Góc trên bên trái bên trong sân khấu (không đè header) */}
+      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-30 h-[156px] w-[224px] sm:h-[164px] sm:w-[232px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
         {opponentMember ? (
           <VideoTile
             member={opponentMember}
             isSpeaking={opponentMember.isSpeaking}
+            compact
             className="h-full w-full rounded-2xl border-0"
           />
         ) : (
@@ -579,12 +580,13 @@ export function ChessStage({
         )}
       </div>
 
-      {/* 2. THẺ VIDEO BẢN THÂN: Cố định góc dưới bên phải */}
-      <div className="fixed bottom-24 right-6 z-30 h-[130px] w-[220px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
+      {/* 2. THẺ VIDEO BẢN THÂN: Góc dưới bên phải bên trong sân khấu (né dock và side panel) */}
+      <div className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 z-30 h-[156px] w-[224px] sm:h-[164px] sm:w-[232px] overflow-hidden rounded-2xl border-2 border-[#9C7440]/50 bg-[#F2EDE2]/90 hover:border-[#8B622D] dark:border-amber-500/40 dark:bg-zinc-900/80 shadow-2xl backdrop-blur-md transition-all dark:hover:border-amber-400">
         {selfMember ? (
           <VideoTile
             member={selfMember}
             isSpeaking={selfMember.isSpeaking}
+            compact
             className="h-full w-full rounded-2xl border-0"
           />
         ) : (
@@ -595,6 +597,7 @@ export function ChessStage({
       </div>
 
       {/* 3. KHU VỰC TRUNG TÂM */}
+      <div className="flex h-full w-full min-h-0 flex-col items-center justify-start md:justify-center overflow-y-auto overflow-x-hidden p-2 py-4">
       {participantsCount < 2 ? (
         /* TRẠNG THÁI CHỜ ĐỐI THỦ (1 người) */
         <div className="flex flex-col items-center justify-center text-center animate-in fade-in duration-500 my-auto pt-16 md:pt-20">
@@ -612,7 +615,7 @@ export function ChessStage({
             )}
           </div>
 
-          <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-wide text-[#2E2620] dark:text-amber-100 drop-shadow-xs">
+          <h3 className="font-serif text-2xl sm:text-3xl font-medium tracking-wide text-[#2E2620] dark:text-amber-100 drop-shadow-sm">
             Đang chờ đối thủ vào phòng...
           </h3>
           <p className="mt-2 max-w-sm text-sm text-[#5D5147] dark:text-amber-200/70">
@@ -702,7 +705,7 @@ export function ChessStage({
                 <button
                   type="button"
                   onClick={handleResign}
-                  className="flex items-center gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 text-rose-800 hover:bg-rose-600 hover:text-white dark:border-red-500/40 dark:bg-red-950/50 px-3.5 py-1.5 text-xs font-medium dark:text-red-200 shadow-md dark:hover:bg-red-900/60 dark:hover:text-white transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/15 text-rose-800 hover:bg-rose-600 hover:text-white dark:border-red-500/40 dark:bg-red-950/50 px-3.5 py-1.5 text-xs font-medium dark:text-red-200 shadow-md dark:hover:bg-red-900/60 dark:hover:text-white transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Flag className="h-3.5 w-3.5 shrink-0" />
                   <span>Đầu hàng</span>
@@ -781,6 +784,7 @@ export function ChessStage({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

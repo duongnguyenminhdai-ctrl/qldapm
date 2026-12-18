@@ -15,7 +15,7 @@ const otpVerificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["REGISTER", "RESET_PASSWORD", "RESET_TOKEN"],
+      enum: ["REGISTER", "RESET_PASSWORD", "RESET_TOKEN", "FIREBASE_PHONE_USED"],
       required: true,
       index: true,
     },
@@ -40,6 +40,14 @@ const otpVerificationSchema = new mongoose.Schema(
 
 // Hỗ trợ truy vấn nhanh theo email + type
 otpVerificationSchema.index({ email: 1, type: 1, createdAt: -1 });
+// Đảm bảo mỗi Firebase Phone ID Token / phiên SMS chỉ được tiêu thụ duy nhất 1 lần
+otpVerificationSchema.index(
+  { type: 1, otpHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { type: "FIREBASE_PHONE_USED" },
+  }
+);
 
 const OtpVerification = mongoose.model(
   "OtpVerification",

@@ -2,6 +2,8 @@ const {
   generateTutorResponse,
   transcribeAudioWithGemini,
   summarizeTranscriptWithGemini,
+  normalizeAllowedAudioMime,
+  MAX_AUDIO_BASE64_LENGTH,
 } = require("../services/aiTutor.service");
 
 /**
@@ -62,9 +64,25 @@ exports.transcribeAudio = async (req, res, next) => {
       });
     }
 
+    if (audioBase64.length > MAX_AUDIO_BASE64_LENGTH) {
+      return res.status(413).json({
+        success: false,
+        message: "Dữ liệu âm thanh vượt quá giới hạn cho phép (tối đa 5.5MB base64 ~ 4MB gốc).",
+      });
+    }
+
+    const safeMime = normalizeAllowedAudioMime(mimeType);
+    if (!safeMime) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Định dạng âm thanh không được hỗ trợ. Chỉ chấp nhận: audio/webm, audio/ogg, audio/mp4, audio/mpeg, audio/wav, audio/flac.",
+      });
+    }
+
     const text = await transcribeAudioWithGemini({
       audioBase64,
-      mimeType: mimeType || "audio/webm",
+      mimeType: safeMime,
       roomSubject: roomSubject || "",
     });
 
@@ -93,6 +111,13 @@ exports.summarizeTranscript = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Nội dung biên bản chép lời không được để trống.",
+      });
+    }
+
+    if (transcriptText.length > 200000) {
+      return res.status(413).json({
+        success: false,
+        message: "Nội dung biên bản chép lời vượt quá giới hạn cho phép.",
       });
     }
 

@@ -3,6 +3,24 @@ const User = require("../models/User");
 const Notification = require("../models/Notification");
 const { getIo } = require("../config/socketInstance");
 
+const isActiveUser = (u) =>
+  Boolean(
+    u &&
+      u.status !== "BLOCKED" &&
+      u.status !== "DELETED" &&
+      !u.isBanned &&
+      !u.deletedAt
+  );
+
+const formatPublicFriend = (u) => ({
+  _id: u._id,
+  id: u._id,
+  name: u.name,
+  avatar: u.avatar || "",
+  isOnline: Boolean(u.isOnline),
+  lastSeen: u.lastSeen || null,
+});
+
 /**
  * POST /api/friends/request
  * Gửi lời mời kết bạn theo email hoặc userId/recipientId
@@ -23,7 +41,7 @@ exports.sendFriendRequest = async (req, res, next) => {
         });
       }
       recipient = await User.findById(targetId);
-      if (!recipient || recipient.status === "BLOCKED" || recipient.isBanned) {
+      if (!isActiveUser(recipient)) {
         return res.status(404).json({
           success: false,
           message: "Không tìm thấy người dùng này.",
@@ -32,7 +50,7 @@ exports.sendFriendRequest = async (req, res, next) => {
     } else if (email && email.trim()) {
       const normalizedEmail = email.trim().toLowerCase();
       recipient = await User.findOne({ email: normalizedEmail });
-      if (!recipient || recipient.status === "BLOCKED" || recipient.isBanned) {
+      if (!isActiveUser(recipient)) {
         return res.status(404).json({
           success: false,
           message: "Không tìm thấy người dùng với email này.",
@@ -96,15 +114,7 @@ exports.sendFriendRequest = async (req, res, next) => {
       // Thông báo qua Socket: chỉ phát 1 lần tới recipient và cập nhật friend_status cho currentUser
       const io = getIo();
       if (io) {
-        const friendDataForRecipient = {
-          _id: currentUser._id,
-          id: currentUser._id,
-          name: currentUser.name,
-          email: currentUser.email,
-          avatar: currentUser.avatar,
-          isOnline: currentUser.isOnline,
-          lastSeen: currentUser.lastSeen,
-        };
+        const friendDataForRecipient = formatPublicFriend(currentUser);
 
         let notifDoc = null;
         try {
@@ -196,7 +206,6 @@ exports.sendFriendRequest = async (req, res, next) => {
         senderId: String(currentUser._id),
         senderName: currentUser.name || "Một học viên",
         senderAvatar: currentUser.avatar || "",
-        senderEmail: currentUser.email || "",
         title: "Lời mời kết bạn mới",
         message: `${currentUser.name || "Một học viên"} đã gửi lời mời kết bạn cho bạn.`,
         status: "pending",
@@ -204,8 +213,7 @@ exports.sendFriendRequest = async (req, res, next) => {
         from: {
           _id: currentUser._id,
           name: currentUser.name,
-          email: currentUser.email,
-          avatar: currentUser.avatar,
+          avatar: currentUser.avatar || "",
         },
       };
       // Chỉ phát 1 sự kiện lời mời kết bạn và 1 sự kiện thông báo tới đúng user nhận
@@ -215,7 +223,7 @@ exports.sendFriendRequest = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `Đã gửi lời mời kết bạn tới ${recipient.name || recipient.email}!`,
+      message: `Đã gửi lời mời kết bạn tới ${recipient.name || "người dùng"}!`,
     });
   } catch (error) {
     next(error);
@@ -232,7 +240,7 @@ exports.getFriendRequests = async (req, res, next) => {
 
     const user = await User.findById(currentUserId).populate({
       path: "friendRequests.from",
-      select: "_id name email avatar isOnline lastSeen",
+      select: "_id name avatar isOnline lastSeen status isBanned deletedAt",
     });
 
     if (!user) {
@@ -242,8 +250,14 @@ exports.getFriendRequests = async (req, res, next) => {
       });
     }
 
-    // Lọc bỏ request mà user nguồn bị xóa
-    const validRequests = (user.friendRequests || []).filter((reqItem) => reqItem.from);
+    // Lọc bỏ request từ tài khoản bị khóa / xóa mềm và lược bỏ PII không cần thiết
+    const validRequests = (user.friendRequests || [])
+      .filter((reqItem) => isActiveUser(reqItem.from))
+      .map((reqItem) => ({
+        _id: reqItem._id,
+        createdAt: reqItem.createdAt,
+        from: formatPublicFriend(reqItem.from),
+      }));
 
     return res.status(200).json({
       success: true,
@@ -275,14 +289,14 @@ exports.acceptFriendRequest = async (req, res, next) => {
     const currentUser = await User.findById(currentUserId);
     const fromUser = await User.findById(fromUserId);
 
-    if (!currentUser || !fromUser) {
+    if (!currentUser || !isActiveUser(fromUser)) {
       return res.status(404).json({
         success: false,
-        message: "Không tìm thấy người dùng.",
+        message: "Không tìm thấy người dùng hoặc lời mời kết bạn.",
       });
     }
 
-    // 1. Kiểm tra xem đã là bạn bè chưa để tránh duplicate
+    // 1. Kiểm tra xem đã là bạn bè chưa để tránh duplicate (chỉ trả về khi thực sự đã là bạn bè)
     const isAlreadyFriend =
       currentUser.friends &&
       currentUser.friends.some((f) => String(f) === String(fromUserId));
@@ -297,19 +311,12 @@ exports.acceptFriendRequest = async (req, res, next) => {
         success: true,
         message: `Hai bạn đã là bạn bè với ${fromUser.name}!`,
         data: {
-          friend: {
-            _id: fromUser._id,
-            name: fromUser.name,
-            email: fromUser.email,
-            avatar: fromUser.avatar,
-            isOnline: fromUser.isOnline,
-            lastSeen: fromUser.lastSeen,
-          },
+          friend: formatPublicFriend(fromUser),
         },
       });
     }
 
-    // 2. Kiểm tra xem lời mời có tồn tại không
+    // 2. Bắt buộc phải có lời mời PENDING thực sự từ fromUserId -> currentUserId (chặn IDOR lộ PII)
     const hasRequest =
       currentUser.friendRequests &&
       currentUser.friendRequests.some(
@@ -317,20 +324,9 @@ exports.acceptFriendRequest = async (req, res, next) => {
       );
 
     if (!hasRequest) {
-      return res.status(200).json({
-        success: true,
-        alreadyHandled: true,
-        message: "Lời mời kết bạn đã được xử lý hoặc không còn hiệu lực.",
-        data: {
-          friend: {
-            _id: fromUser._id,
-            name: fromUser.name,
-            email: fromUser.email,
-            avatar: fromUser.avatar,
-            isOnline: fromUser.isOnline,
-            lastSeen: fromUser.lastSeen,
-          },
-        },
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy lời mời kết bạn đang chờ từ người dùng này.",
       });
     }
 
@@ -344,20 +340,9 @@ exports.acceptFriendRequest = async (req, res, next) => {
     );
 
     if (!pullRes.modifiedCount) {
-      return res.status(200).json({
-        success: true,
-        alreadyHandled: true,
-        message: "Lời mời kết bạn đã được xử lý trước đó.",
-        data: {
-          friend: {
-            _id: fromUser._id,
-            name: fromUser.name,
-            email: fromUser.email,
-            avatar: fromUser.avatar,
-            isOnline: fromUser.isOnline,
-            lastSeen: fromUser.lastSeen,
-          },
-        },
+      return res.status(404).json({
+        success: false,
+        message: "Lời mời kết bạn không tồn tại hoặc đã được xử lý trước đó.",
       });
     }
 
@@ -384,15 +369,7 @@ exports.acceptFriendRequest = async (req, res, next) => {
     // Bắn realtime socket event: CHỈ 1 lần duy nhất cho người nhận, không phát lại notification cho chính mình
     const io = getIo();
     if (io) {
-      const friendDataForA = {
-        _id: currentUser._id,
-        id: currentUser._id,
-        name: currentUser.name,
-        email: currentUser.email,
-        avatar: currentUser.avatar,
-        isOnline: currentUser.isOnline,
-        lastSeen: currentUser.lastSeen,
-      };
+      const friendDataForA = formatPublicFriend(currentUser);
 
       const notifId = notifDoc?._id ? String(notifDoc._id) : `facc_${currentUser._id}_${Date.now()}`;
       const acceptNotifForA = {
@@ -428,14 +405,7 @@ exports.acceptFriendRequest = async (req, res, next) => {
       success: true,
       message: `Đã trở thành bạn bè với ${fromUser.name}!`,
       data: {
-        friend: {
-          _id: fromUser._id,
-          name: fromUser.name,
-          email: fromUser.email,
-          avatar: fromUser.avatar,
-          isOnline: fromUser.isOnline,
-          lastSeen: fromUser.lastSeen,
-        },
+        friend: formatPublicFriend(fromUser),
       },
     });
   } catch (error) {
@@ -491,7 +461,7 @@ exports.getFriendsList = async (req, res, next) => {
 
     const user = await User.findById(currentUserId).populate({
       path: "friends",
-      select: "_id name email avatar isOnline lastSeen",
+      select: "_id name avatar isOnline lastSeen status isBanned deletedAt",
     });
 
     if (!user) {
@@ -501,10 +471,14 @@ exports.getFriendsList = async (req, res, next) => {
       });
     }
 
+    const activeFriends = (user.friends || [])
+      .filter((f) => isActiveUser(f))
+      .map((f) => formatPublicFriend(f));
+
     return res.status(200).json({
       success: true,
       data: {
-        friends: user.friends || [],
+        friends: activeFriends,
       },
     });
   } catch (error) {
@@ -536,20 +510,37 @@ exports.unfriend = async (req, res, next) => {
       });
     }
 
-    const currentUser = await User.findById(currentUserId);
-    const friendUser = await User.findById(friendId);
-
-    if (!currentUser || !friendUser) {
+    const currentUser = await User.findById(currentUserId).select("friends");
+    if (!currentUser) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy người dùng.",
       });
     }
 
-    await User.updateOne(
-      { _id: currentUserId },
+    // Bắt buộc kiểm tra quan hệ bạn bè thực sự trước khi sửa DB, bắn socket hoặc trả về tên người dùng
+    const isCurrentlyFriend =
+      Array.isArray(currentUser.friends) &&
+      currentUser.friends.some((f) => String(f) === String(friendId));
+    if (!isCurrentlyFriend) {
+      return res.status(404).json({
+        success: false,
+        message: "Người dùng này không nằm trong danh sách bạn bè của bạn.",
+      });
+    }
+
+    const pullSelf = await User.updateOne(
+      { _id: currentUserId, friends: friendId },
       { $pull: { friends: friendId } }
     );
+    if (!pullSelf.modifiedCount) {
+      return res.status(404).json({
+        success: false,
+        message: "Người dùng này không nằm trong danh sách bạn bè của bạn.",
+      });
+    }
+
+    const friendUser = await User.findById(friendId).select("name status isBanned deletedAt");
 
     await User.updateOne(
       { _id: friendId },
@@ -583,9 +574,11 @@ exports.unfriend = async (req, res, next) => {
       io.to(`user:${currentUserId}`).emit("friend:status-updated", payloadToCurrent);
     }
 
+    const displayName = isActiveUser(friendUser) && friendUser?.name ? friendUser.name : "người dùng";
+
     return res.status(200).json({
       success: true,
-      message: `Đã hủy kết bạn với ${friendUser.name || "người dùng"}.`,
+      message: `Đã hủy kết bạn với ${displayName}.`,
       data: {
         friendId,
         isFriend: false,

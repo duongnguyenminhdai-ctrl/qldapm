@@ -81,7 +81,7 @@ export function PomodoroWidget({
                 "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition active:scale-95",
                 running
                   ? "bg-[#DDD4C4] text-[#2E2620] hover:bg-[#D2C7B4] dark:bg-[#29231f] dark:text-[#f5ede3] dark:hover:bg-[#332b26]"
-                  : "bg-emerald-500/18 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 hover:bg-emerald-500/28 border border-emerald-600/35 dark:border-emerald-500/30"
+                  : "bg-emerald-500/20 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 hover:bg-emerald-500/30 border border-emerald-600/35 dark:border-emerald-500/30"
               )}
             >
               {running ? (

@@ -1,6 +1,9 @@
 const { uploadBufferToCloudinary } = require("../middlewares/uploadMiddleware");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
-const { extractCloudinaryInfo } = require("../utils/roomCleanup");
+const {
+  getCloudinaryAssetOwner,
+  extractSafeCloudinaryPublicId,
+} = require("../utils/roomCleanup");
 const RoomFile = require("../models/RoomFile");
 const Room = require("../models/Room");
 const User = require("../models/User");
@@ -43,10 +46,12 @@ const uploadFile = async (req, res) => {
     }
 
     const safeOriginalName = fixUtf8FileName(req.file.originalname);
+    const ownerUserId = req.user?.id || req.user?._id;
     const result = await uploadBufferToCloudinary(
       req.file.buffer,
       safeOriginalName,
-      req.file.mimetype
+      req.file.mimetype,
+      ownerUserId
     );
 
     return res.status(200).json({
@@ -153,7 +158,7 @@ const getRoomFiles = async (req, res) => {
       .sort(sortObj)
       .skip(skip)
       .limit(limit)
-      .populate("senderId", "name email avatar");
+      .populate("senderId", "name avatar");
 
     const paginationMeta = {
       currentPage: page,
@@ -228,7 +233,16 @@ const saveRoomFile = async (req, res) => {
     const validSenderId = req.user._id || req.user.id;
     const sender = req.user;
     const safeFileName = fixUtf8FileName(fileName);
-    const ownedCloud = extractCloudinaryInfo(cleanFileUrl);
+
+    // Chặn đính kèm tài sản Cloudinary thuộc sở hữu người dùng khác
+    const assetOwner = getCloudinaryAssetOwner(cleanFileUrl);
+    if (assetOwner && String(assetOwner) !== String(currentUserId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền sử dụng tài sản tải lên của người dùng khác.",
+      });
+    }
+    const ownedCloud = extractSafeCloudinaryPublicId(cleanFileUrl, currentUserId);
 
     const newRoomFile = await RoomFile.create({
       roomCode,
@@ -245,7 +259,7 @@ const saveRoomFile = async (req, res) => {
 
     const populated = await RoomFile.findById(newRoomFile._id).populate(
       "senderId",
-      "name email avatar"
+      "name avatar"
     );
 
     // Phát socket realtime tới roomCode

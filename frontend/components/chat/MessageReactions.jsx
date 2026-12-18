@@ -38,7 +38,7 @@ export function ReactionBar({ onReact, currentReaction, isOpen, onClose, isMine 
     <div
       ref={barRef}
       className={cn(
-        "absolute -top-10 z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-[#1b1714]/95 border border-amber-500/30 shadow-xl backdrop-blur-md animate-in fade-in zoom-in-90 duration-150 select-none",
+        "absolute -top-10 z-30 flex items-center gap-1 px-2 py-1 rounded-full bg-[#F2EDE2]/95 border border-[#D4C9B6] dark:bg-[#1b1714]/95 dark:border-amber-500/30 shadow-xl backdrop-blur-md animate-in fade-in zoom-in-90 duration-150 select-none",
         isMine ? "right-0" : "left-0"
       )}
       onClick={(e) => e.stopPropagation()}
@@ -55,8 +55,8 @@ export function ReactionBar({ onReact, currentReaction, isOpen, onClose, isMine 
             }}
             title={label}
             className={cn(
-              "flex items-center justify-center w-7 h-7 rounded-full text-base transition-transform duration-150 hover:scale-135 active:scale-95 cursor-pointer relative",
-              isSelected && "bg-amber-500/20 ring-1 ring-amber-400 scale-110"
+              "flex items-center justify-center w-7 h-7 rounded-full text-base transition-transform duration-150 hover:scale-125 active:scale-95 cursor-pointer relative",
+              isSelected && "bg-[#9C7440]/20 ring-1 ring-[#9C7440] dark:bg-amber-500/20 dark:ring-amber-400 scale-110"
             )}
           >
             <span>{emoji}</span>
@@ -108,10 +108,10 @@ export function ReactionBadge({ reactions = [], currentUserId, onReact, classNam
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] shadow-sm backdrop-blur-xs transition cursor-pointer select-none",
+        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] shadow-sm backdrop-blur-sm transition cursor-pointer select-none",
         userHasReacted
-          ? "bg-amber-950/70 border border-amber-500/40 text-amber-200"
-          : "bg-stone-900/80 border border-stone-700/50 text-stone-300 hover:border-stone-600",
+          ? "bg-[#9C7440]/15 border border-[#9C7440]/40 text-[#855D2B] dark:bg-amber-950/70 dark:border-amber-500/40 dark:text-amber-200"
+          : "bg-[#EAE4D7]/90 border border-[#CFC3AE] text-[#2E2620] hover:border-[#9C7440]/50 dark:bg-stone-900/80 dark:border-stone-700/50 dark:text-stone-300 dark:hover:border-stone-600",
         className
       )}
       title={grouped.map((g) => `${g.emoji} ${g.users.join(", ")}`).join("\n")}
@@ -174,8 +174,8 @@ export default function MessageReactions({
         type="button"
         onClick={() => setIsBarOpen((prev) => !prev)}
         className={cn(
-          "p-1 rounded-full text-stone-500 hover:text-amber-400 hover:bg-stone-800/80 transition opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer shrink-0",
-          isBarOpen && "opacity-100 text-amber-400 bg-stone-800/80"
+          "p-1 rounded-full text-[#7A6E63] hover:text-[#9C7440] hover:bg-[#E5DEC9] dark:text-stone-500 dark:hover:text-amber-400 dark:hover:bg-stone-800/80 transition opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer shrink-0",
+          isBarOpen && "opacity-100 text-[#9C7440] bg-[#E5DEC9] dark:text-amber-400 dark:bg-stone-800/80"
         )}
         title="Thả cảm xúc"
         aria-label="Thả cảm xúc"

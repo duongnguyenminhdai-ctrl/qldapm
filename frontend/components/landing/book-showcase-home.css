@@ -54,6 +54,8 @@ html.light {
 
 /* ── STAGE ───────────────────────────────────────────────────────────────── */
 .bs-stage {
+  --mx: 0px;
+  --my: 0px;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -282,13 +284,13 @@ html.light {
   left: 50%;
   margin: 0;
   color: var(--bs-pink);
-  font-size: clamp(140px, 18vw, 290px);
+  font-size: clamp(110px, 16vw, 260px);
   font-style: italic;
   font-weight: 500;
   letter-spacing: -.085em;
   line-height: .84;
   white-space: nowrap;
-  transform: translate3d(calc(-50% + var(--mx) * -.12), calc(var(--my) * -.12), 0);
+  transform: translate3d(calc(-50% + var(--mx, 0px) * -.12), calc(var(--my, 0px) * -.12), 0);
   transition: opacity 700ms ease, filter 700ms ease, transform 900ms var(--bs-ease);
   pointer-events: none;
 }
@@ -2313,5 +2315,85 @@ html.light .bs-chat-text-input {
 html.light .bs-chat-send-btn {
   background: #9C7440;
   color: #F7F4EC;
+}
+
+html.light .bs-admin-link {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #047857;
+}
+
+html.light .bs-admin-link:hover {
+  background: rgba(16, 185, 129, 0.22);
+}
+
+html.light .bs-logout-btn {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(220, 38, 38, 0.3);
+  color: #b91c1c;
+}
+
+html.light .bs-logout-btn:hover {
+  background: rgba(220, 38, 38, 0.18);
+}
+
+html.light .bs-auth-link {
+  border-color: rgba(156, 116, 64, 0.38);
+}
+
+html.light .bs-auth-link:hover {
+  background: rgba(156, 116, 64, 0.12);
+}
+
+html.light .bs-auth-primary {
+  background: #9C7440;
+  border-color: #9C7440;
+  color: #F7F4EC;
+}
+
+html.light .bs-day-bar {
+  background: rgba(176, 158, 134, 0.26);
+  border-color: rgba(156, 116, 64, 0.28);
+}
+
+html.light .bs-msg-file {
+  background: rgba(226, 218, 203, 0.92);
+  border: 1px solid rgba(156, 116, 64, 0.35);
+  color: #855D2B;
+}
+
+html.light .bs-msg-file:hover {
+  background: rgba(215, 205, 188, 0.96);
+}
+
+html.light .bs-msg-recalled {
+  border-color: rgba(156, 116, 64, 0.35);
+  color: #5D5147;
+  opacity: 0.8;
+}
+
+html.light .bs-recall-overlay {
+  background: rgba(46, 38, 32, 0.45);
+}
+
+html.light .bs-recall-modal {
+  background: #F2EDE2;
+  border: 1px solid #D4C9B6;
+  color: #2E2620;
+  box-shadow: 0 20px 44px rgba(46, 38, 32, 0.18);
+}
+
+html.light .bs-recall-modal p {
+  color: #2E2620;
+}
+
+html.light .bs-recall-cancel {
+  background: #E5DEC9;
+  border: 1px solid #D4C9B6;
+  color: #2E2620;
+}
+
+html.light .bs-recall-cancel:hover {
+  background: #DCD3BC;
 }
 

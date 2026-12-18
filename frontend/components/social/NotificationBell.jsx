@@ -448,13 +448,14 @@ export function NotificationBell({ user }) {
       handleMarkAsRead(notif._id);
     }
 
-    if (notif.link) {
+    if (typeof notif.link === "string" && /^\/(?!\/)/.test(notif.link.trim())) {
+      const cleanLink = notif.link.trim();
       const targetLink =
-        notif.link === "/"
+        cleanLink === "/"
           ? "/dashboard"
-          : notif.link.startsWith("/?")
-            ? `/dashboard${notif.link.slice(1)}`
-            : notif.link;
+          : cleanLink.startsWith("/?")
+            ? `/dashboard${cleanLink.slice(1)}`
+            : cleanLink;
       router.push(targetLink);
     }
   };
@@ -628,7 +629,7 @@ export function NotificationBell({ user }) {
 
       {/* Popover Dropdown Thông báo */}
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-84 sm:w-96 rounded-2xl border border-amber-200/80 dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#1c1815] p-3.5 shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150 text-[#2D241E] dark:text-[#f5ede3]">
+        <div className="absolute right-0 top-11 z-50 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-amber-200/80 dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#1c1815] p-3.5 shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150 text-[#2D241E] dark:text-[#f5ede3]">
           {/* Header Popover */}
           <div className="flex items-center justify-between border-b border-amber-200/60 dark:border-[#2d2620] pb-2.5 px-0.5">
             <div className="flex items-center gap-2">
@@ -666,7 +667,7 @@ export function NotificationBell({ user }) {
               onClick={() => setActiveTab("all")}
               className={`flex-1 rounded-lg py-1 text-center text-xs font-medium transition ${
                 activeTab === "all"
-                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-xs border border-amber-300 dark:border-[#c3a47b]/40"
+                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-sm border border-amber-300 dark:border-[#c3a47b]/40"
                   : "text-[#6e6358] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
               }`}
             >
@@ -676,7 +677,7 @@ export function NotificationBell({ user }) {
               onClick={() => setActiveTab("unread")}
               className={`relative flex-1 rounded-lg py-1 text-center text-xs font-medium transition ${
                 activeTab === "unread"
-                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-xs border border-amber-300 dark:border-[#c3a47b]/40"
+                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-sm border border-amber-300 dark:border-[#c3a47b]/40"
                   : "text-[#6e6358] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
               }`}
             >
@@ -689,13 +690,13 @@ export function NotificationBell({ user }) {
               onClick={() => setActiveTab("friends")}
               className={`relative flex-1 rounded-lg py-1 text-center text-xs font-medium transition ${
                 activeTab === "friends"
-                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-xs border border-amber-300 dark:border-[#c3a47b]/40"
+                  ? "bg-white dark:bg-[#29231f] text-[#2D241E] dark:text-[#f5ede3] shadow-sm border border-amber-300 dark:border-[#c3a47b]/40"
                   : "text-[#6e6358] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
               }`}
             >
               Kết bạn
               {friendRequests.length > 0 && (
-                <span className="ml-1.5 rounded-full bg-rose-600 px-1 py-0.2 text-[9px] font-bold text-white">
+                <span className="ml-1.5 rounded-full bg-rose-600 px-1 py-0.5 text-[9px] font-bold text-white">
                   {friendRequests.length}
                 </span>
               )}
@@ -863,7 +864,7 @@ export function NotificationBell({ user }) {
                             <button
                               type="button"
                               onClick={(e) => handleDownloadTranscript(notif, e)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 shadow-xs"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 shadow-sm"
                             >
                               <Download className="h-3.5 w-3.5" />
                               <span>Tải file .txt</span>

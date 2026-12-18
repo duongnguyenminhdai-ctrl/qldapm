@@ -20,7 +20,7 @@ export function ThemeToggle({ className = "", size = "sm" }) {
   if (!mounted) {
     return (
       <div
-        className={`h-7 w-[124px] rounded-xl border border-[#c3a47b]/20 bg-[#201b18]/60 animate-pulse ${className}`}
+        className={`h-7 w-[124px] rounded-xl border border-[#c3a47b]/25 bg-[#E7E0D2]/70 dark:bg-[#201b18]/60 animate-pulse ${className}`}
         aria-hidden="true"
       />
     );
@@ -41,8 +41,8 @@ export function ThemeToggle({ className = "", size = "sm" }) {
 
   return (
     <div
-      className={`inline-flex items-center rounded-xl p-0.5 border border-[#c3a47b]/25 shadow-xs backdrop-blur-md transition-colors duration-300 ${
-        isDark ? "bg-[#181513]/90" : "bg-[#E7E0D2]/92"
+      className={`inline-flex items-center rounded-xl p-0.5 border border-[#c3a47b]/25 shadow-sm backdrop-blur-md transition-colors duration-300 ${
+        isDark ? "bg-[#181513]/90" : "bg-[#E7E0D2]/95"
       } ${className}`}
       title={isDark ? "Chuyển sang giao diện Giấy cổ Sáng" : "Chuyển sang giao diện Thư viện Tối"}
     >

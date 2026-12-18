@@ -283,26 +283,6 @@
   transition: background-color 9999s ease-out 0s;
 }
 
-.sceneCardDay .border-\[\#3a3128\] {
-  border-color: #D2C6B2 !important;
-}
-
-.sceneCardDay .bg-\[\#201b18\] {
-  background-color: #EFEAE0 !important;
-}
-
-.sceneCardDay .text-\[\#75695e\] {
-  color: #7a6a5c !important;
-}
-
-.sceneCardDay .text-\[\#a89b8d\] {
-  color: #635345 !important;
-}
-
-.sceneCardDay .text-\[\#f5ede3\] {
-  color: #241c18 !important;
-}
-
 /* ==========================================================================
    PAGE LANDSCAPE (FULLSCREEN BACKGROUND)
    ========================================================================== */

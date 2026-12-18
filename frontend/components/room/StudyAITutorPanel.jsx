@@ -229,7 +229,7 @@ export function StudyAITutorPanel({
       {/* Header thanh công cụ AI Tutor */}
       <div className="flex shrink-0 items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4]/85 dark:border-amber-900/30 dark:bg-[#161311] px-4 py-2.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#9C7440]/12 border border-[#9C7440]/35 text-[#8B622D] dark:bg-gradient-to-br dark:from-amber-500/20 dark:to-yellow-500/10 dark:border-amber-500/40 dark:text-amber-400 shadow-sm">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#9C7440]/15 border border-[#9C7440]/35 text-[#8B622D] dark:bg-gradient-to-br dark:from-amber-500/20 dark:to-yellow-500/10 dark:border-amber-500/40 dark:text-amber-400 shadow-sm">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
@@ -237,7 +237,7 @@ export function StudyAITutorPanel({
               <span className="text-xs font-semibold text-[#2E2620] dark:text-[#f5ede3]">
                 Study AI Tutor
               </span>
-              <span className="rounded-full bg-[#9C7440]/12 px-1.5 py-0.5 text-[9px] font-medium text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/20">
+              <span className="rounded-full bg-[#9C7440]/15 px-1.5 py-0.5 text-[9px] font-medium text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/20">
                 Gemini
               </span>
               {isPro && (
@@ -273,7 +273,7 @@ export function StudyAITutorPanel({
       >
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-center px-2 my-auto">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#9C7440]/30 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 shadow-inner">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#9C7440]/30 bg-[#9C7440]/15 text-[#8B622D] dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 shadow-inner">
               <Bot className="h-5 w-5" strokeWidth={1.5} />
             </div>
             <h4 className="mt-2 text-xs font-semibold text-[#2E2620] dark:text-[#f5ede3]">
@@ -331,17 +331,17 @@ export function StudyAITutorPanel({
                 )}
               >
                 {!isUser && (
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/15 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
                     <Sparkles className="h-3 w-3" />
                   </div>
                 )}
 
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-xs transition-all",
+                    "max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm transition-all",
                     isUser
-                      ? "rounded-br-xs bg-gradient-to-r from-[#9C7440] to-[#855E2C] text-[#F7F4EC] dark:from-amber-600 dark:to-amber-700 dark:text-[#fff7df]"
-                      : "rounded-bl-xs border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#f5ede3]"
+                      ? "rounded-br-sm bg-gradient-to-r from-[#9C7440] to-[#855E2C] text-[#F7F4EC] dark:from-amber-600 dark:to-amber-700 dark:text-[#fff7df]"
+                      : "rounded-bl-sm border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-stone-800 dark:bg-[#1c1815] dark:text-[#f5ede3]"
                   )}
                 >
                   {isUser ? (
@@ -386,10 +386,10 @@ export function StudyAITutorPanel({
         {/* Hiệu ứng AI đang suy nghĩ */}
         {loading && (
           <div className="flex items-start gap-2.5 animate-in fade-in duration-200">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#9C7440]/35 bg-[#9C7440]/15 text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 mt-0.5">
               <Sparkles className="h-3 w-3 animate-pulse" />
             </div>
-            <div className="rounded-2xl rounded-bl-xs border border-[#D4C9B6] bg-[#F7F4EC] dark:border-amber-900/40 dark:bg-[#1c1815] px-3.5 py-2.5 shadow-xs">
+            <div className="rounded-2xl rounded-bl-sm border border-[#D4C9B6] bg-[#F7F4EC] dark:border-amber-900/40 dark:bg-[#1c1815] px-3.5 py-2.5 shadow-sm">
               <div className="flex items-center gap-2">
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#9C7440] dark:bg-amber-400 animate-bounce [animation-delay:-0.3s]" />

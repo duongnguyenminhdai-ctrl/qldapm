@@ -46,7 +46,7 @@ export default function UserTitleBadge({
       disabled={!onClick}
       title={onClick ? "Nhấn để xem Bộ sưu tập Danh hiệu & Quân hàm" : meta.name}
       className={cn(
-        "inline-flex items-center rounded-full border border-amber-900/15 bg-stone-100/90 text-stone-800 dark:bg-[#251D16] dark:border-amber-500/20 dark:text-stone-200 transition-all duration-200 select-none shadow-xs",
+        "inline-flex items-center rounded-full border border-amber-900/15 bg-stone-100/90 text-stone-800 dark:bg-[#251D16] dark:border-amber-500/20 dark:text-stone-200 transition-all duration-200 select-none shadow-sm",
         sizeClasses[size] || sizeClasses.sm,
         meta.color,
         onClick

@@ -30,6 +30,15 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !isSubmitting) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
   if (!isOpen || !user || !mounted) return null;
 
   const handleSubmit = async (e) => {
@@ -80,10 +89,13 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tặng Thẻ Bài Học Giả"
     >
       <div className="relative w-full max-w-md rounded-2xl border border-amber-600/30 dark:border-amber-500/30 bg-[#fbf9f5] dark:bg-[#1c1815] p-5 sm:p-6 shadow-2xl text-[#2D241E] dark:text-[#f5ede3] animate-in zoom-in-95 duration-150">
         {/* Nút đóng */}
@@ -131,7 +143,7 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
                 onClick={() => setMode("draws")}
                 className={`py-1.5 text-xs font-medium rounded-lg transition ${
                   mode === "draws"
-                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                     : "text-[#6e6358] dark:text-[#a89b8d] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                 }`}
               >
@@ -142,7 +154,7 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
                 onClick={() => setMode("single")}
                 className={`py-1.5 text-xs font-medium rounded-lg transition ${
                   mode === "single"
-                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                     : "text-[#6e6358] dark:text-[#a89b8d] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                 }`}
               >
@@ -153,7 +165,7 @@ export function AdminGiftCardModal({ isOpen, onClose, user, onSuccess }) {
                 onClick={() => setMode("fullSet")}
                 className={`py-1.5 text-xs font-medium rounded-lg transition ${
                   mode === "fullSet"
-                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                    ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                     : "text-[#6e6358] dark:text-[#a89b8d] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                 }`}
               >

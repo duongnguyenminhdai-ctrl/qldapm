@@ -406,7 +406,7 @@ export function CardDrawModal({ isOpen, onClose, onDrawSuccess }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden xs:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-600/30 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-600/30 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold whitespace-nowrap">
               {cardDraws} lượt
             </span>
             <button

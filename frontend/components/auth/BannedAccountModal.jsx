@@ -188,15 +188,6 @@ export function BannedAccountModal() {
     window.addEventListener("vsr:account-banned", handleWindowEvent);
     window.addEventListener("vsr:session-revoked", handleWindowRevokeEvent);
 
-    // 4. Khóa phím Escape khi modal đang mở (Chặn hoàn toàn hành vi tắt)
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape" || e.keyCode === 27) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown, true);
-
     return () => {
       if (socket) {
         socket.off("account_banned", triggerBan);
@@ -206,9 +197,23 @@ export function BannedAccountModal() {
       window.removeEventListener("account_banned", handleWindowEvent);
       window.removeEventListener("vsr:account-banned", handleWindowEvent);
       window.removeEventListener("vsr:session-revoked", handleWindowRevokeEvent);
-      window.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [router]);
+
+  // 4. Chỉ khóa phím Escape khi modal bị khóa tài khoản đang thực sự mở
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" || e.keyCode === 27) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [isOpen]);
 
   if (!mounted || !isOpen) return null;
 
@@ -230,14 +235,14 @@ export function BannedAccountModal() {
       aria-modal="true"
       aria-labelledby="banned-dialog-title"
       aria-describedby="banned-dialog-desc"
-      className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none"
+      className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/75 dark:bg-black/85 backdrop-blur-md select-none"
       onClick={(e) => {
         // Chặn hoàn toàn click outside
         e.stopPropagation();
       }}
     >
       <div
-        className="relative w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#16120e] dark:bg-[#13100d] p-6 text-center text-[#f4ede4] shadow-[0_0_60px_rgba(225,29,72,0.22)] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#F2EDE2] dark:bg-[#13100d] p-6 text-center text-[#2E2620] dark:text-[#f4ede4] shadow-[0_24px_60px_rgba(190,18,60,0.18)] dark:shadow-[0_0_60px_rgba(225,29,72,0.22)] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Glow hiệu ứng cảnh báo phía trên */}
@@ -245,41 +250,41 @@ export function BannedAccountModal() {
 
         {/* Biểu tượng cảnh báo nghiêm ngặt */}
         <div className="relative mx-auto inline-flex items-center justify-center">
-          <div className="h-16 w-16 rounded-2xl bg-rose-950/70 border border-rose-500/50 flex items-center justify-center text-rose-500 ring-8 ring-rose-950/30 shadow-[0_0_30px_rgba(244,63,94,0.3)] animate-pulse">
-            <ShieldAlert className="h-8 w-8 text-rose-400 stroke-[2.2]" />
+          <div className="h-16 w-16 rounded-2xl bg-rose-100 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-500/50 flex items-center justify-center text-rose-600 dark:text-rose-500 ring-8 ring-rose-500/15 dark:ring-rose-950/30 shadow-[0_0_30px_rgba(244,63,94,0.25)] dark:shadow-[0_0_30px_rgba(244,63,94,0.3)] animate-pulse">
+            <ShieldAlert className="h-8 w-8 text-rose-600 dark:text-rose-400 stroke-[2.2]" />
           </div>
         </div>
 
         {/* Tiêu đề Modal */}
         <h2
           id="banned-dialog-title"
-          className="mt-4 font-serif text-2xl font-bold tracking-wide text-rose-500"
+          className="mt-4 font-serif text-2xl font-bold tracking-wide text-rose-700 dark:text-rose-500"
         >
           Tài khoản đã bị khóa
         </h2>
-        <p className="mt-1 text-xs uppercase tracking-widest text-rose-300/70 font-mono">
+        <p className="mt-1 text-xs uppercase tracking-widest text-rose-700/80 dark:text-rose-300/70 font-mono">
           Quyền truy cập hệ thống đã bị đình chỉ
         </p>
 
         {/* Khung hiển thị lý do vi phạm */}
         <div
           id="banned-dialog-desc"
-          className="mt-5 rounded-xl border border-rose-500/25 bg-rose-950/20 p-4 text-left"
+          className="mt-5 rounded-xl border border-rose-500/30 dark:border-rose-500/25 bg-rose-500/10 dark:bg-rose-950/20 p-4 text-left"
         >
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-400">
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+            <AlertTriangle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
             <span>Lý do xử lý:</span>
           </div>
-          <p className="mt-2 text-sm leading-relaxed text-rose-200/90 font-serif italic whitespace-pre-wrap">
+          <p className="mt-2 text-sm leading-relaxed text-[#2E2620] dark:text-rose-200/90 font-serif italic whitespace-pre-wrap">
             &ldquo;{banData.reason}&rdquo;
           </p>
           {formattedTime && (
-            <p className="mt-2.5 text-[11px] text-rose-400/60 font-mono">
+            <p className="mt-2.5 text-[11px] text-rose-700/75 dark:text-rose-400/60 font-mono">
               Thời gian ghi nhận: {formattedTime}
             </p>
           )}
           {banData.banExpiresAt && (
-            <p className="mt-1 text-[11px] text-amber-300/80 font-mono">
+            <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300/80 font-mono">
               Tự động mở khóa:{" "}
               {new Date(banData.banExpiresAt).toLocaleString("vi-VN", {
                 hour: "2-digit",
@@ -293,14 +298,14 @@ export function BannedAccountModal() {
         </div>
 
         {/* Thông tin hỗ trợ & khiếu nại */}
-        <div className="mt-4 flex items-start gap-2 rounded-lg bg-[#221b16]/70 border border-[#3d2f25] p-3 text-left">
-          <Mail className="h-4 w-4 text-amber-400/80 shrink-0 mt-0.5" />
-          <div className="text-xs text-[#c9bcad] leading-relaxed">
+        <div className="mt-4 flex items-start gap-2 rounded-lg bg-[#EAE4D7] dark:bg-[#221b16]/70 border border-[#D4C9B6] dark:border-[#3d2f25] p-3 text-left">
+          <Mail className="h-4 w-4 text-[#9C7440] dark:text-amber-400/80 shrink-0 mt-0.5" />
+          <div className="text-xs text-[#5D5147] dark:text-[#c9bcad] leading-relaxed">
             Nếu bạn cho rằng đây là một sự nhầm lẫn, vui lòng liên hệ Ban Quản
             trị qua hòm thư{" "}
             <a
               href="mailto:support@virtualstudyroom.com"
-              className="font-medium text-amber-300 underline underline-offset-2 hover:text-amber-200"
+              className="font-medium text-[#855D2B] hover:text-[#5F3F1A] dark:text-amber-300 dark:hover:text-amber-200 underline underline-offset-2"
             >
               support@virtualstudyroom.com
             </a>{" "}

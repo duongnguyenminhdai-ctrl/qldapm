@@ -181,7 +181,7 @@ export default function PollMessageItem({
       <div className="space-y-1.5">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b] shadow-inner mt-0.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#9C7440]/35 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b] shadow-inner mt-0.5">
               <BarChart2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -197,7 +197,7 @@ export default function PollMessageItem({
               <button
                 type="button"
                 onClick={handleLockClick}
-                className="flex items-center gap-1 rounded-lg border border-amber-600/35 bg-amber-500/12 text-amber-800 hover:bg-amber-500/20 dark:border-[#4a3d31] dark:bg-[#241e1a] px-2 py-1 text-[11px] font-medium dark:text-amber-300 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/30 transition cursor-pointer"
+                className="flex items-center gap-1 rounded-lg border border-amber-600/35 bg-amber-500/15 text-amber-800 hover:bg-amber-500/20 dark:border-[#4a3d31] dark:bg-[#241e1a] px-2 py-1 text-[11px] font-medium dark:text-amber-300 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/30 transition cursor-pointer"
                 title="Khóa cuộc bình chọn này"
               >
                 <Lock className="h-3 w-3" />
@@ -220,7 +220,7 @@ export default function PollMessageItem({
         </div>
 
         {/* Nhãn tag phân loại & Trạng thái */}
-        <div className="flex flex-wrap items-center gap-2 text-[11px] pl-10.5">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] pl-11">
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium border",

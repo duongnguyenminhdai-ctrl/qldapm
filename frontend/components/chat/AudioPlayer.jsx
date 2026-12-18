@@ -138,11 +138,11 @@ export default function AudioPlayer({ audioUrl, duration: initialDuration, isMin
     return (
       <div
         className={cn(
-          "flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs bg-red-950/40 border border-red-500/30 text-rose-300",
+          "flex items-center gap-2 py-1.5 px-2.5 rounded-xl text-xs bg-rose-500/15 border border-rose-600/30 text-rose-800 dark:bg-red-950/40 dark:border-red-500/30 dark:text-rose-300",
           className
         )}
       >
-        <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+        <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
         <span className="truncate">Không thể tải tin nhắn thoại</span>
       </div>
     );
@@ -153,8 +153,8 @@ export default function AudioPlayer({ audioUrl, duration: initialDuration, isMin
       className={cn(
         "flex items-center gap-2.5 py-1.5 px-3 rounded-2xl min-w-[200px] max-w-[280px] select-none transition-all shadow-sm",
         isMine
-          ? "bg-[#2d251d] border border-amber-500/25 text-[#f5ebd8]"
-          : "bg-[#1c1815] border border-stone-700/50 text-[#e6ded1]",
+          ? "bg-[#EAE0CE] border border-[#9C7440]/35 text-[#2E2620] dark:bg-[#2d251d] dark:border-amber-500/25 dark:text-[#f5ebd8]"
+          : "bg-[#E5DEC9] border border-[#CFC3AE] text-[#2E2620] dark:bg-[#1c1815] dark:border-stone-700/50 dark:text-[#e6ded1]",
         className
       )}
     >
@@ -176,8 +176,8 @@ export default function AudioPlayer({ audioUrl, duration: initialDuration, isMin
         className={cn(
           "flex items-center justify-center w-8 h-8 rounded-full shrink-0 shadow-md transition-transform active:scale-90 cursor-pointer focus:outline-none",
           isMine
-            ? "bg-amber-500 text-stone-950 hover:bg-amber-400"
-            : "bg-amber-600/90 text-stone-950 hover:bg-amber-500"
+            ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#855D2B] dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400"
+            : "bg-[#855D2B] text-[#F7F4EC] hover:bg-[#6F4C22] dark:bg-amber-600/90 dark:text-stone-950 dark:hover:bg-amber-500"
         )}
         title={isPlaying ? "Tạm dừng" : "Phát tin nhắn thoại"}
         aria-label={isPlaying ? "Tạm dừng" : "Phát"}
@@ -194,24 +194,24 @@ export default function AudioPlayer({ audioUrl, duration: initialDuration, isMin
         <div
           ref={progressBarRef}
           onClick={handleSeek}
-          className="relative h-2 w-full bg-stone-800/80 rounded-full cursor-pointer overflow-hidden border border-amber-900/30 group"
+          className="relative h-2 w-full bg-[#D4C9B6] dark:bg-stone-800/80 rounded-full cursor-pointer overflow-hidden border border-[#9C7440]/30 dark:border-amber-900/30 group"
           title="Tua âm thanh"
         >
           {/* Animated playback wave styling */}
           <div
             className={cn(
               "h-full rounded-full transition-all duration-75 relative",
-              isMine ? "bg-amber-400" : "bg-amber-500"
+              isMine ? "bg-[#9C7440] dark:bg-amber-400" : "bg-[#855D2B] dark:bg-amber-500"
             )}
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
         {/* Time info & icon */}
-        <div className="flex items-center justify-between text-[10px] font-mono leading-none text-stone-400">
+        <div className="flex items-center justify-between text-[10px] font-mono leading-none text-[#5D5147] dark:text-stone-400">
           <span>{isPlaying ? formatTime(currentTime) : formatTime(duration)}</span>
-          <div className="flex items-center gap-1 text-[9px] opacity-75">
-            <Volume2 className="w-2.5 h-2.5 text-amber-400/80" />
+          <div className="flex items-center gap-1 text-[9px] opacity-80">
+            <Volume2 className="w-2.5 h-2.5 text-[#9C7440] dark:text-amber-400/80" />
             <span>Thoại</span>
           </div>
         </div>

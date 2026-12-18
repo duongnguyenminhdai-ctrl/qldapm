@@ -247,7 +247,13 @@ export const FlashlightPasswordField = forwardRef(function FlashlightPasswordFie
         </p>
       )}
       {error && (
-        <p id={`${fieldId}-error`} className="text-xs text-rose-400">
+        <p
+          id={`${fieldId}-error`}
+          className={cn(
+            "text-xs",
+            isNight ? "text-rose-400" : "text-rose-700 font-medium"
+          )}
+        >
           {error}
         </p>
       )}

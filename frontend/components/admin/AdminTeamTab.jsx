@@ -83,16 +83,18 @@ export function AdminTeamTab() {
       {/* Toast Feedback */}
       {feedback.message && (
         <div
-          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs transition border ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs font-medium transition border ${
             feedback.type === "error"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              ? "border-rose-600/30 bg-rose-500/15 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300"
+              : "border-emerald-600/30 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
           }`}
         >
           <span>{feedback.message}</span>
           <button
+            type="button"
             onClick={() => setFeedback({ message: "", type: "" })}
-            className="text-[#a89b8d] hover:text-[#f5ede3]"
+            aria-label="Đóng thông báo"
+            className="text-current opacity-70 hover:opacity-100 transition cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -113,7 +115,7 @@ export function AdminTeamTab() {
         <button
           type="button"
           onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-stone-900 dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition shadow-xs shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-stone-900 dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition shadow-sm shrink-0"
         >
           <ShieldPlus className="h-3.5 w-3.5" />
           <span>Thêm Quản trị viên</span>
@@ -175,7 +177,7 @@ export function AdminTeamTab() {
                           <div>
                             <div className="font-semibold text-[#2D241E] dark:text-[#f5ede3] flex items-center gap-1.5">
                               <span>{adm.name}</span>
-                              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-100 dark:bg-[#c3a47b]/20 text-amber-900 dark:text-[#e8cca4] border border-amber-300 dark:border-[#c3a47b]/35">
+                              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-[#c3a47b]/20 text-amber-900 dark:text-[#e8cca4] border border-amber-300 dark:border-[#c3a47b]/35">
                                 ROOT
                               </span>
                             </div>
@@ -208,7 +210,7 @@ export function AdminTeamTab() {
                         <button
                           type="button"
                           onClick={() => setSelectedAdminForPassword(adm)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-amber-200/80 dark:border-[#3a3128] bg-amber-50/60 dark:bg-[#181513] text-[#615247] dark:text-[#d8c8b4] hover:bg-amber-100 dark:hover:bg-[#29231f] hover:text-[#2D241E] dark:hover:text-[#f5ede3] hover:border-amber-300 dark:hover:border-[#c3a47b]/40 transition shadow-xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-amber-200/80 dark:border-[#3a3128] bg-amber-50/60 dark:bg-[#181513] text-[#615247] dark:text-[#d8c8b4] hover:bg-amber-100 dark:hover:bg-[#29231f] hover:text-[#2D241E] dark:hover:text-[#f5ede3] hover:border-amber-300 dark:hover:border-[#c3a47b]/40 transition shadow-sm"
                         >
                           <KeyRound className="h-3 w-3 text-amber-600 dark:text-[#c3a47b]" />
                           <span>Đổi mật khẩu</span>

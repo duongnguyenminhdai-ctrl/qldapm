@@ -297,23 +297,23 @@ export function MessagesPopover({ user, onSelectConversation }) {
       <button
         onClick={() => setOpen(!open)}
         aria-label="Tin nhắn"
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#3a3128] bg-[#201b18] text-[#d8c8b4] shadow-sm backdrop-blur-md transition hover:bg-[#26201c] hover:text-[#f5ede3] active:scale-95"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] shadow-sm backdrop-blur-md transition dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] active:scale-95 cursor-pointer"
       >
-        <MessageSquare className="h-4 w-4 text-[#d8c8b4]" strokeWidth={ICON_STROKE} />
+        <MessageSquare className="h-4 w-4" strokeWidth={ICON_STROKE} />
       </button>
 
       {/* Popover Messages kiểu Messenger */}
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-84 sm:w-96 rounded-2xl border border-[#3a3128] bg-[#1c1815] shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150 text-[#f5ede3]">
+        <div className="absolute right-0 top-11 z-50 w-80 sm:w-96 rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815] shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-150 dark:text-[#f5ede3]">
           {/* Header */}
-          <div className="border-b border-[#2d2620] p-3.5">
+          <div className="border-b border-[#D4C9B6] dark:border-[#2d2620] p-3.5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold tracking-tight text-[#f5ede3]">
+                <h3 className="text-sm font-semibold tracking-tight text-[#2E2620] dark:text-[#f5ede3]">
                   Messages
                 </h3>
-                <p className="text-[11px] text-[#75695e]">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#c3a47b] mr-1.5" />
+                <p className="text-[11px] text-[#5D5147] dark:text-[#75695e]">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#9C7440] dark:bg-[#c3a47b] mr-1.5" />
                   {onlineFriendsCount} bạn bè đang online
                 </p>
               </div>
@@ -321,22 +321,22 @@ export function MessagesPopover({ user, onSelectConversation }) {
                 variant="outline"
                 size="sm"
                 onClick={() => setNewChatModalOpen(true)}
-                className="h-7 gap-1 rounded-lg border-[#3a3128] bg-[#201b18] px-2 text-[11px] text-[#d8c8b4] hover:bg-[#26201c] hover:text-[#f5ede3]"
+                className="h-7 gap-1 rounded-lg border-[#D4C9B6] bg-[#EAE4D7] px-2 text-[11px] text-[#2E2620] hover:bg-[#E0D8C8] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               >
-                <Plus className="h-3 w-3 text-[#c3a47b]" strokeWidth={ICON_STROKE} />
+                <Plus className="h-3 w-3 text-[#9C7440] dark:text-[#c3a47b]" strokeWidth={ICON_STROKE} />
                 Tạo nhóm
               </Button>
             </div>
 
             {/* Ô tìm kiếm */}
             <div className="relative mt-3">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#75695e]" strokeWidth={ICON_STROKE} />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7A6E63] dark:text-[#75695e]" strokeWidth={ICON_STROKE} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm kiếm cuộc trò chuyện..."
-                className="w-full rounded-xl border border-[#3a3128] bg-[#141210] pl-8 pr-3 py-1.5 text-xs text-[#f5ede3] placeholder:text-[#75695e] focus:border-[#c3a47b] focus:outline-none focus:ring-1 focus:ring-[#c3a47b]"
+                className="w-full rounded-xl border border-[#CFC3AE] bg-[#EAE4D7] pl-8 pr-3 py-1.5 text-xs text-[#2E2620] placeholder:text-[#7A6E63] focus:border-[#9C7440] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:border-[#c3a47b] dark:focus:ring-[#c3a47b]"
               />
             </div>
           </div>
@@ -358,32 +358,32 @@ export function MessagesPopover({ user, onSelectConversation }) {
                   });
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-zinc-800/60 bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/20 group"
+                className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-[#E5DEC9] dark:hover:bg-zinc-800/60 bg-gradient-to-r from-[#9C7440]/15 via-[#9C7440]/5 to-transparent dark:from-amber-500/15 dark:via-amber-500/5 border border-[#9C7440]/30 dark:border-amber-500/20 group cursor-pointer"
               >
                 <div className="relative shrink-0">
                   <div className="h-10 w-10 rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_10px_rgba(245,158,11,0.3)]">
-                    <div className="w-full h-full rounded-full bg-[#181310] flex items-center justify-center">
-                      <Sparkles className="w-4 h-4 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.85)]" />
+                    <div className="w-full h-full rounded-full bg-[#F2EDE2] dark:bg-[#181310] flex items-center justify-center">
+                      <Sparkles className="w-4 h-4 text-[#9C7440] dark:text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
                     </div>
                   </div>
-                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-950 bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.8)]" />
+                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-[#F2EDE2] dark:ring-zinc-950 bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.8)]" />
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <p className="truncate text-xs font-serif font-bold text-amber-200">
+                      <p className="truncate text-xs font-serif font-bold text-[#855D2B] dark:text-amber-200">
                         V AI
                       </p>
-                      <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase bg-[#9C7440]/15 text-[#855D2B] border border-[#9C7440]/40 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40 shrink-0">
                         AI Agent
                       </span>
                     </div>
-                    <span className="shrink-0 text-[10px] text-amber-400/80 font-medium">
+                    <span className="shrink-0 text-[10px] text-[#855D2B] dark:text-amber-400/80 font-medium">
                       24/7
                     </span>
                   </div>
-                  <p className="truncate text-[11px] text-amber-300/85 mt-0.5">
+                  <p className="truncate text-[11px] text-[#5D5147] dark:text-amber-300/85 mt-0.5">
                     Trợ lý học tập thông minh 24/7
                   </p>
                 </div>
@@ -391,14 +391,14 @@ export function MessagesPopover({ user, onSelectConversation }) {
             )}
 
             {filteredConversations.length === 0 ? (
-              <div className="py-8 text-center text-zinc-400 dark:text-zinc-500">
-                <MessageSquare className="mx-auto h-7 w-7 text-zinc-300 dark:text-zinc-700 mb-1" strokeWidth={1.5} />
+              <div className="py-8 text-center text-[#5D5147] dark:text-zinc-500">
+                <MessageSquare className="mx-auto h-7 w-7 text-[#9C7440]/50 dark:text-zinc-700 mb-1" strokeWidth={1.5} />
                 <p className="text-xs">Chưa có cuộc trò chuyện nào</p>
                 <Button
                   variant="link"
                   size="sm"
                   onClick={() => setNewChatModalOpen(true)}
-                  className="mt-1 text-xs text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  className="mt-1 text-xs text-[#855D2B] hover:text-[#2E2620] dark:text-zinc-400 dark:hover:text-zinc-200"
                 >
                   Bắt đầu nhắn tin với bạn bè
                 </Button>
@@ -424,12 +424,12 @@ export function MessagesPopover({ user, onSelectConversation }) {
                       onSelectConversation(conv);
                       setOpen(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-zinc-100 dark:hover:bg-zinc-900/80 group"
+                    className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-[#E5DEC9] dark:hover:bg-[#26201c] group cursor-pointer"
                   >
                     <div className="relative shrink-0">
-                      <Avatar className="h-10 w-10 border border-zinc-200 dark:border-zinc-800">
+                      <Avatar className="h-10 w-10 border border-[#D4C9B6] dark:border-[#3a3128]">
                         <AvatarImage src={isGroup ? "" : partner?.avatar} />
-                        <AvatarFallback className="text-xs font-medium bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                        <AvatarFallback className="text-xs font-medium bg-[#E5DEC9] text-[#5D5147] dark:bg-[#26201c] dark:text-[#d8c8b4]">
                           {isGroup ? (
                             <Users className="h-4 w-4" />
                           ) : (
@@ -439,8 +439,8 @@ export function MessagesPopover({ user, onSelectConversation }) {
                       </Avatar>
                       {!isGroup && (
                         <span
-                          className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-zinc-950 ${
-                            isOnline ? "bg-emerald-500" : "bg-zinc-400 dark:bg-zinc-600"
+                          className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full ring-2 ring-[#F2EDE2] dark:ring-[#1c1815] ${
+                            isOnline ? "bg-emerald-500" : "bg-[#A89B8D] dark:bg-zinc-600"
                           }`}
                         />
                       )}
@@ -448,14 +448,14 @@ export function MessagesPopover({ user, onSelectConversation }) {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <p className="truncate text-xs font-semibold text-zinc-900 group-hover:text-zinc-950 dark:text-zinc-200 dark:group-hover:text-zinc-50">
+                        <p className="truncate text-xs font-semibold text-[#2E2620] group-hover:text-[#141210] dark:text-[#f5ede3] dark:group-hover:text-white">
                           {title}
                         </p>
-                        <span className="shrink-0 text-[10px] text-zinc-400 dark:text-zinc-500">
+                        <span className="shrink-0 text-[10px] text-[#7A6E63] dark:text-[#8C7E72]">
                           {timeStr}
                         </span>
                       </div>
-                      <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      <p className="truncate text-[11px] text-[#5D5147] dark:text-[#a89b8d] mt-0.5">
                         {lastMsg}
                       </p>
                     </div>
@@ -466,12 +466,12 @@ export function MessagesPopover({ user, onSelectConversation }) {
           </div>
 
           {/* Footer popover */}
-          <div className="border-t border-zinc-800/60 p-2 text-center">
+          <div className="border-t border-[#D4C9B6] dark:border-[#2d2620] p-2 text-center">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setNewChatModalOpen(true)}
-              className="w-full text-xs text-zinc-400 hover:text-zinc-100"
+              className="w-full text-xs text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E5DEC9] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#26201c]"
             >
               + Cuộc trò chuyện mới
             </Button>
@@ -481,20 +481,20 @@ export function MessagesPopover({ user, onSelectConversation }) {
 
       {/* Dialog tạo chat / nhóm mới */}
       <Dialog open={newChatModalOpen} onOpenChange={setNewChatModalOpen}>
-        <DialogContent className="max-w-md border-zinc-800/80 bg-zinc-950/95 backdrop-blur-sm">
+        <DialogContent className="max-w-md border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815] dark:text-[#f5ede3] backdrop-blur-sm">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-zinc-100">
+            <DialogTitle className="text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
               {selectedFriendIds.length > 1 ? "Tạo nhóm trò chuyện" : "Tin nhắn mới"}
             </DialogTitle>
-            <DialogDescription className="text-xs text-zinc-400">
+            <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d]">
               Chọn một bạn bè để nhắn tin trực tiếp, hoặc chọn nhiều bạn bè để tạo nhóm học tập.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300" htmlFor="input-group-name">
-                Tên nhóm <span className="text-zinc-500 font-normal">(bắt buộc khi tạo nhóm nhiều người)</span>
+              <label className="text-xs font-medium text-[#4A3F35] dark:text-[#d8c8b4]" htmlFor="input-group-name">
+                Tên nhóm <span className="text-[#7A6E63] dark:text-[#8C7E72] font-normal">(bắt buộc khi tạo nhóm nhiều người)</span>
               </label>
               <input
                 id="input-group-name"
@@ -502,18 +502,18 @@ export function MessagesPopover({ user, onSelectConversation }) {
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
                 placeholder="Ví dụ: Nhóm ôn thi Toán Cao cấp, Team Dự án..."
-                className="w-full rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                className="w-full rounded-xl border border-[#CFC3AE] bg-[#EAE4D7] px-3 py-2 text-sm text-[#2E2620] placeholder:text-[#7A6E63] focus:border-[#9C7440] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:border-[#c3a47b] dark:focus:ring-[#c3a47b]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-[#4A3F35] dark:text-[#d8c8b4]">
                 Danh sách bạn bè ({friends.length})
               </label>
 
-              <div className="max-h-60 overflow-y-auto rounded-xl border border-zinc-800/60 bg-zinc-900/40 p-2 space-y-1">
+              <div className="max-h-60 overflow-y-auto rounded-xl border border-[#D4C9B6] bg-[#EAE4D7]/70 dark:border-[#3a3128] dark:bg-[#141210]/70 p-2 space-y-1">
                 {friends.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-zinc-500">
+                  <p className="py-6 text-center text-xs text-[#7A6E63] dark:text-[#8C7E72]">
                     Chưa có bạn bè. Hãy kết bạn bằng email trước nhé!
                   </p>
                 ) : (
@@ -526,29 +526,29 @@ export function MessagesPopover({ user, onSelectConversation }) {
                         onClick={() => toggleSelectFriend(friend._id)}
                         className={`flex items-center justify-between rounded-xl p-2 cursor-pointer transition ${
                           isSelected
-                            ? "bg-zinc-800/80 border border-zinc-700/60"
-                            : "hover:bg-zinc-900 border border-transparent"
+                            ? "bg-[#9C7440]/15 border border-[#9C7440]/40 dark:bg-[#2a231c] dark:border-[#c3a47b]/40"
+                            : "hover:bg-[#E0D8C8] dark:hover:bg-[#201b18] border border-transparent"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="relative">
-                            <Avatar className="h-8 w-8 border border-zinc-800">
+                            <Avatar className="h-8 w-8 border border-[#D4C9B6] dark:border-[#3a3128]">
                               <AvatarImage src={friend.avatar} />
-                              <AvatarFallback className="text-[10px]">
+                              <AvatarFallback className="text-[10px] bg-[#E5DEC9] text-[#5D5147] dark:bg-[#26201c] dark:text-[#d8c8b4]">
                                 {friend.name?.slice(0, 2).toUpperCase() || "U"}
                               </AvatarFallback>
                             </Avatar>
                             <span
-                              className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-zinc-950 ${
-                                friend.isOnline ? "bg-emerald-500" : "bg-zinc-600"
+                              className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-1 ring-[#F2EDE2] dark:ring-[#141210] ${
+                                friend.isOnline ? "bg-emerald-500" : "bg-[#A89B8D] dark:bg-zinc-600"
                               }`}
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-zinc-200">
+                            <p className="truncate text-xs font-medium text-[#2E2620] dark:text-[#f5ede3]">
                               {friend.name}
                             </p>
-                            <p className="truncate text-[10px] text-zinc-500">
+                            <p className="truncate text-[10px] text-[#7A6E63] dark:text-[#8C7E72]">
                               {friend.isOnline ? "Đang online" : "Ngoại tuyến"}
                             </p>
                           </div>
@@ -557,8 +557,8 @@ export function MessagesPopover({ user, onSelectConversation }) {
                         <div
                           className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs ${
                             isSelected
-                              ? "border-zinc-100 bg-zinc-100 text-zinc-950"
-                              : "border-zinc-700 bg-zinc-800/40"
+                              ? "border-[#9C7440] bg-[#9C7440] text-[#F7F4EC] dark:border-[#c3a47b] dark:bg-[#c3a47b] dark:text-[#141210]"
+                              : "border-[#CFC3AE] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#201b18]"
                           }`}
                         >
                           {isSelected && <Check className="h-3 w-3" strokeWidth={2.5} />}
@@ -570,7 +570,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800/60">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4C9B6] dark:border-[#2d2620]">
               <Button
                 variant="ghost"
                 size="sm"
@@ -579,7 +579,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
                   setSelectedFriendIds([]);
                   setGroupName("");
                 }}
-                className="text-zinc-400 hover:text-zinc-200"
+                className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E5DEC9] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#26201c]"
               >
                 Hủy
               </Button>
@@ -588,7 +588,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
                 <Button
                   size="sm"
                   onClick={() => handleStartDirectChat(selectedFriendIds[0])}
-                  className="bg-zinc-100 text-zinc-950 hover:bg-white"
+                  className="bg-[#9C7440] text-[#F7F4EC] hover:bg-[#855D2B] dark:bg-[#c3a47b] dark:text-[#141210] dark:hover:bg-[#d6b88f]"
                 >
                   Nhắn tin
                 </Button>
@@ -597,7 +597,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
                   size="sm"
                   disabled={selectedFriendIds.length < 2 || creatingGroup}
                   onClick={handleCreateGroup}
-                  className="gap-2 bg-zinc-100 text-zinc-950 hover:bg-white"
+                  className="gap-2 bg-[#9C7440] text-[#F7F4EC] hover:bg-[#855D2B] dark:bg-[#c3a47b] dark:text-[#141210] dark:hover:bg-[#d6b88f]"
                 >
                   {creatingGroup && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   Tạo nhóm ({selectedFriendIds.length})

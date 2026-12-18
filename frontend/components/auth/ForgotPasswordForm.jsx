@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { AuthEmailField } from "@/components/auth/AuthEmailField";
 import { FlashlightPasswordField, OwlMascot } from "@/components/auth/FlashlightPasswordField";
 import { OtpInput } from "@/components/auth/OtpInput";
+import { useAuthScene } from "@/components/auth/AuthSceneContext";
 import { authApi } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { normalizeEmailWithGmail } from "@/lib/authErrors";
 import {
   isFirebasePhoneConfigured,
@@ -30,6 +32,7 @@ import {
 
 export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {}) {
   const router = useRouter();
+  const { isNight } = useAuthScene();
   const reactId = useId().replace(/:/g, "_");
   const recaptchaId = `vsr_recaptcha_forgot_${reactId}`;
 
@@ -287,16 +290,40 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
     <div className="space-y-6">
       {/* Toast thông báo nhanh */}
       {successToast && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 animate-in fade-in">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+        <div
+          className={cn(
+            "flex items-center gap-2 p-3 rounded-xl border text-xs animate-in fade-in",
+            isNight
+              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+              : "bg-emerald-500/15 border-emerald-600/30 text-emerald-900"
+          )}
+        >
+          <CheckCircle2
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isNight ? "text-emerald-400" : "text-emerald-700"
+            )}
+          />
           <span>{successToast}</span>
         </div>
       )}
 
       {/* Thông báo lỗi */}
       {errorMsg && (
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 animate-in fade-in">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+        <div
+          className={cn(
+            "flex items-start gap-2 p-3 rounded-xl border text-xs animate-in fade-in",
+            isNight
+              ? "bg-rose-500/10 border-rose-500/20 text-rose-400"
+              : "bg-rose-500/15 border-rose-600/30 text-rose-800"
+          )}
+        >
+          <AlertCircle
+            className={cn(
+              "h-4 w-4 shrink-0 mt-0.5",
+              isNight ? "text-rose-400" : "text-rose-600"
+            )}
+          />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -305,10 +332,20 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
       {step === "EMAIL" && (
         <form onSubmit={handleRequestOtp} className="space-y-4" noValidate>
           <div className="text-left space-y-1 mb-2">
-            <h2 className="font-serif text-xl font-semibold text-[#f5ede3]">
+            <h2
+              className={cn(
+                "font-serif text-xl font-semibold transition-colors",
+                isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+              )}
+            >
               Quên mật khẩu?
             </h2>
-            <p className="text-xs text-[#a89b8d] leading-relaxed">
+            <p
+              className={cn(
+                "text-xs leading-relaxed transition-colors",
+                isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+              )}
+            >
               {method === "PHONE"
                 ? "Nhập số điện thoại đã xác minh của bạn để nhận mã OTP 6 số qua SMS và đặt lại mật khẩu."
                 : "Nhập địa chỉ email đăng ký của bạn. Chúng tôi sẽ gửi mã xác thực OTP 6 số để bạn thiết lập lại mật khẩu."}
@@ -316,15 +353,25 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
           </div>
 
           {/* Bộ chuyển phương thức: Email (OTP) | Số điện thoại (SMS) */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-[#3a3128] bg-[#161210]/75">
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-1.5 p-1 rounded-xl border transition-colors",
+              isNight
+                ? "border-[#3a3128] bg-[#161210]/75"
+                : "border-[#D2C6B2] bg-[#E5DEC9]/80"
+            )}
+          >
             <button
               type="button"
               onClick={() => handleSwitchMethod("EMAIL")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer ${
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer",
                 method === "EMAIL"
-                  ? "bg-amber-500 text-stone-950 font-semibold shadow-xs"
-                  : "text-[#a89b8d] hover:text-[#f5ede3]"
-              }`}
+                  ? "bg-amber-500 text-stone-950 font-semibold shadow-sm"
+                  : isNight
+                    ? "text-[#a89b8d] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+              )}
             >
               <Mail className="h-3.5 w-3.5" />
               <span>Email (OTP)</span>
@@ -332,11 +379,14 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
             <button
               type="button"
               onClick={() => handleSwitchMethod("PHONE")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer ${
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition cursor-pointer",
                 method === "PHONE"
-                  ? "bg-amber-500 text-stone-950 font-semibold shadow-xs"
-                  : "text-[#a89b8d] hover:text-[#f5ede3]"
-              }`}
+                  ? "bg-amber-500 text-stone-950 font-semibold shadow-sm"
+                  : isNight
+                    ? "text-[#a89b8d] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+              )}
             >
               <Phone className="h-3.5 w-3.5" />
               <span>Số điện thoại (SMS)</span>
@@ -365,7 +415,10 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
               <div className="relative flex items-end justify-between mb-1.5 min-h-[20px]">
                 <label
                   htmlFor="forgot-phone"
-                  className="text-xs font-medium text-[#2D241E] dark:text-[#d8c8b4]"
+                  className={cn(
+                    "text-xs font-medium transition-colors",
+                    isNight ? "text-[#d8c8b4]" : "text-[#3E3228]"
+                  )}
                 >
                   Số điện thoại đã xác minh
                 </label>
@@ -407,19 +460,37 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
             )}
           </Button>
 
-          <div className="pt-4 flex flex-col items-center gap-2 text-xs text-[#75695e]">
+          <div
+            className={cn(
+              "pt-4 flex flex-col items-center gap-2 text-xs transition-colors",
+              isNight ? "text-[#75695e]" : "text-[#5D5147]"
+            )}
+          >
             <p>
               Đã nhớ mật khẩu?{" "}
               {onSwitchToLogin ? (
                 <button
                   type="button"
                   onClick={onSwitchToLogin}
-                  className="font-medium text-[#c3a47b] hover:text-[#d6b88f] transition cursor-pointer"
+                  className={cn(
+                    "font-medium transition cursor-pointer",
+                    isNight
+                      ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                      : "text-[#855D2B] hover:text-[#5F3F1A]"
+                  )}
                 >
                   Đăng nhập ngay
                 </button>
               ) : (
-                <Link href="/login" className="font-medium text-[#c3a47b] hover:text-[#d6b88f]">
+                <Link
+                  href="/login"
+                  className={cn(
+                    "font-medium transition",
+                    isNight
+                      ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                      : "text-[#855D2B] hover:text-[#5F3F1A]"
+                  )}
+                >
                   Đăng nhập ngay
                 </Link>
               )}
@@ -430,12 +501,25 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
                 <button
                   type="button"
                   onClick={onSwitchToRegister}
-                  className="font-medium text-[#c3a47b] hover:text-[#d6b88f] transition cursor-pointer"
+                  className={cn(
+                    "font-medium transition cursor-pointer",
+                    isNight
+                      ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                      : "text-[#855D2B] hover:text-[#5F3F1A]"
+                  )}
                 >
                   Đăng ký tài khoản
                 </button>
               ) : (
-                <Link href="/register" className="font-medium text-[#c3a47b] hover:text-[#d6b88f]">
+                <Link
+                  href="/register"
+                  className={cn(
+                    "font-medium transition",
+                    isNight
+                      ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                      : "text-[#855D2B] hover:text-[#5F3F1A]"
+                  )}
+                >
                   Đăng ký tài khoản
                 </Link>
               )}
@@ -448,20 +532,51 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
       {step === "OTP" && (
         <div className="space-y-5">
           <div className="text-left space-y-1">
-            <h2 className="text-lg font-semibold text-[#f5ede3] flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#c3a47b]" />
+            <h2
+              className={cn(
+                "text-lg font-semibold flex items-center gap-2 transition-colors",
+                isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+              )}
+            >
+              <ShieldCheck
+                className={cn(
+                  "h-5 w-5",
+                  isNight ? "text-[#c3a47b]" : "text-[#855D2B]"
+                )}
+              />
               <span>Xác thực mã OTP</span>
             </h2>
-            <p className="text-xs text-[#a89b8d] leading-relaxed">
+            <p
+              className={cn(
+                "text-xs leading-relaxed transition-colors",
+                isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+              )}
+            >
               {method === "PHONE" ? (
                 <>
                   Mã xác nhận 6 số đã được gửi qua SMS tới số{" "}
-                  <strong className="text-[#f5ede3] font-mono">{phone}</strong>.
+                  <strong
+                    className={cn(
+                      "font-mono",
+                      isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+                    )}
+                  >
+                    {phone}
+                  </strong>
+                  .
                 </>
               ) : (
                 <>
                   Mã xác nhận 6 số đã được gửi tới email{" "}
-                  <strong className="text-[#f5ede3] font-mono">{email}</strong>. Mã có hiệu lực trong 5 phút.
+                  <strong
+                    className={cn(
+                      "font-mono",
+                      isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+                    )}
+                  >
+                    {email}
+                  </strong>
+                  . Mã có hiệu lực trong 5 phút.
                 </>
               )}
             </p>
@@ -508,7 +623,12 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
                 setSuccessToast("");
                 clearError();
               }}
-              className="text-[#75695e] hover:text-[#f5ede3] transition cursor-pointer"
+              className={cn(
+                "transition cursor-pointer",
+                isNight
+                  ? "text-[#75695e] hover:text-[#f5ede3]"
+                  : "text-[#5D5147] hover:text-[#2E2620]"
+              )}
             >
               {method === "PHONE" ? "Đổi số điện thoại khác" : "Đổi email khác"}
             </button>
@@ -516,14 +636,24 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
               <button
                 type="button"
                 onClick={onSwitchToLogin}
-                className="text-[#75695e] hover:text-[#f5ede3] transition cursor-pointer"
+                className={cn(
+                  "transition cursor-pointer",
+                  isNight
+                    ? "text-[#75695e] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Hủy bỏ
               </button>
             ) : (
               <Link
                 href="/login"
-                className="text-[#75695e] hover:text-[#f5ede3] transition"
+                className={cn(
+                  "transition",
+                  isNight
+                    ? "text-[#75695e] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Hủy bỏ
               </Link>
@@ -536,15 +666,31 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
       {step === "NEW_PASSWORD" && (
         <form onSubmit={handleResetPassword} className="space-y-4">
           <div className="text-left space-y-1 mb-2">
-            <h2 className="text-lg font-semibold text-[#f5ede3] flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-[#c3a47b]" />
+            <h2
+              className={cn(
+                "text-lg font-semibold flex items-center gap-2 transition-colors",
+                isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+              )}
+            >
+              <KeyRound
+                className={cn(
+                  "h-5 w-5",
+                  isNight ? "text-[#c3a47b]" : "text-[#855D2B]"
+                )}
+              />
               <span>Đặt mật khẩu mới</span>
             </h2>
-            <p className="text-xs text-[#a89b8d] leading-relaxed">
+            <p
+              className={cn(
+                "text-xs leading-relaxed transition-colors",
+                isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+              )}
+            >
               Tạo mật khẩu an toàn mới cho tài khoản{" "}
-              <strong className="text-[#f5ede3]">
+              <strong className={isNight ? "text-[#f5ede3]" : "text-[#2E2620]"}>
                 {method === "PHONE" ? resolvedEmail || phone : email}
-              </strong>.
+              </strong>
+              .
             </p>
           </div>
 
@@ -597,14 +743,24 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
               <button
                 type="button"
                 onClick={onSwitchToLogin}
-                className="text-xs text-[#75695e] hover:text-[#f5ede3] transition cursor-pointer"
+                className={cn(
+                  "text-xs transition cursor-pointer",
+                  isNight
+                    ? "text-[#75695e] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Hủy bỏ và quay lại Đăng nhập
               </button>
             ) : (
               <Link
                 href="/login"
-                className="text-xs text-[#75695e] hover:text-[#f5ede3] transition"
+                className={cn(
+                  "text-xs transition",
+                  isNight
+                    ? "text-[#75695e] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Hủy bỏ và quay lại Đăng nhập
               </Link>
@@ -616,15 +772,32 @@ export function ForgotPasswordForm({ onSwitchToLogin, onSwitchToRegister } = {})
       {/* ==================== BƯỚC 4: THÀNH CÔNG ==================== */}
       {step === "SUCCESS" && (
         <div className="text-center py-4 space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <div
+            className={cn(
+              "mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border",
+              isNight
+                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                : "bg-emerald-500/15 text-emerald-700 border-emerald-600/30"
+            )}
+          >
             <CheckCircle2 className="h-7 w-7" />
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-zinc-100">
+            <h2
+              className={cn(
+                "text-lg font-semibold transition-colors",
+                isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+              )}
+            >
               Đổi mật khẩu thành công!
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed max-w-xs mx-auto">
+            <p
+              className={cn(
+                "text-xs leading-relaxed max-w-xs mx-auto transition-colors",
+                isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+              )}
+            >
               Mật khẩu mới của bạn đã được cập nhật thành công. Bạn có thể đăng nhập ngay bây giờ.
             </p>
           </div>

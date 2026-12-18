@@ -36,7 +36,7 @@ const Input = React.forwardRef(
           </p>
         ) : null}
         {error ? (
-          <p id={`${id}-error`} className="text-xs text-rose-400">
+          <p id={`${id}-error`} className="text-xs text-rose-700 dark:text-rose-400">
             {error}
           </p>
         ) : null}

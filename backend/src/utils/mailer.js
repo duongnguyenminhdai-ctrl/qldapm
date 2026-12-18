@@ -47,6 +47,7 @@ const sendViaResend = async ({ to, subject, html }) => {
       subject,
       html,
     }),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!res.ok) {
@@ -78,6 +79,7 @@ const sendViaBrevo = async ({ to, subject, html }) => {
       subject,
       htmlContent: html,
     }),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!res.ok) {

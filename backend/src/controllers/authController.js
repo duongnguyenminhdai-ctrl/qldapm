@@ -9,6 +9,7 @@ const { sendOtpEmail } = require("../utils/mailer");
 const {
   normalizeVietnamPhone,
   verifyFirebasePhoneToken,
+  revokeFirebaseUserTokens,
 } = require("../utils/firebaseAdmin");
 const {
   calculateStreakUpdate,
@@ -132,13 +133,72 @@ const ensurePhoneVerificationReminder = async (user) => {
   });
 };
 
-const maskEmail = (rawEmail = "") => {
-  const str = String(rawEmail || "").trim();
-  const atIdx = str.indexOf("@");
-  if (atIdx <= 1) return str;
-  const local = str.slice(0, atIdx);
-  const domain = str.slice(atIdx);
-  return `${local[0]}${"*".repeat(Math.min(4, Math.max(2, local.length - 1)))}${domain}`;
+const OTP_EMAIL_COOLDOWN_MS = 45 * 1000;
+const FIREBASE_CONSUMED_TTL_MS = 15 * 60 * 1000;
+
+/**
+ * Kiểm tra cooldown gửi OTP theo từng email để chống spam quota email.
+ */
+const checkOtpEmailCooldown = async (cleanEmail, type, cooldownMs = OTP_EMAIL_COOLDOWN_MS) => {
+  const lastRecord = await OtpVerification.findOne({
+    email: cleanEmail,
+    type,
+  }).sort({ createdAt: -1 });
+  if (!lastRecord) return null;
+  const elapsed = Date.now() - new Date(lastRecord.updatedAt || lastRecord.createdAt).getTime();
+  if (elapsed < cooldownMs) {
+    return Math.max(1, Math.ceil((cooldownMs - elapsed) / 1000));
+  }
+  return null;
+};
+
+/**
+ * Tiêu thụ nguyên tử một lần duy nhất Firebase Phone ID Token / phiên SMS (chặn replay & cross-flow reuse).
+ */
+const consumeFirebasePhoneTokenOnce = async ({ idToken, fb, purpose }) => {
+  const sessionKeyHash = crypto
+    .createHash("sha256")
+    .update(`fb_phone:${fb.uid}:${fb.authTime}`)
+    .digest("hex");
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(String(idToken || ""))
+    .digest("hex");
+
+  const alreadyUsed = await OtpVerification.findOne({
+    type: "FIREBASE_PHONE_USED",
+    $or: [{ otpHash: sessionKeyHash }, { "data.tokenHash": tokenHash }],
+  })
+    .select("_id")
+    .lean();
+
+  if (alreadyUsed) {
+    return { consumed: false };
+  }
+
+  try {
+    await OtpVerification.create({
+      email: `fb_phone_${fb.localPhone}@consumed.local`,
+      otpHash: sessionKeyHash,
+      type: "FIREBASE_PHONE_USED",
+      data: {
+        uid: fb.uid,
+        authTime: fb.authTime,
+        iat: fb.iat,
+        purpose,
+        tokenHash,
+      },
+      expiresAt: new Date(Date.now() + FIREBASE_CONSUMED_TTL_MS),
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return { consumed: false };
+    }
+    throw err;
+  }
+
+  revokeFirebaseUserTokens(fb.uid).catch(() => {});
+  return { consumed: true };
 };
 
 const formatUser = (user) => {
@@ -244,6 +304,15 @@ const registerRequestOtp = async (req, res, next) => {
       });
     }
 
+    // Cooldown 45 giây theo từng email để chống spam gửi mã OTP
+    const waitSec = await checkOtpEmailCooldown(cleanEmail, "REGISTER");
+    if (waitSec) {
+      return res.status(429).json({
+        success: false,
+        message: `Vui lòng chờ ${waitSec} giây trước khi yêu cầu gửi lại mã OTP.`,
+      });
+    }
+
     // Sinh mã OTP 6 số thực & băm mật khẩu trước khi lưu tạm
     const { otp, otpHash } = await createOtpPair();
     const passwordHash = await bcrypt.hash(password, 10);
@@ -300,28 +369,28 @@ const registerVerifyOtp = async (req, res, next) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanOtp = otp.toString().trim();
 
-    const record = await OtpVerification.findOne({
-      email: cleanEmail,
-      type: "REGISTER",
-      expiresAt: { $gt: new Date() },
-    }).sort({ createdAt: -1 });
+    // Giữ chỗ nguyên tử cho 1 lần thử trước khi chạy bcrypt.compare (chặn race bypass 5 lần thử)
+    const record = await OtpVerification.findOneAndUpdate(
+      {
+        email: cleanEmail,
+        type: "REGISTER",
+        expiresAt: { $gt: new Date() },
+        attempts: { $lt: 5 },
+      },
+      { $inc: { attempts: 1 } },
+      { sort: { createdAt: -1 }, new: true }
+    );
 
     if (!record) {
-      // Nếu không tìm thấy OTP, kiểm tra xem tài khoản vừa được tạo thành công ngay trước đó không (chống duplicate request)
-      const recentlyCreated = await User.findOne({
+      const exhausted = await OtpVerification.deleteMany({
         email: cleanEmail,
-        createdAt: { $gt: new Date(Date.now() - 60 * 1000) },
+        type: "REGISTER",
+        attempts: { $gte: 5 },
       });
-
-      if (recentlyCreated) {
-        const token = generateToken(recentlyCreated._id, recentlyCreated.tokenVersion || 0);
-        return res.status(200).json({
-          success: true,
-          message: "Đăng ký tài khoản thành công!",
-          data: {
-            user: formatUser(recentlyCreated),
-            token,
-          },
+      if (exhausted.deletedCount > 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật. Vui lòng yêu cầu mã mới.",
         });
       }
 
@@ -333,18 +402,29 @@ const registerVerifyOtp = async (req, res, next) => {
 
     const isMatch = await bcrypt.compare(cleanOtp, record.otpHash);
     if (!isMatch) {
-      record.attempts = (record.attempts || 0) + 1;
-      if (record.attempts >= 5) {
+      const attempts = Number(record.attempts) || 1;
+      if (attempts >= 5) {
         await OtpVerification.deleteOne({ _id: record._id });
         return res.status(400).json({
           success: false,
           message: "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật. Vui lòng yêu cầu mã mới.",
         });
       }
-      await record.save();
       return res.status(400).json({
         success: false,
-        message: `Mã OTP không chính xác. Bạn còn ${5 - record.attempts} lần thử.`,
+        message: `Mã OTP không chính xác. Bạn còn ${5 - attempts} lần thử.`,
+      });
+    }
+
+    // Tiêu thụ nguyên tử bản ghi OTP ngay lập tức để chống dùng lại hoặc double-submit đồng thời
+    const consumedRecord = await OtpVerification.findOneAndDelete({
+      _id: record._id,
+      type: "REGISTER",
+    });
+    if (!consumedRecord) {
+      return res.status(400).json({
+        success: false,
+        message: "Mã OTP đã được sử dụng hoặc hết hạn. Vui lòng yêu cầu mã mới.",
       });
     }
 
@@ -359,9 +439,9 @@ const registerVerifyOtp = async (req, res, next) => {
     }
 
     // Tạo User chính thức (hỗ trợ cả passwordHash mới và fallback password cũ)
-    const userPassword = record.data?.passwordHash || record.data?.password;
+    const userPassword = consumedRecord.data?.passwordHash || consumedRecord.data?.password;
     const user = await User.create({
-      name: record.data.name,
+      name: consumedRecord.data.name,
       email: cleanEmail,
       password: userPassword,
       isVerified: true,
@@ -370,7 +450,7 @@ const registerVerifyOtp = async (req, res, next) => {
       lastActiveDate: getVietnamDateString(),
     });
 
-    // Xóa OTP sau khi dùng xong
+    // Dọn dẹp các OTP REGISTER cũ còn lại (nếu có)
     await OtpVerification.deleteMany({ email: cleanEmail, type: "REGISTER" });
 
     ensurePhoneVerificationReminder(user).catch(() => {});
@@ -418,24 +498,20 @@ const forgotPasswordRequestOtp = async (req, res, next) => {
     }
 
     const loginLockState = await resolveActiveLockStatus(user._id, user);
-    if (loginLockState.isDeleted) {
+    if (loginLockState.isDeleted || loginLockState.isBlocked) {
       return res.status(403).json({
         success: false,
-        code: "ACCOUNT_DELETED",
-        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+        code: "ACCOUNT_UNAVAILABLE",
+        message: "Tài khoản này hiện không khả dụng để đặt lại mật khẩu. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
       });
     }
-    if (loginLockState.isBlocked) {
-      const expiryNotice = user.banExpiresAt
-        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
-        : "";
-      return res.status(403).json({
+
+    // Cooldown 45 giây theo từng email để chống spam gửi mã OTP
+    const waitSec = await checkOtpEmailCooldown(cleanEmail, "RESET_PASSWORD");
+    if (waitSec) {
+      return res.status(429).json({
         success: false,
-        code: "ACCOUNT_BANNED",
-        banExpiresAt: user.banExpiresAt || null,
-        message:
-          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
-          expiryNotice,
+        message: `Vui lòng chờ ${waitSec} giây trước khi yêu cầu gửi lại mã OTP.`,
       });
     }
 
@@ -489,13 +565,29 @@ const forgotPasswordVerifyOtp = async (req, res, next) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanOtp = otp.toString().trim();
 
-    const record = await OtpVerification.findOne({
-      email: cleanEmail,
-      type: "RESET_PASSWORD",
-      expiresAt: { $gt: new Date() },
-    }).sort({ createdAt: -1 });
+    const record = await OtpVerification.findOneAndUpdate(
+      {
+        email: cleanEmail,
+        type: "RESET_PASSWORD",
+        expiresAt: { $gt: new Date() },
+        attempts: { $lt: 5 },
+      },
+      { $inc: { attempts: 1 } },
+      { sort: { createdAt: -1 }, new: true }
+    );
 
     if (!record) {
+      const exhausted = await OtpVerification.deleteMany({
+        email: cleanEmail,
+        type: "RESET_PASSWORD",
+        attempts: { $gte: 5 },
+      });
+      if (exhausted.deletedCount > 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật. Vui lòng yêu cầu mã mới.",
+        });
+      }
       return res.status(400).json({
         success: false,
         message: "Mã OTP đã hết hạn hoặc không tồn tại. Vui lòng yêu cầu gửi lại mã.",
@@ -504,20 +596,32 @@ const forgotPasswordVerifyOtp = async (req, res, next) => {
 
     const isMatch = await bcrypt.compare(cleanOtp, record.otpHash);
     if (!isMatch) {
-      record.attempts = (record.attempts || 0) + 1;
-      if (record.attempts >= 5) {
+      const attempts = Number(record.attempts) || 1;
+      if (attempts >= 5) {
         await OtpVerification.deleteOne({ _id: record._id });
         return res.status(400).json({
           success: false,
           message: "Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị hủy vì lý do bảo mật. Vui lòng yêu cầu mã mới.",
         });
       }
-      await record.save();
       return res.status(400).json({
         success: false,
-        message: `Mã OTP không chính xác. Bạn còn ${5 - record.attempts} lần thử.`,
+        message: `Mã OTP không chính xác. Bạn còn ${5 - attempts} lần thử.`,
       });
     }
+
+    // Tiêu thụ nguyên tử mã OTP đặt lại mật khẩu ngay khi xác thực thành công
+    const consumedOtp = await OtpVerification.findOneAndDelete({
+      _id: record._id,
+      type: "RESET_PASSWORD",
+    });
+    if (!consumedOtp) {
+      return res.status(400).json({
+        success: false,
+        message: "Mã OTP đã được sử dụng hoặc hết hạn. Vui lòng yêu cầu gửi lại mã.",
+      });
+    }
+    await OtpVerification.deleteMany({ email: cleanEmail, type: "RESET_PASSWORD" });
 
     // Cấp reset token có thời hạn 15 phút với mã định danh jti một lần dùng
     const resetTokenId = crypto.randomUUID();
@@ -599,27 +703,52 @@ const resetPassword = async (req, res, next) => {
       });
     }
 
-    // Kiểm tra tính hợp lệ và thu hồi resetToken một lần dùng (Single-Use Revocation)
-    if (decoded.jti) {
-      const validResetRecord = await OtpVerification.findOne({
-        email: cleanEmail,
-        type: "RESET_TOKEN",
-        otpHash: decoded.jti,
+    // Bắt buộc có jti và tiêu thụ nguyên tử resetToken một lần dùng (Single-Use Revocation)
+    if (!decoded.jti || typeof decoded.jti !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Token đặt lại mật khẩu không hợp lệ.",
       });
-      if (!validResetRecord) {
-        return res.status(400).json({
-          success: false,
-          message: "Token đặt lại mật khẩu đã được sử dụng hoặc không hợp lệ. Vui lòng thao tác lại từ đầu.",
-        });
-      }
-      await OtpVerification.deleteMany({ email: cleanEmail, type: "RESET_TOKEN" });
     }
+
+    const validResetRecord = await OtpVerification.findOneAndDelete({
+      email: cleanEmail,
+      type: "RESET_TOKEN",
+      otpHash: decoded.jti,
+      expiresAt: { $gt: new Date() },
+    });
+    if (!validResetRecord) {
+      return res.status(400).json({
+        success: false,
+        message: "Token đặt lại mật khẩu đã được sử dụng hoặc không hợp lệ. Vui lòng thao tác lại từ đầu.",
+      });
+    }
+    await OtpVerification.deleteMany({ email: cleanEmail, type: "RESET_TOKEN" });
 
     const user = await User.findOne({ email: cleanEmail });
     if (!user) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy người dùng.",
+      });
+    }
+
+    const lockState = await resolveActiveLockStatus(user._id, user);
+    if (lockState.isDeleted) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
+      });
+    }
+    if (lockState.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_BANNED",
+        banExpiresAt: user.banExpiresAt || null,
+        message:
+          user.banReason ||
+          "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
       });
     }
 
@@ -943,6 +1072,95 @@ const login = async (req, res, next) => {
       });
     }
 
+    const now = new Date();
+
+    // Nếu khóa tạm thời đã hết hạn, đặt lại bộ đếm nguyên tử
+    if (user.lockUntil && new Date(user.lockUntil) <= now) {
+      await User.updateOne(
+        { _id: user._id, lockUntil: { $lte: now } },
+        { $set: { failedLoginAttempts: 0, lockUntil: null } }
+      );
+      user.failedLoginAttempts = 0;
+      user.lockUntil = null;
+    }
+
+    // Kiểm tra xem tài khoản có đang bị tạm khóa do nhập sai mật khẩu quá 5 lần không
+    if (user.lockUntil && new Date(user.lockUntil) > now) {
+      const remainingMin = Math.max(
+        1,
+        Math.ceil((new Date(user.lockUntil).getTime() - now.getTime()) / (60 * 1000))
+      );
+      return res.status(423).json({
+        success: false,
+        code: "ACCOUNT_LOCKED",
+        message: `Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau ${remainingMin} phút hoặc dùng chức năng Quên mật khẩu.`,
+      });
+    }
+
+    // Giữ chỗ nguyên tử trước khi chạy bcrypt.compare (chặn race bypass khóa 5 lần)
+    const reserved = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        $or: [{ lockUntil: null }, { lockUntil: { $lte: now } }],
+        failedLoginAttempts: { $lt: 5 },
+      },
+      { $inc: { failedLoginAttempts: 1 } },
+      { new: true, projection: { failedLoginAttempts: 1, lockUntil: 1 } }
+    );
+
+    if (!reserved) {
+      const freshLock = await User.findById(user._id).select("lockUntil").lean();
+      const remainingMin =
+        freshLock?.lockUntil && new Date(freshLock.lockUntil) > now
+          ? Math.max(
+              1,
+              Math.ceil((new Date(freshLock.lockUntil).getTime() - now.getTime()) / (60 * 1000))
+            )
+          : 15;
+      return res.status(423).json({
+        success: false,
+        code: "ACCOUNT_LOCKED",
+        message: `Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau ${remainingMin} phút hoặc dùng chức năng Quên mật khẩu.`,
+      });
+    }
+
+    // Xác thực mật khẩu TRƯỚC khi tiết lộ lý do khóa/xóa tài khoản (chống lộ thông tin pre-auth)
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      const attempts = Number(reserved.failedLoginAttempts) || 1;
+      let warningMsg = "Email hoặc mật khẩu không đúng.";
+
+      if (attempts >= 5) {
+        await User.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              lockUntil: new Date(Date.now() + 15 * 60 * 1000),
+              failedLoginAttempts: 0,
+            },
+          }
+        );
+        warningMsg = "Bạn đã nhập sai mật khẩu 5 lần liên tiếp. Tài khoản đã bị tạm khóa trong 15 phút.";
+      } else {
+        warningMsg = `Email hoặc mật khẩu không đúng. Còn ${5 - attempts} lần thử trước khi tài khoản bị tạm khóa 15 phút.`;
+      }
+
+      return res.status(401).json({
+        success: false,
+        message: warningMsg,
+        errors: {
+          password: warningMsg,
+        },
+      });
+    }
+
+    // Mật khẩu đã khớp -> Xóa trạng thái đếm sai mật khẩu
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { failedLoginAttempts: 0, lockUntil: null } }
+    );
+
+    // Sau khi xác thực đúng mật khẩu mới trả về trạng thái khóa/xóa chi tiết cho chính chủ
     const loginLockState = await resolveActiveLockStatus(user._id, user);
     if (loginLockState.isDeleted) {
       return res.status(403).json({
@@ -963,46 +1181,6 @@ const login = async (req, res, next) => {
           (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
           expiryNotice,
       });
-    }
-
-    // Kiểm tra xem tài khoản có đang bị tạm khóa do nhập sai mật khẩu quá 5 lần không
-    if (user.lockUntil && new Date(user.lockUntil) > new Date()) {
-      const remainingMin = Math.max(1, Math.ceil((new Date(user.lockUntil).getTime() - Date.now()) / (60 * 1000)));
-      return res.status(423).json({
-        success: false,
-        code: "ACCOUNT_LOCKED",
-        message: `Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau ${remainingMin} phút hoặc dùng chức năng Quên mật khẩu.`,
-      });
-    }
-
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      const attempts = (Number(user.failedLoginAttempts) || 0) + 1;
-      const updatePayload = { failedLoginAttempts: attempts };
-      let warningMsg = "Email hoặc mật khẩu không đúng.";
-
-      if (attempts >= 5) {
-        updatePayload.lockUntil = new Date(Date.now() + 15 * 60 * 1000); // Khóa 15 phút
-        updatePayload.failedLoginAttempts = 0;
-        warningMsg = "Bạn đã nhập sai mật khẩu 5 lần liên tiếp. Tài khoản đã bị tạm khóa trong 15 phút.";
-      } else {
-        warningMsg = `Email hoặc mật khẩu không đúng. Còn ${5 - attempts} lần thử trước khi tài khoản bị tạm khóa 15 phút.`;
-      }
-
-      await User.updateOne({ _id: user._id }, { $set: updatePayload });
-
-      return res.status(401).json({
-        success: false,
-        message: warningMsg,
-        errors: {
-          password: warningMsg,
-        },
-      });
-    }
-
-    // Đăng nhập thành công -> Xóa trạng thái đếm sai mật khẩu
-    if (user.failedLoginAttempts > 0 || user.lockUntil) {
-      await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0, lockUntil: null } });
     }
 
     // Cập nhật streak & maxStreak theo giờ Việt Nam
@@ -1212,6 +1390,7 @@ const changePassword = async (req, res, next) => {
       code: "SESSION_REVOKED",
       reason: "Mật khẩu tài khoản vừa được thay đổi từ một thiết bị khác. Vui lòng đăng nhập lại.",
       newTokenVersion: user.tokenVersion,
+      disconnectSockets: true,
     });
 
     const freshToken = generateToken(user._id, user.tokenVersion);
@@ -1251,7 +1430,6 @@ const checkPhoneAvailable = async (req, res, next) => {
       _id: { $ne: req.user.id },
       phone: norm.local,
       phoneVerified: true,
-      deletedAt: null,
     }).select("_id");
 
     if (existingOwner) {
@@ -1292,6 +1470,19 @@ const verifyPhoneFirebase = async (req, res, next) => {
       });
     }
 
+    const tokenConsume = await consumeFirebasePhoneTokenOnce({
+      idToken,
+      fb,
+      purpose: "PHONE_VERIFY",
+    });
+    if (!tokenConsume.consumed) {
+      return res.status(400).json({
+        success: false,
+        code: "FIREBASE_TOKEN_REPLAYED",
+        message: "Phiên xác thực SMS OTP này đã được sử dụng. Vui lòng yêu cầu mã SMS mới.",
+      });
+    }
+
     const user = await User.findById(req.user.id);
     if (!user || user.deletedAt) {
       return res.status(404).json({
@@ -1304,7 +1495,6 @@ const verifyPhoneFirebase = async (req, res, next) => {
       _id: { $ne: user._id },
       phone: fb.localPhone,
       phoneVerified: true,
-      deletedAt: null,
     }).select("_id");
 
     if (existingOwner) {
@@ -1380,24 +1570,11 @@ const forgotPasswordPhoneCheck = async (req, res, next) => {
     }
 
     const lockState = await resolveActiveLockStatus(user._id, user);
-    if (lockState.isDeleted) {
+    if (lockState.isDeleted || lockState.isBlocked) {
       return res.status(403).json({
         success: false,
-        code: "ACCOUNT_DELETED",
-        message: "Tài khoản của bạn đã bị xóa bởi Quản trị viên.",
-      });
-    }
-    if (lockState.isBlocked) {
-      const expiryNotice = user.banExpiresAt
-        ? ` Thời hạn mở khóa: ${new Date(user.banExpiresAt).toLocaleString("vi-VN")}.`
-        : "";
-      return res.status(403).json({
-        success: false,
-        code: "ACCOUNT_BANNED",
-        banExpiresAt: user.banExpiresAt || null,
-        message:
-          (user.banReason || "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.") +
-          expiryNotice,
+        code: "ACCOUNT_UNAVAILABLE",
+        message: "Tài khoản liên kết với số điện thoại này hiện không khả dụng. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
       });
     }
 
@@ -1406,7 +1583,6 @@ const forgotPasswordPhoneCheck = async (req, res, next) => {
       message: "Tìm thấy tài khoản đã xác minh SĐT.",
       data: {
         phone: norm.local,
-        maskedEmail: maskEmail(user.email),
       },
     });
   } catch (error) {
@@ -1430,6 +1606,19 @@ const forgotPasswordPhoneVerify = async (req, res, next) => {
         success: false,
         code: fbErr?.code || "FIREBASE_PHONE_ERROR",
         message: fbErr?.message || "Xác thực SMS OTP Firebase thất bại.",
+      });
+    }
+
+    const tokenConsume = await consumeFirebasePhoneTokenOnce({
+      idToken,
+      fb,
+      purpose: "FORGOT_PASSWORD_PHONE",
+    });
+    if (!tokenConsume.consumed) {
+      return res.status(400).json({
+        success: false,
+        code: "FIREBASE_TOKEN_REPLAYED",
+        message: "Phiên xác thực SMS OTP này đã được sử dụng. Vui lòng yêu cầu mã SMS mới.",
       });
     }
 

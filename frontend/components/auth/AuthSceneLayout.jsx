@@ -393,6 +393,8 @@ function AuthSceneCardInner({
               >
                 {/* MẶT A (FRONT FACE - GÓC 0deg) */}
                 <div
+                  aria-hidden={activeFace !== "A"}
+                  inert={activeFace !== "A"}
                   className={cn(
                     "w-full [backface-visibility:hidden] [transform:rotateY(0deg)] transition-opacity duration-300",
                     activeFace === "A"
@@ -410,6 +412,8 @@ function AuthSceneCardInner({
 
                 {/* MẶT B (BACK FACE - GÓC 180deg) */}
                 <div
+                  aria-hidden={activeFace !== "B"}
+                  inert={activeFace !== "B"}
                   className={cn(
                     "w-full [backface-visibility:hidden] [transform:rotateY(180deg)] transition-opacity duration-300",
                     activeFace === "B"

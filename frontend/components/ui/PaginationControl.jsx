@@ -91,7 +91,7 @@ export function PaginationControl({
               className={cn(
                 "inline-flex h-8 min-w-[2rem] px-2 items-center justify-center rounded-lg text-xs font-mono transition",
                 isActive
-                  ? "bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] font-semibold shadow-xs"
+                  ? "bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] font-semibold shadow-sm"
                   : "border border-[#CFC3AE] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
               )}
             >

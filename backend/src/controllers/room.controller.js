@@ -1,8 +1,47 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const Room = require("../models/Room");
+const User = require("../models/User");
 const { getIo } = require("../config/socketInstance");
-const { getJwtSecret } = require("../middlewares/authMiddleware");
+const {
+  getJwtSecret,
+  getUserCachedStatus,
+  resolveActiveLockStatus,
+} = require("../middlewares/authMiddleware");
+
+const PUBLIC_ROOM_USER_SELECT = "name avatar isPro title equippedTitle";
+
+/**
+ * Helper: Xác thực Bearer token tùy chọn đầy đủ tokenVersion & trạng thái khóa/xóa
+ * (Dùng khi route chưa gắn middleware hoặc gọi trực tiếp controller)
+ */
+const resolveOptionalVerifiedUserId = async (req) => {
+  const existingId = req.user?.id || req.user?._id;
+  if (existingId) return String(existingId);
+
+  const authHeader = req.headers?.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
+  const token = authHeader.split(" ")[1];
+  if (!token) return null;
+
+  try {
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
+    if (!decoded?.id) return null;
+    const currentUser = await getUserCachedStatus(decoded.id);
+    if (!currentUser) return null;
+    const lockState = await resolveActiveLockStatus(decoded.id, currentUser);
+    if (
+      lockState.isDeleted ||
+      lockState.isBlocked ||
+      (Number(decoded.tv) || 0) !== (Number(currentUser.tokenVersion) || 0)
+    ) {
+      return null;
+    }
+    return String(decoded.id);
+  } catch (_) {
+    return null;
+  }
+};
 
 // Bộ ký tự tạo mã phòng 6 ký tự in hoa dễ đọc, tránh gây nhầm lẫn (bỏ 0, O, 1, I)
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -162,16 +201,14 @@ const createRoom = async (req, res, next) => {
     });
 
     const populatedRoom = await Room.findById(room._id)
-      .populate("hostId", "name email avatar isPro title equippedTitle")
-      .populate("participants.userId", "name email avatar isPro title equippedTitle");
+      .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+      .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
 
-    // Broadcast realtime cho dashboard & sảnh chờ mà không cần F5
+    // Broadcast realtime cho dashboard & sảnh chờ CHỈ khi phòng công khai (tuyệt đối không lộ roomCode phòng riêng tư)
     try {
-      if (io) {
-        if (!populatedRoom.isPrivate) {
-          io.emit("dashboard:room-created", { room: populatedRoom });
-          io.emit("room_created", { room: populatedRoom });
-        }
+      if (io && !populatedRoom.isPrivate) {
+        io.emit("dashboard:room-created", { room: populatedRoom });
+        io.emit("room_created", { room: populatedRoom });
         io.emit("room_list_updated", {
           roomCode: populatedRoom.roomCode,
           action: "created",
@@ -351,8 +388,8 @@ const joinRoom = async (req, res, next) => {
     }
 
     let populatedRoom = await Room.findById(room._id)
-      .populate("hostId", "name email avatar isPro title equippedTitle")
-      .populate("participants.userId", "name email avatar isPro title equippedTitle");
+      .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+      .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
 
     // Khử sạch trùng lặp trong mảng participants nếu có
     if (populatedRoom && Array.isArray(populatedRoom.participants)) {
@@ -447,14 +484,8 @@ const getRoomByCode = async (req, res, next) => {
       }
     }
 
-    // Xác thực userId từ req.user hoặc header token
-    let currentUserId = req.user?.id || req.user?._id;
-    if (!currentUserId && req.headers.authorization?.startsWith("Bearer ")) {
-      try {
-        const decoded = jwt.verify(req.headers.authorization.split(" ")[1], getJwtSecret(), { algorithms: ["HS256"] });
-        currentUserId = decoded.id;
-      } catch (_) {}
-    }
+    // Xác thực userId từ req.user (hoặc verify đầy đủ tokenVersion/lock/deleted qua helper dùng chung)
+    const currentUserId = await resolveOptionalVerifiedUserId(req);
 
     if (!currentUserId) {
       return res.status(401).json({
@@ -578,14 +609,8 @@ const getRooms = async (req, res, next) => {
       filter.category = category.trim().toLowerCase();
     }
 
-    // Lấy user ID nếu có token trong header để tìm phòng chờ của Host
-    let currentUserId = req.user?.id || req.user?._id;
-    if (!currentUserId && req.headers.authorization?.startsWith("Bearer ")) {
-      try {
-        const decoded = jwt.verify(req.headers.authorization.split(" ")[1], process.env.JWT_SECRET, { algorithms: ["HS256"] });
-        currentUserId = decoded.id;
-      } catch (_) {}
-    }
+    // Lấy user ID đã xác thực đầy đủ tokenVersion & trạng thái tài khoản để tìm phòng chờ của Host
+    const currentUserId = await resolveOptionalVerifiedUserId(req);
 
     let myPendingRoomObj = null;
     if (currentUserId) {
@@ -595,8 +620,8 @@ const getRooms = async (req, res, next) => {
         isActive: true,
         hostLeftAt: { $ne: null },
       })
-        .populate("hostId", "name email avatar isPro title equippedTitle")
-        .populate("participants.userId", "name email avatar isPro title equippedTitle")
+        .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+        .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
         .lean();
 
       if (myPendingRoom) {
@@ -641,14 +666,14 @@ const getRooms = async (req, res, next) => {
         { $limit: limit },
       ]).then((aggrRooms) =>
         Room.populate(aggrRooms, [
-          { path: "hostId", select: "name email avatar isPro title equippedTitle" },
-          { path: "participants.userId", select: "name email avatar isPro title equippedTitle" },
+          { path: "hostId", select: PUBLIC_ROOM_USER_SELECT },
+          { path: "participants.userId", select: PUBLIC_ROOM_USER_SELECT },
         ])
       );
     } else {
       roomsPromise = Room.find(filter)
-        .populate("hostId", "name email avatar isPro title equippedTitle")
-        .populate("participants.userId", "name email avatar isPro title equippedTitle")
+        .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+        .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -738,25 +763,8 @@ const leaveRoom = async (req, res, next) => {
       });
     }
 
-    // 1. Xác thực danh tính người dùng (Bắt buộc lấy trực tiếp từ token qua req.user, triệt tiêu việc nhận req.body.userId giả mạo)
-    let userId = req.user?._id || req.user?.id;
-
-    if (!userId) {
-      let token = null;
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith("Bearer ")) {
-        token = authHeader.split(" ")[1];
-      } else if (req.body?.token) {
-        token = req.body.token;
-      }
-
-      if (token) {
-        try {
-          const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] });
-          userId = decoded.id || decoded._id;
-        } catch (_) {}
-      }
-    }
+    // 1. Xác thực danh tính người dùng từ req.user (đã qua protect, chống mạo danh và token thu hồi)
+    const userId = await resolveOptionalVerifiedUserId(req);
 
     if (!userId) {
       return res.status(401).json({
@@ -788,8 +796,21 @@ const leaveRoom = async (req, res, next) => {
     const normalizedCode = room.roomCode.toUpperCase();
     const hostIdStr = String(room.hostId?._id || room.hostId || "");
     const isHost = hostIdStr === uIdStr;
+    const isParticipant =
+      Array.isArray(room.participants) &&
+      room.participants.some((p) => String(p.userId?._id || p.userId || "") === uIdStr);
+
+    // BẢO MẬT: Bắt buộc người gọi phải là chủ phòng hoặc thành viên đang có mặt trong phòng đích
+    if (!isHost && !isParticipant) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không phải thành viên của phòng học này.",
+      });
+    }
+
+    const actorUser = await User.findById(uIdStr).select("name").lean();
+    const actorName = actorUser?.name || (isHost ? "Chủ phòng" : "Thành viên");
     const io = getIo();
-    const roomAgeMs = Date.now() - new Date(room.createdAt).getTime();
 
     // 3. Nếu là Chủ phòng (Host) rời phòng
     const isLeaveOnly = req.body?.action === "leave_only" || req.body?.terminate === false;
@@ -798,14 +819,16 @@ const leaveRoom = async (req, res, next) => {
     if (isHost && shouldTerminate) {
       const { destroyAndCleanupRoom } = require("../sockets");
       if (typeof destroyAndCleanupRoom === "function") {
-        await destroyAndCleanupRoom(normalizedCode, io, "Chủ phòng", "Chủ phòng đã kết thúc phiên học");
+        await destroyAndCleanupRoom(normalizedCode, io, actorName, "Chủ phòng đã kết thúc phiên học");
       } else {
         await Room.deleteMany({ _id: room._id });
         if (io) {
-          io.emit("dashboard:room-deleted", { roomCode: normalizedCode });
-          io.emit("room_list_updated", { roomCode: normalizedCode, action: "deleted" });
-          io.emit("room:deleted", { roomCode: normalizedCode });
-          io.emit("room_terminated", { message: "Chủ phòng đã kết thúc phiên học", reason: "host_terminated" });
+          io.to(normalizedCode).emit("room_terminated", { message: "Chủ phòng đã kết thúc phiên học", reason: "host_terminated" });
+          if (!room.isPrivate) {
+            io.emit("dashboard:room-deleted", { roomCode: normalizedCode });
+            io.emit("room_list_updated", { roomCode: normalizedCode, action: "deleted" });
+            io.emit("room:deleted", { roomCode: normalizedCode });
+          }
         }
       }
 
@@ -832,7 +855,7 @@ const leaveRoom = async (req, res, next) => {
       );
       const { startHostAbsenceTimer } = require("../sockets");
       if (typeof startHostAbsenceTimer === "function") {
-        startHostAbsenceTimer(normalizedCode, io, req.body?.userName || "Chủ phòng");
+        startHostAbsenceTimer(normalizedCode, io, actorName);
       }
     } else {
       await Room.updateOne(
@@ -848,17 +871,21 @@ const leaveRoom = async (req, res, next) => {
     }
 
     const updatedRoom = await Room.findById(room._id)
-      .populate("hostId", "name email avatar isPro title equippedTitle")
-      .populate("participants.userId", "name email avatar isPro title equippedTitle");
+      .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+      .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
 
-    // Nếu không còn thành viên nào trong phòng -> Dọn sạch và đóng phòng ngay để tránh phòng ma
-    if (!updatedRoom || !updatedRoom.participants || updatedRoom.participants.length === 0) {
+    // Nếu không còn thành viên nào trong phòng -> Chỉ dọn sạch khi Host KHÔNG đang trong 10 phút ân hạn vắng mặt
+    const isHostAbsentGrace =
+      Boolean(updatedRoom?.hostLeftAt) &&
+      Date.now() - new Date(updatedRoom.hostLeftAt).getTime() < 10 * 60 * 1000;
+
+    if (!isHostAbsentGrace && (!updatedRoom || !updatedRoom.participants || updatedRoom.participants.length === 0)) {
       const { destroyAndCleanupRoom } = require("../sockets");
       if (typeof destroyAndCleanupRoom === "function") {
         await destroyAndCleanupRoom(normalizedCode, io, "Hệ thống");
       } else {
         await Room.deleteMany({ _id: room._id });
-        if (io) {
+        if (io && !room.isPrivate) {
           io.emit("dashboard:room-deleted", { roomCode: normalizedCode });
           io.emit("room_list_updated", { roomCode: normalizedCode, action: "deleted" });
           io.emit("room:deleted", { roomCode: normalizedCode });
@@ -872,31 +899,33 @@ const leaveRoom = async (req, res, next) => {
       });
     }
 
-    // Nếu vẫn còn thành viên -> Broadcast cập nhật lại số lượng và danh sách cho các client khác
-    const remainingParticipants = updatedRoom.participants || [];
+    // Nếu vẫn còn thành viên (hoặc Host đang trong thời gian chờ 10 phút) -> Broadcast cập nhật chuẩn hóa không lộ email
+    const remainingParticipants = updatedRoom?.participants || [];
     const membersCount = remainingParticipants.length;
 
     if (io) {
       const { emitUserLeftSafely } = require("../sockets");
       if (typeof emitUserLeftSafely === "function") {
-        emitUserLeftSafely(io, normalizedCode, uIdStr, null, req.body?.userName || "Thành viên");
+        emitUserLeftSafely(io, normalizedCode, uIdStr, null, actorName);
       } else {
         io.to(normalizedCode).emit("room:user-left", {
           userId: uIdStr,
-          name: req.body?.userName || "Thành viên",
+          name: actorName,
         });
       }
       io.to(normalizedCode).emit("room:members-sync", {
         roomCode: normalizedCode,
         participants: remainingParticipants,
         membersCount,
-        hostId: updatedRoom.hostId,
+        hostId: updatedRoom?.hostId,
       });
-      io.emit("room:members-sync", {
-        roomCode: normalizedCode,
-        participants: remainingParticipants,
-        membersCount,
-      });
+      if (updatedRoom && !updatedRoom.isPrivate && updatedRoom.accessType !== "APPROVAL_REQUIRED") {
+        io.emit("room:members-sync", {
+          roomCode: normalizedCode,
+          participants: remainingParticipants,
+          membersCount,
+        });
+      }
     }
 
     return res.status(200).json({
@@ -975,7 +1004,7 @@ const updateRoomSettings = async (req, res, next) => {
     }
 
     const updated = await Room.findByIdAndUpdate(room._id, { $set: updateFields }, { new: true })
-      .populate("hostId", "name email avatar isPro title equippedTitle");
+      .populate("hostId", PUBLIC_ROOM_USER_SELECT);
 
     const io = getIo();
     if (io) {
@@ -986,7 +1015,9 @@ const updateRoomSettings = async (req, res, next) => {
         title: updated.title,
         description: updated.description,
       });
-      io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+      if (!updated.isPrivate) {
+        io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+      }
     }
 
     return res.status(200).json({

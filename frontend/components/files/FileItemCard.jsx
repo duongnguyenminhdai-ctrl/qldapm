@@ -57,7 +57,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "image",
       icon: ImageIcon,
-      color: "text-violet-700 bg-violet-500/12 border-violet-500/25 dark:text-violet-400 dark:bg-violet-500/10 dark:border-violet-500/20",
+      color: "text-violet-700 bg-violet-500/15 border-violet-500/25 dark:text-violet-400 dark:bg-violet-500/10 dark:border-violet-500/20",
       badgeColor: "bg-violet-500/15 text-violet-800 dark:bg-violet-500/20 dark:text-violet-300",
       label: ext.toUpperCase() || "IMAGE",
     };
@@ -67,7 +67,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "pdf",
       icon: FileText,
-      color: "text-rose-700 bg-rose-500/12 border-rose-500/25 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/20",
+      color: "text-rose-700 bg-rose-500/15 border-rose-500/25 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/20",
       badgeColor: "bg-rose-500/15 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300",
       label: "PDF",
     };
@@ -77,7 +77,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "document",
       icon: FileText,
-      color: "text-sky-700 bg-sky-500/12 border-sky-500/25 dark:text-sky-400 dark:bg-sky-500/10 dark:border-sky-500/20",
+      color: "text-sky-700 bg-sky-500/15 border-sky-500/25 dark:text-sky-400 dark:bg-sky-500/10 dark:border-sky-500/20",
       badgeColor: "bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300",
       label: ext.toUpperCase() || "DOC",
     };
@@ -87,7 +87,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "spreadsheet",
       icon: FileSpreadsheet,
-      color: "text-emerald-700 bg-emerald-500/12 border-emerald-500/25 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/20",
+      color: "text-emerald-700 bg-emerald-500/15 border-emerald-500/25 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/20",
       badgeColor: "bg-emerald-500/15 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
       label: "EXCEL",
     };
@@ -97,7 +97,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "code",
       icon: FileCode,
-      color: "text-amber-700 bg-amber-500/12 border-amber-500/25 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20",
+      color: "text-amber-700 bg-amber-500/15 border-amber-500/25 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20",
       badgeColor: "bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
       label: ext.toUpperCase() || "CODE",
     };
@@ -107,7 +107,7 @@ export function getFileMeta(fileName = "", fileType = "") {
     return {
       type: "archive",
       icon: FileArchive,
-      color: "text-orange-700 bg-orange-500/12 border-orange-500/25 dark:text-orange-400 dark:bg-orange-500/10 dark:border-orange-500/20",
+      color: "text-orange-700 bg-orange-500/15 border-orange-500/25 dark:text-orange-400 dark:bg-orange-500/10 dark:border-orange-500/20",
       badgeColor: "bg-orange-500/15 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300",
       label: ext.toUpperCase() || "ZIP",
     };
@@ -158,7 +158,7 @@ export function FileItemCard(props) {
             loading="lazy"
           />
           <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-            <span className="text-xs font-medium text-white px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs flex items-center gap-1.5">
+            <span className="text-xs font-medium text-white px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm flex items-center gap-1.5">
               <ExternalLink className="w-3.5 h-3.5" /> Phóng to
             </span>
           </div>

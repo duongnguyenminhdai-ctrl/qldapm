@@ -340,10 +340,10 @@ export function VAIChatSection({
                     key={idx}
                     type="button"
                     onClick={() => handleSendMessage(item.prompt)}
-                    className="p-2.5 sm:p-3 rounded-xl bg-[#E9E2D4]/90 hover:bg-[#DFD7C6] dark:bg-[#1f1915]/85 dark:hover:bg-[#28211b] border border-[#CFC3AE]/70 hover:border-[#9C7440]/60 dark:border-amber-500/20 dark:hover:border-amber-400/50 transition-all text-left group cursor-pointer shadow-xs"
+                    className="p-2.5 sm:p-3 rounded-xl bg-[#E9E2D4]/90 hover:bg-[#DFD7C6] dark:bg-[#1f1915]/85 dark:hover:bg-[#28211b] border border-[#CFC3AE]/70 hover:border-[#9C7440]/60 dark:border-amber-500/20 dark:hover:border-amber-400/50 transition-all text-left group cursor-pointer shadow-sm"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-[#9C7440]/14 text-[#856132] dark:bg-amber-500/15 dark:text-amber-400 group-hover:scale-105 transition-transform shrink-0">
+                      <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-[#9C7440]/15 text-[#856132] dark:bg-amber-500/15 dark:text-amber-400 group-hover:scale-105 transition-transform shrink-0">
                         <Icon className="w-3.5 h-3.5" />
                       </div>
                       <span className="text-xs font-serif font-bold text-[#2E2620] group-hover:text-[#856132] dark:text-amber-200 dark:group-hover:text-amber-100">
@@ -385,8 +385,8 @@ export function VAIChatSection({
                     className={cn(
                       "rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm transition-all",
                       isUser
-                        ? "bg-gradient-to-r from-[#9C7440] to-[#856132] text-[#F7F4EC] dark:from-amber-500 dark:to-amber-600 dark:text-stone-950 font-medium rounded-br-xs shadow-amber-900/10 dark:shadow-amber-500/20"
-                        : "bg-[#EAE3D5] text-[#2E2620] border border-[#CFC3AE]/85 dark:bg-[#211a15] dark:text-[#f5ede3] dark:border-amber-500/20 rounded-bl-xs"
+                        ? "bg-gradient-to-r from-[#9C7440] to-[#856132] text-[#F7F4EC] dark:from-amber-500 dark:to-amber-600 dark:text-stone-950 font-medium rounded-br-sm shadow-amber-900/10 dark:shadow-amber-500/20"
+                        : "bg-[#EAE3D5] text-[#2E2620] border border-[#CFC3AE]/85 dark:bg-[#211a15] dark:text-[#f5ede3] dark:border-amber-500/20 rounded-bl-sm"
                     )}
                   >
                     {isUser ? (

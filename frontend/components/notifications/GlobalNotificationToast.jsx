@@ -120,13 +120,14 @@ export function GlobalNotificationToast() {
       return;
     }
 
-    if (toast.link) {
+    if (typeof toast.link === "string" && /^\/(?!\/)/.test(toast.link.trim())) {
+      const cleanLink = toast.link.trim();
       const targetLink =
-        toast.link === "/"
+        cleanLink === "/"
           ? "/dashboard"
-          : toast.link.startsWith("/?")
-            ? `/dashboard${toast.link.slice(1)}`
-            : toast.link;
+          : cleanLink.startsWith("/?")
+            ? `/dashboard${cleanLink.slice(1)}`
+            : cleanLink;
       router.push(targetLink);
     }
   };
@@ -189,7 +190,7 @@ export function GlobalNotificationToast() {
     <aside
       aria-label="Thông báo thời gian thực"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none select-none px-4 sm:px-0"
+      className="fixed bottom-5 right-5 z-[90] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none select-none px-4 sm:px-0"
     >
       {toasts.map((toast) => (
         <ToastItem
@@ -214,39 +215,36 @@ function ToastItem({ toast, onClose, onClick }) {
   const getTypeIcon = (type) => {
     switch (type) {
       case "MESSAGE":
-        return <MessageSquare className="h-4 w-4 text-[#c3a47b]" strokeWidth={1.75} />;
+        return <MessageSquare className="h-4 w-4 text-[#9C7440] dark:text-[#c3a47b]" strokeWidth={1.75} />;
       case "FILE_SHARED":
-        return <FileText className="h-4 w-4 text-[#e8cca4]" strokeWidth={1.75} />;
+        return <FileText className="h-4 w-4 text-[#855D2B] dark:text-[#e8cca4]" strokeWidth={1.75} />;
       case "ROOM_INVITE":
-        return <DoorOpen className="h-4 w-4 text-[#c3a47b]" strokeWidth={1.75} />;
+        return <DoorOpen className="h-4 w-4 text-[#9C7440] dark:text-[#c3a47b]" strokeWidth={1.75} />;
       case "STREAK_ALERT":
-        return <Flame className="h-4 w-4 text-[#c3a47b]" strokeWidth={1.75} />;
+        return <Flame className="h-4 w-4 text-[#9C7440] dark:text-[#c3a47b]" strokeWidth={1.75} />;
       case "SYSTEM":
       default:
-        return <Bell className="h-4 w-4 text-[#e8cca4]" strokeWidth={1.75} />;
+        return <Bell className="h-4 w-4 text-[#855D2B] dark:text-[#e8cca4]" strokeWidth={1.75} />;
     }
   };
 
   const getTypeStyle = (type) => {
     switch (type) {
       case "MESSAGE":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b]";
-      case "FILE_SHARED":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#e8cca4]";
       case "ROOM_INVITE":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b]";
       case "STREAK_ALERT":
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#c3a47b]";
+        return "border-[#9C7440]/35 bg-[#9C7440]/15 text-[#855D2B] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
+      case "FILE_SHARED":
       case "SYSTEM":
       default:
-        return "border-[#c3a47b]/40 bg-[#c3a47b]/15 text-[#e8cca4]";
+        return "border-[#9C7440]/35 bg-[#9C7440]/15 text-[#855D2B] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
     }
   };
 
   return (
     <div
       role="alert"
-      className="pointer-events-auto group relative flex items-start gap-3 rounded-2xl border border-[#3a3128] bg-[#1c1815]/95 p-3.5 shadow-2xl backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 animate-in fade-in slide-in-from-bottom-4"
+      className="pointer-events-auto group relative flex items-start gap-3 rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/95 dark:border-[#3a3128] dark:bg-[#1c1815]/95 p-3.5 shadow-2xl backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 animate-in fade-in slide-in-from-bottom-4"
     >
       {/* Icon hoặc Avatar */}
       <div className="shrink-0 mt-0.5">
@@ -255,10 +253,10 @@ function ToastItem({ toast, onClose, onClick }) {
             <img
               src={toast.sender.avatar}
               alt={toast.sender.name || "sender"}
-              className="h-9 w-9 rounded-xl object-cover border border-[#3a3128]"
+              className="h-9 w-9 rounded-xl object-cover border border-[#D4C9B6] dark:border-[#3a3128]"
             />
             <span
-              className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-[#1c1815] ${getTypeStyle(
+              className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-[#F2EDE2] dark:border-[#1c1815] ${getTypeStyle(
                 toast.type
               )}`}
             >
@@ -282,19 +280,19 @@ function ToastItem({ toast, onClose, onClick }) {
         className="flex-1 min-w-0 cursor-pointer pr-5"
       >
         <div className="flex items-center gap-1.5">
-          <h5 className="truncate text-xs font-serif font-semibold text-[#f5ede3]">
+          <h5 className="truncate text-xs font-serif font-semibold text-[#2E2620] dark:text-[#f5ede3]">
             {toast.title || "Thông báo mới"}
           </h5>
-          <span className="shrink-0 rounded-full bg-[#c3a47b]/20 px-1.5 py-0.2 text-[9px] font-medium text-[#e8cca4]">
+          <span className="shrink-0 rounded-full bg-[#9C7440]/15 dark:bg-[#c3a47b]/20 px-1.5 py-0.5 text-[9px] font-medium text-[#855D2B] dark:text-[#e8cca4]">
             Mới
           </span>
         </div>
-        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#a89b8d]">
+        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#5D5147] dark:text-[#a89b8d]">
           {toast.message}
         </p>
 
         {toast.link && (
-          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#c3a47b] group-hover:underline">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#855D2B] dark:text-[#c3a47b] group-hover:underline">
             <span>Mở liên kết</span>
             <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
           </div>
@@ -303,19 +301,20 @@ function ToastItem({ toast, onClose, onClick }) {
 
       {/* Nút đóng */}
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
         }}
         aria-label="Đóng thông báo"
-        className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-lg text-[#75695e] transition hover:bg-[#26201c] hover:text-[#f5ede3]"
+        className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-lg text-[#6B5E53] dark:text-[#75695e] transition hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] cursor-pointer"
       >
         <X className="h-3.5 w-3.5" strokeWidth={1.75} />
       </button>
 
       {/* Thanh tiến trình thời gian tự tắt */}
-      <div className="absolute bottom-0 left-3 right-3 h-[2px] overflow-hidden rounded-full bg-[#201b18]">
-        <div className="h-full bg-[#c3a47b]/60 animate-[shrinkProgress_6s_linear_forwards]" />
+      <div className="absolute bottom-0 left-3 right-3 h-[2px] overflow-hidden rounded-full bg-[#E3DCCD] dark:bg-[#201b18]">
+        <div className="h-full bg-[#9C7440]/70 dark:bg-[#c3a47b]/60 animate-[shrinkProgress_6s_linear_forwards]" />
       </div>
     </div>
   );

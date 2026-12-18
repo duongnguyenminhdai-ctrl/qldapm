@@ -161,18 +161,18 @@ export function CreateRoomModal({ pendingRoom = null }) {
     <>
       {/* DIALOG CẢNH BÁO: KHÓA TẠO PHÒNG MỚI KHI ĐANG GIỮ PHÒNG CHỜ 10 PHÚT */}
       <Dialog open={pendingWarningOpen} onOpenChange={setPendingWarningOpen}>
-        <DialogContent className="sm:max-w-md border-amber-500/40 bg-[#1E1915] text-[#F5E6D3] shadow-2xl">
+        <DialogContent className="sm:max-w-md border-[#9C7440]/45 bg-[#F2EDE2] text-[#2E2620] dark:border-amber-500/40 dark:bg-[#1E1915] dark:text-[#F5E6D3] shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-400 font-serif text-lg">
-              <Clock className="h-5 w-5 animate-pulse text-amber-400" />
+            <DialogTitle className="flex items-center gap-2 text-[#8B622D] dark:text-amber-400 font-serif text-lg">
+              <Clock className="h-5 w-5 animate-pulse text-[#8B622D] dark:text-amber-400" />
               Không thể tạo phòng mới
             </DialogTitle>
-            <DialogDescription className="text-amber-200/90 pt-3 text-sm leading-relaxed">
+            <DialogDescription className="text-[#5D5147] dark:text-amber-200/90 pt-3 text-sm leading-relaxed">
               Bạn đang có một phòng học đang tạm dừng (
-              <strong className="font-mono text-amber-300">
+              <strong className="font-mono text-[#8B622D] dark:text-amber-300">
                 {pendingRoom?.roomCode || ""}
               </strong>
-              ). Vui lòng quay lại phòng và bấm <strong>Kết thúc phiên học</strong> trước khi tạo phòng mới!
+              ). Vui lòng quay lại phòng và bấm <strong className="text-[#2E2620] dark:text-[#F5E6D3]">Kết thúc phiên học</strong> trước khi tạo phòng mới!
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
@@ -180,7 +180,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
               variant="outline"
               type="button"
               onClick={() => setPendingWarningOpen(false)}
-              className="border-stone-700 bg-stone-900/60 text-stone-300 hover:bg-stone-800"
+              className="border-[#CFC3AE] bg-[#E3DCCD]/80 text-[#2E2620] hover:bg-[#DAD1BE] dark:border-stone-700 dark:bg-stone-900/60 dark:text-stone-300 dark:hover:bg-stone-800"
             >
               Đóng
             </Button>
@@ -191,7 +191,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
                   setPendingWarningOpen(false);
                   router.push(`/room/${pendingRoom.roomCode}`);
                 }}
-                className="bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-stone-950 font-bold shadow-md hover:from-amber-300 hover:to-amber-500 transition-all flex items-center gap-1.5"
+                className="bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-gradient-to-r dark:from-amber-400 dark:via-amber-500 dark:to-amber-600 dark:text-stone-950 font-bold shadow-md dark:hover:from-amber-300 dark:hover:to-amber-500 transition-all flex items-center gap-1.5"
               >
                 <span>Quay lại phòng</span>
                 <ArrowRight className="h-4 w-4" />
@@ -208,7 +208,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
             className={cn(
               "w-full transition-all cursor-pointer",
               pendingRoom &&
-                "border border-amber-500/50 bg-amber-950/30 text-amber-300 hover:bg-amber-900/40 hover:text-amber-200"
+                "border border-[#9C7440]/50 bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 hover:text-[#2E2620] dark:border-amber-500/50 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-200"
             )}
             id="btn-open-create-room"
             title={
@@ -218,7 +218,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
             }
           >
             {pendingRoom ? (
-              <Clock className="mr-1.5 h-4 w-4 text-amber-400 animate-pulse" />
+              <Clock className="mr-1.5 h-4 w-4 text-[#8B622D] dark:text-amber-400 animate-pulse" />
             ) : (
               <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.75} />
             )}
@@ -274,7 +274,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
                   disabled={loading}
                 />
                 {error && (
-                  <p className="text-xs text-rose-400" role="alert">
+                  <p className="text-xs text-rose-700 dark:text-rose-400" role="alert">
                     {error}
                   </p>
                 )}
@@ -324,7 +324,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
                     className={cn(
                       "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer",
                       !isPrivate
-                        ? "border-[#c3a47b] bg-[#c3a47b] text-[#161311] shadow-xs font-semibold"
+                        ? "border-[#c3a47b] bg-[#c3a47b] text-[#161311] shadow-sm font-semibold"
                         : "border-stone-200 bg-[#ECE5DA]/60 text-[#615247] hover:border-stone-300 hover:text-[#2D241E] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#a89b8d] dark:hover:border-[#5c4e40] dark:hover:text-[#f5ede3]"
                     )}
                   >
@@ -340,7 +340,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
                     className={cn(
                       "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer",
                       isPrivate
-                        ? "border-[#c3a47b] bg-[#c3a47b] text-[#161311] shadow-xs font-semibold"
+                        ? "border-[#c3a47b] bg-[#c3a47b] text-[#161311] shadow-sm font-semibold"
                         : "border-stone-200 bg-[#ECE5DA]/60 text-[#615247] hover:border-stone-300 hover:text-[#2D241E] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#a89b8d] dark:hover:border-[#5c4e40] dark:hover:text-[#f5ede3]"
                     )}
                   >

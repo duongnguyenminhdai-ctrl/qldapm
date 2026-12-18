@@ -193,6 +193,7 @@ export default function ProfileClient() {
     return () => {
       window.removeEventListener("vsr:open-cards-tab", handleOpenCards);
       window.removeEventListener("vsr:open-vip-modal", handleOpenVip);
+      window.removeEventListener("vsr:open-pricing-modal", handleOpenPricing);
     };
   }, [router]);
 
@@ -227,12 +228,6 @@ export default function ProfileClient() {
     } finally {
       setLoadingCards(false);
     }
-
-    return () => {
-      window.removeEventListener("vsr:open-cards-tab", handleOpenCards);
-      window.removeEventListener("vsr:open-vip-modal", handleOpenVip);
-      window.removeEventListener("vsr:open-pricing-modal", handleOpenPricing);
-    };
   }, []);
 
   const currentCardInventory = useMemo(() => {
@@ -558,6 +553,7 @@ export default function ProfileClient() {
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <ThemeToggle size="sm" />
             {Boolean(user?.isPro || user?.isVip) ? (
               <VipBadge
                 size="xs"
@@ -570,7 +566,7 @@ export default function ProfileClient() {
               <button
                 type="button"
                 onClick={() => setIsPricingOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-serif font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-serif font-bold text-amber-800 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer shadow-sm"
                 title="Nâng cấp VIP Học Giả"
               >
                 <Crown className="w-3 h-3 text-amber-600 dark:text-amber-400" />
@@ -627,7 +623,7 @@ export default function ProfileClient() {
             className={cn(
               "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition",
               activeTab === "profile"
-                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                 : "text-[#6e6358] dark:text-[#a89b8d] hover:bg-[#ece5da] dark:hover:bg-[#201b18] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
             )}
           >
@@ -641,7 +637,7 @@ export default function ProfileClient() {
             className={cn(
               "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition",
               activeTab === "security"
-                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                 : "text-[#6e6358] dark:text-[#a89b8d] hover:bg-[#ece5da] dark:hover:bg-[#201b18] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
             )}
           >
@@ -655,7 +651,7 @@ export default function ProfileClient() {
             className={cn(
               "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition relative",
               activeTab === "cards"
-                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-xs"
+                ? "bg-[#b3894e] dark:bg-[#c3a47b] text-white dark:text-[#161311] font-semibold shadow-sm"
                 : "text-[#6e6358] dark:text-[#a89b8d] hover:bg-[#ece5da] dark:hover:bg-[#201b18] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
             )}
           >
@@ -698,7 +694,7 @@ export default function ProfileClient() {
             )}
 
             {/* Vùng Avatar */}
-            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 backdrop-blur-xs shadow-xs">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 backdrop-blur-sm shadow-sm">
               <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3] mb-4">
                 Ảnh đại diện (Avatar)
               </h3>
@@ -757,7 +753,7 @@ export default function ProfileClient() {
             </div>
 
             {/* Các trường thông tin */}
-            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-sm">
               <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3]">
                 Chi tiết hồ sơ học giả
               </h3>
@@ -791,13 +787,14 @@ export default function ProfileClient() {
                     <input
                       type="email"
                       value={user?.email || ""}
+                      title={user?.email || ""}
                       readOnly
                       disabled
-                      className="w-full rounded-xl border border-[#D4C9B6]/60 dark:border-[#3a3128]/60 bg-[#ece5da]/50 dark:bg-[#181513]/70 px-3.5 py-2.5 text-xs sm:text-sm text-[#8C7E72] dark:text-[#75695e] cursor-not-allowed"
+                      className="w-full rounded-xl border border-[#D4C9B6]/60 dark:border-[#3a3128]/60 bg-[#ece5da]/50 dark:bg-[#181513]/70 pl-3.5 pr-28 py-2.5 text-xs sm:text-sm text-[#6B5E53] dark:text-[#8c7e70] truncate cursor-not-allowed"
                     />
                     <Badge
                       variant="outline"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 border-amber-600/30 dark:border-[#c3a47b]/40 bg-amber-500/10 dark:bg-[#c3a47b]/15 text-[10px] text-amber-800 dark:text-[#e8cca4]"
+                      className="pointer-events-none select-none whitespace-nowrap absolute right-2 top-1/2 -translate-y-1/2 border-amber-600/30 dark:border-[#c3a47b]/40 bg-amber-500/15 dark:bg-[#c3a47b]/15 text-[10px] text-amber-800 dark:text-[#e8cca4]"
                     >
                       Đã xác thực
                     </Badge>
@@ -911,7 +908,7 @@ export default function ProfileClient() {
         {/* TAB 2: ĐỔI MẬT KHẨU & BẢO MẬT */}
         {activeTab === "security" && (
           <form onSubmit={handleChangePassword} className="space-y-6 max-w-xl">
-            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-xs">
+            <div className="rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#201b18] p-5 sm:p-6 space-y-5 shadow-sm">
               <div className="flex items-center gap-2.5 border-b border-[#D4C9B6] dark:border-[#3a3128] pb-4">
                 <div className="p-2 rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#181513] text-amber-700 dark:text-[#c3a47b]">
                   <Lock className="h-5 w-5" />

@@ -586,20 +586,20 @@ export function RoomNotificationBell({
   const getNotificationBadgeStyle = (type) => {
     switch (type) {
       case "FRIEND_REQUEST":
-        return "border-amber-600/35 bg-amber-500/12 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300";
+        return "border-amber-600/35 bg-amber-500/15 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300";
       case "FRIEND_ACCEPTED":
-        return "border-emerald-600/35 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300";
+        return "border-emerald-600/35 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300";
       case "JOIN_REQUEST":
-        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
       case "FILE_SHARED":
         return "border-[#CFC3AE] bg-[#E3DCCD] text-[#5D5147] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4]";
       case "IMAGE_SHARED":
-        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
       case "HAND_RAISED":
-        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]";
       case "CHAT_MESSAGE":
       default:
-        return "border-[#9C7440]/40 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
+        return "border-[#9C7440]/40 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#c3a47b]";
     }
   };
 

@@ -127,22 +127,22 @@ export function AdminClient() {
   // Màn hình từ chối truy cập (nếu không phải ADMIN)
   if (unauthorized) {
     return (
-      <div className="min-h-[100dvh] bg-[#141210] flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl border border-rose-900/40 bg-[#1c1815] p-6 text-center shadow-2xl">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-400 border border-rose-500/20 mb-4">
+      <div className="min-h-[100dvh] bg-[#EAE4D7] dark:bg-[#141210] flex flex-col items-center justify-center p-4 transition-colors duration-300">
+        <div className="max-w-md w-full rounded-2xl border border-rose-500/30 dark:border-rose-900/40 bg-[#F2EDE2] dark:bg-[#1c1815] p-6 text-center shadow-2xl">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/30 dark:border-rose-500/20 mb-4">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-serif font-semibold text-[#f5ede3]">
+          <h2 className="text-lg font-serif font-semibold text-[#2E2620] dark:text-[#f5ede3]">
             Từ chối quyền truy cập
           </h2>
-          <p className="mt-2 text-xs text-[#a89b8d]">
+          <p className="mt-2 text-xs text-[#5D5147] dark:text-[#a89b8d]">
             Tài khoản của bạn không có đặc quyền Quản trị viên (ADMIN) để truy cập cổng
             này. Đang chuyển hướng bạn về trang chủ...
           </p>
           <div className="mt-5">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#201b18] border border-[#c3a47b]/30 text-[#e8cca4] hover:bg-[#c3a47b] hover:text-[#161311] transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#EAE4D7] border border-[#9C7440]/40 text-[#855D2B] hover:bg-[#9C7440] hover:text-[#F7F4EC] dark:bg-[#201b18] dark:border-[#c3a47b]/30 dark:text-[#e8cca4] dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Quay lại Dashboard ngay</span>
@@ -221,7 +221,7 @@ export function AdminClient() {
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs md:hidden animate-fade-in"
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden animate-fade-in"
         />
       )}
 
@@ -254,7 +254,7 @@ export function AdminClient() {
                 }
               }}
               id="btn-toggle-admin-sidebar"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-stone-600 hover:text-[#2D241E] hover:bg-amber-200/60 border border-amber-200/60 hover:border-amber-300/80 dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] dark:border-[#3a3128] dark:hover:border-[#c3a47b]/40 transition shadow-xs group"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-stone-600 hover:text-[#2D241E] hover:bg-amber-200/60 border border-amber-200/60 hover:border-amber-300/80 dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] dark:border-[#3a3128] dark:hover:border-[#c3a47b]/40 transition shadow-sm group"
               title={sidebarOpen ? "Thu gọn sidebar sang trái" : "Mở rộng sidebar"}
             >
               {sidebarOpen ? (

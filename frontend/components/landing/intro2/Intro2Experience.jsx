@@ -268,6 +268,22 @@ const LIGHT_THEME_TOKENS = {
   fontDisplay: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif',
 };
 
+const CSS_VAR_THEME_TOKENS = {
+  paper: "hsl(var(--background))",
+  sheet: "hsl(var(--card))",
+  ink: "hsl(var(--foreground))",
+  muted: "hsl(var(--muted-foreground))",
+  accent: "hsl(var(--primary))",
+  accentFg: "hsl(var(--primary-foreground))",
+  rule: "hsl(var(--primary) / 0.38)",
+  introBackdrop: "hsl(var(--background) / 0.84)",
+  grainBlend: "soft-light",
+  grainOpacity: "0.2",
+  fontSans: "var(--font-geist-sans), system-ui, sans-serif",
+  fontSerif: "var(--font-serif), Georgia, serif",
+  fontDisplay: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Baskerville, Georgia, serif',
+};
+
 export function Intro2Experience({ onComplete } = {}) {
   const router = useRouter();
   const { theme, resolvedTheme } = useTheme();
@@ -279,8 +295,11 @@ export function Intro2Experience({ onComplete } = {}) {
     resetIntroGate();
   }, []);
 
-  const isDark = !mounted || (resolvedTheme || theme || "dark") === "dark";
-  const themeTokens = isDark ? DARK_THEME_TOKENS : LIGHT_THEME_TOKENS;
+  const themeTokens = !mounted
+    ? CSS_VAR_THEME_TOKENS
+    : (resolvedTheme || theme || "dark") === "dark"
+      ? DARK_THEME_TOKENS
+      : LIGHT_THEME_TOKENS;
 
   const introConfig = useMemo(
     () => ({

@@ -1,11 +1,50 @@
 const RoomFile = require("../models/RoomFile");
 const Room = require("../models/Room");
+const User = require("../models/User");
 const cloudinary = require("../config/cloudinary");
 
+const CLOUDINARY_ROOT_PREFIX = "virtual_study_room/";
+const OWNER_FOLDER_REGEX = /^virtual_study_room\/u_([a-zA-Z0-9_-]+)\/.+$/;
+
+function normalizeOwnerId(ownerUserId) {
+  const clean = String(ownerUserId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  return clean || null;
+}
+
 /**
- * Trích xuất publicId và resourceType từ URL Cloudinary
+ * Trích xuất ID chủ sở hữu từ publicId hoặc URL Cloudinary theo quy ước `virtual_study_room/u_<userId>/...`.
+ * Trả về null nếu tài sản không thuộc thư mục phân vùng theo user.
  */
-function extractCloudinaryInfo(url) {
+function getCloudinaryAssetOwner(urlOrPublicId) {
+  if (!urlOrPublicId || typeof urlOrPublicId !== "string") return null;
+  const raw = urlOrPublicId.trim();
+  let publicId = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    const info = extractCloudinaryInfo(raw);
+    if (!info) return null;
+    publicId = info.publicId;
+  }
+  if (!publicId || publicId.includes("..") || publicId.includes("\0")) return null;
+  const match = publicId.match(OWNER_FOLDER_REGEX);
+  return match ? match[1] : null;
+}
+
+/**
+ * Kiểm tra publicId hoặc URL Cloudinary có thuộc thư mục sở hữu riêng của ownerUserId hay không.
+ * Chặn tuyệt đối xóa nhầm tài sản của người dùng khác hoặc tài sản thư mục phẳng cũ.
+ */
+function isOwnedCloudinaryAsset(urlOrPublicId, ownerUserId) {
+  const cleanOwner = normalizeOwnerId(ownerUserId);
+  if (!cleanOwner) return false;
+  const actualOwner = getCloudinaryAssetOwner(urlOrPublicId);
+  return Boolean(actualOwner && actualOwner === cleanOwner);
+}
+
+/**
+ * Trích xuất publicId và resourceType từ URL Cloudinary.
+ * Nếu truyền expectedOwnerUserId, chỉ trả về kết quả khi tài sản thuộc quyền sở hữu của user đó.
+ */
+function extractCloudinaryInfo(url, expectedOwnerUserId = null) {
   if (!url || typeof url !== "string") return null;
   try {
     const parsed = new URL(url.trim());
@@ -21,16 +60,38 @@ function extractCloudinaryInfo(url) {
 
     const resourceType = match[1].toLowerCase();
     let publicId = decodeURIComponent(match[2]);
-    if (resourceType === "image") {
+    if (resourceType === "image" || resourceType === "video") {
       publicId = publicId.replace(/\.[^/.]+$/, "");
     }
-    if (!publicId.startsWith("virtual_study_room/")) {
+    if (!publicId.startsWith(CLOUDINARY_ROOT_PREFIX) || publicId.includes("..") || publicId.includes("\0")) {
       return null;
     }
+
+    if (expectedOwnerUserId !== null && expectedOwnerUserId !== undefined) {
+      const cleanExpected = normalizeOwnerId(expectedOwnerUserId);
+      const ownerMatch = publicId.match(OWNER_FOLDER_REGEX);
+      const ownerUserId = ownerMatch ? ownerMatch[1] : null;
+      if (!cleanExpected || ownerUserId !== cleanExpected) {
+        return null;
+      }
+    }
+
     return { resourceType, publicId };
   } catch (_) {
     return null;
   }
+}
+
+/**
+ * Trích xuất thông tin publicId/resourceType an toàn CHỈ KHI URL thuộc sở hữu của expectedOwnerUserId.
+ * Trả về { publicId, resourceType, ownerUserId } hoặc null.
+ */
+function extractSafeCloudinaryPublicId(url, expectedOwnerUserId) {
+  const cleanExpected = normalizeOwnerId(expectedOwnerUserId);
+  if (!cleanExpected) return null;
+  const info = extractCloudinaryInfo(url, cleanExpected);
+  if (!info) return null;
+  return { ...info, ownerUserId: cleanExpected };
 }
 
 /**
@@ -53,18 +114,33 @@ async function cleanupRoomFiles(roomCode) {
 
     for (const file of files) {
       try {
+        const ownerId = file.senderId ? String(file.senderId) : null;
         let publicId = file.publicId;
         let resourceType = file.resourceType;
 
-        if (!publicId && file.fileUrl) {
-          const parsed = extractCloudinaryInfo(file.fileUrl);
+        if (!publicId && file.fileUrl && ownerId) {
+          const parsed = extractSafeCloudinaryPublicId(file.fileUrl, ownerId);
           if (parsed) {
             publicId = parsed.publicId;
             resourceType = parsed.resourceType;
           }
         }
 
-        if (publicId && cloudinary?.uploader) {
+        // Bắt buộc kiểm tra quyền sở hữu trước khi xóa trên Cloudinary
+        if (!publicId || !ownerId || !isOwnedCloudinaryAsset(publicId, ownerId)) {
+          continue;
+        }
+
+        // Tránh xóa asset nếu vẫn còn được tham chiếu ở phòng khác hoặc làm avatar người dùng
+        const [otherRoomRef, avatarRef] = await Promise.all([
+          RoomFile.exists({ _id: { $ne: file._id }, publicId }),
+          file.fileUrl ? User.exists({ avatar: file.fileUrl }) : Promise.resolve(null),
+        ]);
+        if (otherRoomRef || avatarRef) {
+          continue;
+        }
+
+        if (cloudinary?.uploader) {
           const resType = resourceType || (file.fileType === "image" ? "image" : "raw");
           await cloudinary.uploader.destroy(publicId, { resource_type: resType });
           console.log(`[RoomCleanup] Đã xóa Cloudinary: ${publicId} (${resType})`);
@@ -161,4 +237,7 @@ module.exports = {
   cleanupOrphanedRoomFiles,
   cleanupStaleRoomsOnStartup,
   extractCloudinaryInfo,
+  getCloudinaryAssetOwner,
+  isOwnedCloudinaryAsset,
+  extractSafeCloudinaryPublicId,
 };

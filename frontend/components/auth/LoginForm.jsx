@@ -13,14 +13,24 @@ import {
   validateLoginFields,
 } from "@/lib/authErrors";
 import { GoogleAuthButton } from "./GoogleAuthButton";
+import { useAuthScene } from "./AuthSceneContext";
 import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
+import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+
+function sanitizeCallbackUrl(raw) {
+  if (typeof raw !== "string") return "/dashboard";
+  const trimmed = raw.trim();
+  if (!/^\/(?!\/)/.test(trimmed) || trimmed === "/") return "/dashboard";
+  return trimmed;
+}
 
 export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isNight } = useAuthScene();
   const rawCallback = searchParams.get("callbackUrl") || searchParams.get("redirect") || "/dashboard";
-  const callbackUrl = rawCallback === "/" ? "/dashboard" : rawCallback;
+  const callbackUrl = sanitizeCallbackUrl(rawCallback);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -123,7 +133,12 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
       {revokeNotice ? (
         <div
           role="status"
-          className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed"
+          className={cn(
+            "mb-4 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed transition-colors",
+            isNight
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
+              : "border-amber-600/35 bg-amber-500/15 text-amber-800"
+          )}
         >
           {revokeNotice}
         </div>
@@ -131,7 +146,7 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         {/* Ô Email: Đồng bộ ngày/đêm, con cú đậu gọn sát mép trên bên phải */}
         <AuthEmailField
-          id="email"
+          id="login-email"
           name="email"
           value={email}
           onChange={(e) => {
@@ -147,7 +162,7 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
 
         {/* Ô Mật khẩu: Đèn pin cố định DUY NHẤT ở mép phải, hiển thị trọn vẹn khi click/hover */}
         <FlashlightPasswordField
-          id="password"
+          id="login-password"
           name="password"
           label="Mật khẩu"
           rightLabel={
@@ -155,14 +170,24 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
               <button
                 type="button"
                 onClick={onSwitchToForgot}
-                className="text-xs text-[#c3a47b] hover:text-[#d6b88f] transition cursor-pointer"
+                className={cn(
+                  "text-xs font-medium transition cursor-pointer",
+                  isNight
+                    ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                    : "text-[#855D2B] hover:text-[#5F3F1A]"
+                )}
               >
                 Quên mật khẩu?
               </button>
             ) : (
               <Link
                 href="/forgot-password"
-                className="text-xs text-[#c3a47b] hover:text-[#d6b88f] transition"
+                className={cn(
+                  "text-xs font-medium transition",
+                  isNight
+                    ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                    : "text-[#855D2B] hover:text-[#5F3F1A]"
+                )}
               >
                 Quên mật khẩu?
               </Link>
@@ -179,7 +204,13 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         />
 
         {formError ? (
-          <p className="text-sm text-rose-400" role="alert">
+          <p
+            className={cn(
+              "text-sm",
+              isNight ? "text-rose-400" : "text-rose-700 font-medium"
+            )}
+            role="alert"
+          >
             {formError}
           </p>
         ) : null}
@@ -202,11 +233,26 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         </Button>
 
         <div className="my-4 flex items-center gap-3">
-          <span className="h-px flex-1 bg-[#3a3128]/90 border-t border-[#3a3128]" />
-          <span className="text-[11px] uppercase tracking-wider text-[#75695e] shrink-0">
+          <span
+            className={cn(
+              "h-px flex-1 border-t transition-colors",
+              isNight ? "border-[#3a3128]" : "border-[#D2C6B2]"
+            )}
+          />
+          <span
+            className={cn(
+              "text-[11px] uppercase tracking-wider shrink-0 transition-colors",
+              isNight ? "text-[#75695e]" : "text-[#6B5E53]"
+            )}
+          >
             Hoặc tiếp tục với
           </span>
-          <span className="h-px flex-1 bg-[#3a3128]/90 border-t border-[#3a3128]" />
+          <span
+            className={cn(
+              "h-px flex-1 border-t transition-colors",
+              isNight ? "border-[#3a3128]" : "border-[#D2C6B2]"
+            )}
+          />
         </div>
 
         <GoogleAuthButton
@@ -215,18 +261,36 @@ export function LoginForm({ onSwitchToRegister, onSwitchToForgot } = {}) {
         />
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#75695e]">
+      <p
+        className={cn(
+          "mt-6 text-center text-sm transition-colors",
+          isNight ? "text-[#75695e]" : "text-[#5D5147]"
+        )}
+      >
         Chưa có tài khoản?{" "}
         {onSwitchToRegister ? (
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-medium text-[#c3a47b] hover:text-[#d6b88f] transition cursor-pointer"
+            className={cn(
+              "font-medium transition cursor-pointer",
+              isNight
+                ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                : "text-[#855D2B] hover:text-[#5F3F1A]"
+            )}
           >
             Đăng ký
           </button>
         ) : (
-          <Link href="/register" className="font-medium text-[#c3a47b] hover:text-[#d6b88f]">
+          <Link
+            href="/register"
+            className={cn(
+              "font-medium transition",
+              isNight
+                ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                : "text-[#855D2B] hover:text-[#5F3F1A]"
+            )}
+          >
             Đăng ký
           </Link>
         )}

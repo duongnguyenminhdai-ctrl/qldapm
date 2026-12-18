@@ -112,12 +112,16 @@ export function FloatingDock({
     <TooltipProvider delayDuration={200}>
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 bottom-0 z-[40] flex justify-center pb-0 sm:pb-5",
+          "pointer-events-none fixed inset-x-0 bottom-0 z-[40] flex justify-center pb-0 sm:pb-5 transition-[padding] duration-200",
+          panelOpen && "lg:pr-[392px] xl:pr-[412px]",
           className
         )}
       >
         <nav
-          className="pointer-events-auto relative flex items-center justify-around sm:justify-center gap-1 sm:gap-1.5 w-full sm:w-auto max-w-full overflow-visible rounded-t-2xl sm:rounded-full border-t border-x-0 sm:border border-[#CFC3AE] bg-[#EFE9DC]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 sm:py-1.5 shadow-2xl"
+          className={cn(
+            "pointer-events-auto relative flex items-center justify-around sm:justify-center gap-1 sm:gap-1.5 w-full sm:w-auto max-w-full overflow-visible rounded-t-2xl sm:rounded-full border-t border-x-0 sm:border border-[#CFC3AE] bg-[#EFE9DC]/95 dark:border-[#3a3128] dark:bg-[#1e1916]/95 backdrop-blur-md px-2.5 sm:px-3 py-2 sm:py-1.5 shadow-2xl",
+            panelOpen && "lg:gap-0.5 lg:px-1.5 xl:gap-1.5 xl:px-3"
+          )}
           aria-label="Công cụ phòng học"
         >
           <DockButton
@@ -254,7 +258,7 @@ export function FloatingDock({
             className={cn(
               "relative transition-all duration-200",
               isAITutorOpen
-                ? "bg-[#9C7440]/18 text-[#2E2620] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_12px_rgba(156,116,64,0.2)] dark:shadow-[0_0_12px_rgba(195,164,123,0.3)]"
+                ? "bg-[#9C7440]/20 text-[#2E2620] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_12px_rgba(156,116,64,0.2)] dark:shadow-[0_0_12px_rgba(195,164,123,0.3)]"
                 : "hover:text-[#8B622D] dark:hover:text-[#c3a47b] hover:border-[#9C7440]/40 dark:hover:border-[#c3a47b]/40"
             )}
           >
@@ -304,7 +308,7 @@ export function FloatingDock({
             className={cn(
               "relative transition-all duration-200",
               isPipActive
-                ? "bg-[#9C7440]/18 text-[#8B622D] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_10px_rgba(156,116,64,0.2)] dark:shadow-[0_0_10px_rgba(195,164,123,0.3)]"
+                ? "bg-[#9C7440]/20 text-[#8B622D] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_10px_rgba(156,116,64,0.2)] dark:shadow-[0_0_10px_rgba(195,164,123,0.3)]"
                 : "hover:text-[#8B622D] hover:border-[#9C7440]/40 dark:hover:text-[#c3a47b] dark:hover:border-[#c3a47b]/40"
             )}
           >

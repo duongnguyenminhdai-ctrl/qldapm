@@ -134,7 +134,7 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] dark:border-[#3a3128] dark:bg-[#201b18] p-8 shadow-2xl backdrop-blur-sm">
         {/* Animated Icon Header */}
         <div className="mx-auto mb-6 flex flex-col items-center">
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl border border-[#9C7440]/30 bg-[#9C7440]/12 dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 shadow-lg shadow-[#9C7440]/5 dark:shadow-[#c3a47b]/5">
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl border border-[#9C7440]/30 bg-[#9C7440]/15 dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 shadow-lg shadow-[#9C7440]/5 dark:shadow-[#c3a47b]/5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-3xl bg-[#9C7440]/10 dark:bg-[#c3a47b]/10 opacity-75" />
             {isRejected ? (
               <ShieldCheck className="h-10 w-10 text-rose-600 dark:text-rose-400" strokeWidth={1.75} />
@@ -143,7 +143,7 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
             )}
           </div>
 
-          <div className="mt-4 flex items-center gap-1.5 rounded-full border border-[#9C7440]/35 bg-[#9C7440]/12 px-3 py-1 text-xs font-medium text-[#8B622D] dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 dark:text-[#e8cca4]">
+          <div className="mt-4 flex items-center gap-1.5 rounded-full border border-[#9C7440]/35 bg-[#9C7440]/15 px-3 py-1 text-xs font-medium text-[#8B622D] dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 dark:text-[#e8cca4]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#8B622D] dark:bg-[#c3a47b] animate-pulse" />
             <span>Phòng chờ xét duyệt</span>
           </div>

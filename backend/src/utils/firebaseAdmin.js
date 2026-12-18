@@ -131,18 +131,43 @@ async function verifyFirebasePhoneToken(idToken, { maxAgeSeconds = 600 } = {}) {
 
   const { getAuth } = require("firebase-admin/auth");
   const decoded = await getAuth(app).verifyIdToken(idToken, true);
-  if (!decoded || !decoded.phone_number) {
+  if (!decoded || !decoded.uid || !decoded.phone_number) {
     const err = new Error("Token Firebase không chứa số điện thoại đã xác thực SMS.");
     err.code = "PHONE_CLAIM_MISSING";
     throw err;
   }
 
-  if (maxAgeSeconds && decoded.auth_time) {
-    const ageSec = Math.floor(Date.now() / 1000) - Number(decoded.auth_time);
-    if (ageSec > maxAgeSeconds) {
+  // Bắt buộc nhà cung cấp đăng nhập phải là 'phone' (chặn token email/anonymous/google giả danh)
+  const provider = decoded.firebase?.sign_in_provider;
+  if (provider !== "phone") {
+    const err = new Error("Token Firebase không được cấp từ luồng xác thực SMS (phone).");
+    err.code = "INVALID_FIREBASE_PROVIDER";
+    throw err;
+  }
+
+  // Bắt buộc có auth_time hợp lệ và trong cửa sổ độ tươi (mặc định <= 10 phút)
+  const nowSec = Math.floor(Date.now() / 1000);
+  const authTime = Number(decoded.auth_time);
+  const issuedAt = decoded.iat !== undefined ? Number(decoded.iat) : null;
+  if (!Number.isFinite(authTime) || authTime <= 0) {
+    const err = new Error("Token Firebase thiếu dấu thời gian xác thực (auth_time).");
+    err.code = "INVALID_AUTH_TIME";
+    throw err;
+  }
+  if (maxAgeSeconds) {
+    const authAgeSec = nowSec - authTime;
+    if (authAgeSec > maxAgeSeconds || authAgeSec < -300) {
       const err = new Error("Phiên xác thực SMS OTP đã hết hạn. Vui lòng gửi lại mã SMS mới.");
       err.code = "TOKEN_TOO_OLD";
       throw err;
+    }
+    if (issuedAt !== null && Number.isFinite(issuedAt)) {
+      const iatAgeSec = nowSec - issuedAt;
+      if (iatAgeSec > maxAgeSeconds || iatAgeSec < -300) {
+        const err = new Error("Token xác thực SMS đã quá hạn. Vui lòng xác thực lại.");
+        err.code = "TOKEN_TOO_OLD";
+        throw err;
+      }
     }
   }
 
@@ -157,9 +182,25 @@ async function verifyFirebasePhoneToken(idToken, { maxAgeSeconds = 600 } = {}) {
     uid: decoded.uid,
     localPhone: norm.local,
     e164Phone: norm.e164,
-    authTime: decoded.auth_time || null,
-    provider: decoded.firebase?.sign_in_provider || "phone",
+    authTime,
+    iat: issuedAt,
+    provider,
   };
+}
+
+/**
+ * Thu hồi refresh tokens của uid phía Firebase sau khi đã tiêu thụ xong phiên SMS (non-blocking)
+ */
+async function revokeFirebaseUserTokens(uid) {
+  if (!uid) return;
+  try {
+    const app = ensureFirebaseAdminInitialized();
+    if (!app) return;
+    const { getAuth } = require("firebase-admin/auth");
+    await getAuth(app).revokeRefreshTokens(String(uid));
+  } catch (err) {
+    console.warn("[Firebase Admin] Không thể thu hồi refresh token sau SMS:", err?.message || err);
+  }
 }
 
 module.exports = {
@@ -167,6 +208,7 @@ module.exports = {
   isFirebaseAdminConfigured,
   normalizeVietnamPhone,
   verifyFirebasePhoneToken,
+  revokeFirebaseUserTokens,
   resetFirebaseAdminStateForTests,
 };
 

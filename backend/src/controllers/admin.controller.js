@@ -3,9 +3,44 @@ const Room = require("../models/Room");
 const Transaction = require("../models/Transaction");
 const ServicePackage = require("../models/ServicePackage");
 const bcrypt = require("bcryptjs");
+const { RoomServiceClient } = require("livekit-server-sdk");
 const { getIo } = require("../config/socketInstance");
 const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
 const { emitSessionRevoked } = require("../utils/sessionRevocation");
+const { normalizeVietnamPhone } = require("../utils/firebaseAdmin");
+const { cleanupRoomFiles } = require("../utils/roomCleanup");
+
+/**
+ * Thu hồi phiên media LiveKit của người dùng khỏi một phòng cụ thể (an toàn khi chưa cấu hình LiveKit)
+ */
+async function evictParticipantFromLiveKit(roomCode, targetUserId) {
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  const rawUrl = process.env.LIVEKIT_URL;
+  if (!apiKey || !apiSecret || !rawUrl || !roomCode || !targetUserId) return;
+
+  try {
+    const hostUrl = rawUrl.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://");
+    const roomService = new RoomServiceClient(hostUrl, apiKey, apiSecret);
+    const normalizedCode = String(roomCode).trim().toUpperCase();
+    const uid = String(targetUserId);
+
+    let identities = [uid];
+    try {
+      const participants = await roomService.listParticipants(normalizedCode);
+      const matched = (participants || [])
+        .map((p) => p?.identity)
+        .filter((id) => id && (id === uid || id.startsWith(`${uid}_dev_`)));
+      if (matched.length > 0) identities = matched;
+    } catch (_) {}
+
+    for (const identity of identities) {
+      await roomService.removeParticipant(normalizedCode, identity).catch(() => {});
+    }
+  } catch (lkErr) {
+    console.warn("[Admin][LiveKit] Không thể thu hồi phiên LiveKit:", lkErr.message);
+  }
+}
 
 /**
  * Tự động chuyển trạng thái các đơn 'PENDING' quá 30 phút sang 'EXPIRED'
@@ -71,7 +106,7 @@ function formatVnYmd(dateObj) {
 
 function parseVnDateRange(rawStart, rawEnd) {
   const todayYmd = formatVnYmd(new Date());
-  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const dateRe = /^(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   const endYmd = dateRe.test(String(rawEnd || "").trim()) ? String(rawEnd).trim() : todayYmd;
 
   const [ey, em, ed] = endYmd.split("-").map(Number);
@@ -561,95 +596,131 @@ const getUsers = async (req, res, next) => {
 };
 
 /**
- * Xử lý nghiệp vụ khi Admin Khóa tài khoản người dùng:
+ * Xử lý nghiệp vụ khi Admin Khóa / Xóa tài khoản người dùng:
  * 1. Xóa cache trạng thái user
- * 2. Bắn sự kiện socket real-time 'account_banned' & 'account:banned' đến các phòng của user
- * 3. Nếu user đang trong phòng học (Room), phát thông báo bị kick và gỡ khỏi danh sách participants
- * 4. Báo trạng thái offline tới bạn bè
- * 5. Ngắt toàn bộ kết nối socket của user sau 1.5s
+ * 2. Gỡ khỏi Room.participants, xử lý bàn giao host / đóng phòng trống, và thu hồi LiveKit SFU
+ * 3. Bắn sự kiện socket real-time 'account_banned' & trạng thái offline tới bạn bè
+ * 4. Ngắt toàn bộ kết nối socket khớp userId
  */
-const handleAccountBannedRealtime = async (user, reason) => {
+const handleAccountBannedRealtime = async (user, reason, { isDeleted = false } = {}) => {
   try {
-    invalidateUserStatusCache(user._id);
+    const uidStr = String(user._id);
+    invalidateUserStatusCache(uidStr);
 
     const io = getIo();
-    if (!io) return;
-
-    const defaultReason =
-      "Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc theo quyết định của Quản trị viên.";
+    const defaultReason = isDeleted
+      ? "Tài khoản của bạn đã bị xóa bởi Quản trị viên."
+      : "Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn cộng đồng hoặc theo quyết định của Quản trị viên.";
     const finalReason =
       (reason && String(reason).trim()) || user.banReason || defaultReason;
 
-    const banPayload = {
-      userId: String(user._id),
-      name: user.name,
-      email: user.email,
-      reason: finalReason,
-      bannedAt: new Date().toISOString(),
-    };
-
-    // 1. Gửi sự kiện account_banned và account:banned tới mọi room socket cá nhân của user
-    io.to(`user:${user._id}`).emit("account_banned", banPayload);
-    io.to(`user:${user._id}`).emit("account:banned", banPayload);
-    io.to(`user_${user._id}`).emit("account_banned", banPayload);
-    io.to(String(user._id)).emit("account_banned", banPayload);
-
-    // 2. Báo bạn bè trạng thái offline
-    io.emit("friend:status-change", {
-      userId: String(user._id),
-      isOnline: false,
-      lastSeen: new Date(),
-    });
-
-    // 3. Nếu đang trong phòng học -> đuổi khỏi phòng học
+    // 1. Luôn dọn Room.participants + thu hồi LiveKit (kể cả khi io chưa khởi tạo)
     try {
       const activeRooms = await Room.find({
-        "participants.userId": user._id,
+        $or: [{ "participants.userId": user._id }, { hostId: user._id }],
         isActive: true,
       });
       for (const r of activeRooms) {
-        io.to(r.roomCode).emit("room:user-kicked", {
-          roomCode: r.roomCode,
-          targetUserId: String(user._id),
-          targetName: user.name,
-          reason: "Tài khoản của bạn đã bị khóa bởi Quản trị viên.",
-          hostName: "Hệ thống",
-        });
+        // Thu hồi phiên LiveKit SFU ngay lập tức
+        await evictParticipantFromLiveKit(r.roomCode, uidStr);
+
+        if (io) {
+          io.to(r.roomCode).emit("room:user-kicked", {
+            roomCode: r.roomCode,
+            targetUserId: uidStr,
+            targetName: user.name,
+            reason: finalReason,
+            hostName: "Hệ thống",
+          });
+        }
+
         await Room.updateOne(
           { _id: r._id },
           { $pull: { participants: { userId: user._id } } }
         );
+
         const updatedRoom = await Room.findById(r._id).populate(
           "participants.userId",
           "name avatar"
         );
+
         if (updatedRoom) {
-          io.to(r.roomCode).emit("room:participants-updated", {
-            roomCode: r.roomCode,
-            participants: updatedRoom.participants,
-          });
+          const wasHost = String(updatedRoom.hostId) === uidStr;
+          if (wasHost) {
+            if (updatedRoom.participants.length > 0) {
+              const nextHost = updatedRoom.participants[0]?.userId;
+              const nextHostId = nextHost?._id || nextHost;
+              if (nextHostId) {
+                await Room.updateOne(
+                  { _id: r._id },
+                  { $set: { hostId: nextHostId, hostLeftAt: null } }
+                );
+                if (io) {
+                  io.to(r.roomCode).emit("room:host-transferred", {
+                    roomCode: r.roomCode,
+                    newHostId: String(nextHostId),
+                    newHostName: nextHost?.name || "Thành viên",
+                  });
+                }
+              }
+            } else {
+              await cleanupRoomFiles(r.roomCode).catch(() => {});
+              await Room.deleteOne({ _id: r._id }).catch(() => {});
+              if (io) {
+                io.to(r.roomCode).emit("room:closed", {
+                  roomCode: r.roomCode,
+                  reason: finalReason,
+                });
+                if (!updatedRoom.isPrivate) {
+                  io.emit("room_list_updated", {
+                    roomCode: r.roomCode,
+                    action: "deleted",
+                  });
+                }
+              }
+              continue;
+            }
+          }
+
+          if (io) {
+            io.to(r.roomCode).emit("room:participants-updated", {
+              roomCode: r.roomCode,
+              participants: updatedRoom.participants,
+            });
+          }
         }
       }
     } catch (roomErr) {
-      console.warn("[Admin] Lỗi đuổi người dùng bị khóa khỏi phòng:", roomErr.message);
+      console.warn("[Admin] Lỗi đuổi người dùng bị khóa/xóa khỏi phòng:", roomErr.message);
     }
 
-    // 4. Ngắt kết nối socket của user sau 1.5 giây để client kịp nhận event
-    setTimeout(() => {
-      try {
-        const userRoom = io.sockets.adapter.rooms.get(`user:${user._id}`);
-        if (userRoom) {
-          for (const socketId of userRoom) {
-            const s = io.sockets.sockets.get(socketId);
-            if (s) {
-              s.disconnect(true);
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("[Admin] Lỗi ngắt kết nối socket của tài khoản bị khóa:", e.message);
+    if (!io) return;
+
+    const banPayload = {
+      userId: uidStr,
+      name: user.name,
+      reason: finalReason,
+      bannedAt: new Date().toISOString(),
+    };
+
+    // 2. Gửi sự kiện account_banned tới mọi socket khớp userId
+    for (const s of io.sockets.sockets.values()) {
+      const sid = String(s.authUserId || s.userId || s.userData?.id || s.userData?._id || "");
+      if (sid === uidStr) {
+        s.emit("account_banned", banPayload);
+        s.emit("account:banned", banPayload);
+        s.authRevoked = true;
       }
-    }, 1500);
+    }
+    io.to(`user:${uidStr}`).emit("account_banned", banPayload);
+    io.to(`user:${uidStr}`).emit("account:banned", banPayload);
+
+    // 3. Báo bạn bè trạng thái offline
+    io.emit("friend:status-change", {
+      userId: uidStr,
+      isOnline: false,
+      lastSeen: new Date(),
+    });
   } catch (err) {
     console.error("[Admin] Lỗi xử lý socket account_banned:", err.message);
   }
@@ -671,13 +742,17 @@ const updateUser = async (req, res, next) => {
       });
     }
 
-    // Không cho phép tự khóa hoặc tự giáng cấp tài khoản Super Admin đang thao tác nếu chỉ còn 1 admin
+    // Không cho phép tự khóa, tự xóa hoặc tự giáng cấp tài khoản quản trị đang thao tác
     const currentAdminId = req.user.id;
+    const isNowDeleted = req.body.status === "DELETED";
+    const isNowBlocked =
+      !isNowDeleted && (req.body.status === "BLOCKED" || req.body.isBanned === true);
+
     if (String(currentAdminId) === String(user._id)) {
-      if (req.body.status === "BLOCKED") {
+      if (isNowBlocked || isNowDeleted) {
         return res.status(400).json({
           success: false,
-          message: "Bạn không thể tự khóa tài khoản quản trị của chính mình.",
+          message: "Bạn không thể tự khóa hoặc xóa tài khoản quản trị của chính mình.",
         });
       }
       if (req.body.role === "USER") {
@@ -689,7 +764,6 @@ const updateUser = async (req, res, next) => {
     }
 
     const prevRole = user.role;
-    const isNowBlocked = req.body.status === "BLOCKED";
 
     const updatableFields = [
       "name",
@@ -717,13 +791,36 @@ const updateUser = async (req, res, next) => {
             user.streak || 1,
             parseInt(req.body.maxStreak, 10) || 1
           );
+        } else if (field === "phone") {
+          const cleanPhone = typeof req.body.phone === "string" ? req.body.phone.trim() : "";
+          const norm = cleanPhone ? normalizeVietnamPhone(cleanPhone) : null;
+          const nextPhone = norm?.valid ? norm.local : cleanPhone;
+          if (nextPhone !== (user.phone || "")) {
+            user.phoneVerified = false;
+            user.phoneVerifiedAt = null;
+          }
+          user.phone = nextPhone;
         } else {
           user[field] = req.body[field];
         }
       }
     });
 
-    if (isNowBlocked) {
+    if (isNowDeleted) {
+      const now = new Date();
+      user.status = "DELETED";
+      user.isBanned = true;
+      user.deletedAt = user.deletedAt || now;
+      user.scheduledPurgeAt =
+        user.scheduledPurgeAt || new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      user.banExpiresAt = null;
+      user.banReason =
+        String(req.body.reason || "").trim() ||
+        user.banReason ||
+        "Tài khoản đã bị xóa bởi Quản trị viên.";
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
+    } else if (isNowBlocked) {
+      user.status = "BLOCKED";
       user.isBanned = true;
       if (req.body.reason) {
         user.banReason = req.body.reason;
@@ -741,7 +838,7 @@ const updateUser = async (req, res, next) => {
     }
 
     const roleChanged = Boolean(req.body.role && req.body.role !== prevRole);
-    if (roleChanged) {
+    if (roleChanged && !isNowDeleted && !isNowBlocked) {
       user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     }
 
@@ -749,7 +846,16 @@ const updateUser = async (req, res, next) => {
 
     invalidateUserStatusCache(user._id);
 
-    if (isNowBlocked) {
+    if (isNowDeleted) {
+      await handleAccountBannedRealtime(user, user.banReason, { isDeleted: true });
+      emitSessionRevoked({
+        userId: user._id,
+        code: "ACCOUNT_DELETED",
+        reason: user.banReason,
+        newTokenVersion: user.tokenVersion,
+        disconnectSockets: true,
+      });
+    } else if (isNowBlocked) {
       await handleAccountBannedRealtime(user, req.body.reason);
       emitSessionRevoked({
         userId: user._id,
@@ -911,6 +1017,8 @@ const deleteUser = async (req, res, next) => {
       user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
       await user.save();
 
+      invalidateUserStatusCache(user._id);
+      await handleAccountBannedRealtime(user, user.banReason, { isDeleted: true });
       emitSessionRevoked({
         userId: user._id,
         code: "ACCOUNT_DELETED",
@@ -932,8 +1040,12 @@ const deleteUser = async (req, res, next) => {
 
     if (mode === "permanent") {
       if (user.role === "ADMIN") {
-        const adminCount = await User.countDocuments({ role: "ADMIN", status: { $ne: "DELETED" } });
-        if (adminCount <= 1) {
+        const remainingActiveAdmins = await User.countDocuments({
+          role: "ADMIN",
+          status: { $ne: "DELETED" },
+          _id: { $ne: user._id },
+        });
+        if (remainingActiveAdmins < 1) {
           return res.status(400).json({
             success: false,
             message: "Không thể xóa vĩnh viễn tài khoản Quản trị viên duy nhất còn lại.",
@@ -941,10 +1053,13 @@ const deleteUser = async (req, res, next) => {
         }
       }
 
+      const permanentReason = "Tài khoản của bạn đã bị xóa vĩnh viễn bởi Quản trị viên.";
+      invalidateUserStatusCache(user._id);
+      await handleAccountBannedRealtime(user, permanentReason, { isDeleted: true });
       emitSessionRevoked({
         userId: user._id,
         code: "ACCOUNT_DELETED",
-        reason: "Tài khoản của bạn đã bị xóa vĩnh viễn bởi Quản trị viên.",
+        reason: permanentReason,
         disconnectSockets: true,
       });
       await User.deleteOne({ _id: user._id });
@@ -1444,6 +1559,7 @@ const changeAdminPassword = async (req, res, next) => {
     adminUser.hasPassword = true;
     adminUser.tokenVersion = (Number(adminUser.tokenVersion) || 0) + 1;
     await adminUser.save();
+    invalidateUserStatusCache(adminUser._id);
     emitSessionRevoked({
       userId: adminUser._id,
       code: "SESSION_REVOKED",

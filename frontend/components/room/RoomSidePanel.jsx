@@ -60,13 +60,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { PomodoroWidget } from "@/components/room/PomodoroWidget";
 import { FocusStatusBadge } from "@/components/room/FocusStatusWidget";
 import { CreatePollModal, PollMessageCard } from "@/components/room/PollComponents";
@@ -567,24 +560,68 @@ export function RoomSidePanel({
     }
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (
+        e.key === "Escape" &&
+        !pollModalOpen &&
+        !lightboxUrl &&
+        !unfriendMember &&
+        !actionModal &&
+        !recallTargetMsg &&
+        !transferHostTarget
+      ) {
+        onOpenChange?.(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    open,
+    onOpenChange,
+    pollModalOpen,
+    lightboxUrl,
+    unfriendMember,
+    actionModal,
+    recallTargetMsg,
+    transferHostTarget,
+  ]);
+
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
-        <SheetContent
-          side="right"
-          className="flex flex-col h-full overflow-hidden p-0 gap-0 border-l border-[#D4C9B6] dark:border-[#3a3128] bg-[#EFE9DC] dark:bg-[#1c1815] text-[#2E2620] dark:text-[#f5ede3] shadow-2xl sm:max-w-md w-full"
-          onPointerDownOutside={(e) => {
-            // Không preventDefault nếu đang mở modal bình chọn hoặc click vào popup/dialog
-            if (pollModalOpen || e.target?.closest?.("[role='dialog']") || e.target?.closest?.(".fixed")) {
-              return;
-            }
-            e.preventDefault();
-          }}
-        >
-          <SheetHeader className="shrink-0 border-b border-[#D4C9B6] dark:border-[#2d2620] pb-3 px-5 pt-4">
-            <SheetTitle className="text-[#2E2620] dark:text-[#f5ede3] font-serif">Không gian phòng</SheetTitle>
-            <SheetDescription className="text-[#6B5E53] dark:text-[#75695e]">{roomName || "Virtual Study Room"}</SheetDescription>
-          </SheetHeader>
+      {open && (
+        <>
+          {/* Lớp phủ mờ chỉ hiển thị trên màn hình nhỏ (< lg) khi mở drawer */}
+          <div
+            className="fixed inset-0 z-[45] bg-black/60 backdrop-blur-sm lg:hidden"
+            onClick={() => onOpenChange?.(false)}
+            aria-hidden="true"
+          />
+
+          <aside
+            role="complementary"
+            aria-label="Không gian phòng"
+            className="fixed inset-y-0 right-0 z-[50] flex h-full w-full max-w-md flex-col overflow-hidden border-l border-[#D4C9B6] dark:border-[#3a3128] bg-[#EFE9DC] dark:bg-[#1c1815] text-[#2E2620] dark:text-[#f5ede3] shadow-2xl lg:static lg:z-auto lg:h-full lg:w-[392px] xl:w-[412px] lg:max-w-none lg:shrink-0 lg:shadow-none"
+          >
+            <div className="relative shrink-0 border-b border-[#D4C9B6] dark:border-[#2d2620] pb-3 pl-5 pr-12 pt-4 text-left">
+              <h2 className="text-sm font-semibold font-serif text-[#2E2620] dark:text-[#f5ede3]">
+                Không gian phòng
+              </h2>
+              <p className="mt-0.5 truncate text-xs text-[#6B5E53] dark:text-[#75695e]">
+                {roomName || "Virtual Study Room"}
+              </p>
+              <button
+                type="button"
+                onClick={() => onOpenChange?.(false)}
+                aria-label="Đóng"
+                title="Đóng bảng bên"
+                className="absolute right-3.5 top-3.5 rounded-lg p-1.5 text-[#6B5E53] transition hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#75695e] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:focus:ring-[#c3a47b]"
+              >
+                <X className="h-4 w-4" strokeWidth={ICON_STROKE} />
+                <span className="sr-only">Đóng</span>
+              </button>
+            </div>
 
           {/* Đồng hồ Pomodoro đồng bộ */}
           <div className="shrink-0 space-y-3 border-b border-[#D4C9B6] bg-[#E7E0D2]/70 dark:border-[#2d2620] dark:bg-[#201b18]/60 px-5 py-3">
@@ -616,15 +653,15 @@ export function RoomSidePanel({
           </div>
 
           {/* Tabs */}
-          <div className="shrink-0 flex gap-1 overflow-x-auto scrollbar-quiet border-b border-[#D4C9B6] px-4 py-2 bg-[#E9E2D4]/75 dark:border-[#2d2620] dark:bg-[#181513]/40">
+          <div className="shrink-0 flex items-center justify-between gap-1 border-b border-[#D4C9B6] px-2 py-2 bg-[#E9E2D4]/75 dark:border-[#2d2620] dark:bg-[#181513]/40">
             <TabButton
               active={tab === "chat"}
               onClick={() => setTab("chat")}
               id="panel-tab-chat"
             >
-              Chat
+              <span>Chat</span>
               {messages.length > 0 && (
-                <Badge variant="muted" className="ml-1.5 font-mono text-[10px]">
+                <Badge variant="muted" className="px-1 py-0 font-mono text-[9px] leading-4">
                   {messages.filter((m) => !m.system).length}
                 </Badge>
               )}
@@ -634,16 +671,15 @@ export function RoomSidePanel({
               onClick={() => setTab("ai")}
               id="panel-tab-ai"
               className={cn(
-                "flex items-center gap-1",
                 tab === "ai"
                   ? "text-[#8B622D] dark:text-[#e8cca4] font-semibold"
                   : ""
               )}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
+              <Sparkles className="h-3 w-3 shrink-0 text-[#8B622D] dark:text-[#c3a47b]" />
               <span>AI Tutor</span>
               {!isPro && (
-                <span className="ml-1 rounded bg-[#9C7440]/15 px-1 py-0.5 text-[9px] font-bold text-[#8B622D] border border-[#9C7440]/35 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30 leading-none">
+                <span className="rounded bg-[#9C7440]/15 px-1 py-0.5 text-[8px] font-bold text-[#8B622D] border border-[#9C7440]/35 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30 leading-none">
                   VIP
                 </span>
               )}
@@ -653,9 +689,9 @@ export function RoomSidePanel({
               onClick={() => setTab("files")}
               id="panel-tab-files"
             >
-              Tài liệu
+              <span>Tài liệu</span>
               {roomFiles.length > 0 && (
-                <Badge variant="muted" className="ml-1.5 font-mono text-[10px]">
+                <Badge variant="muted" className="px-1 py-0 font-mono text-[9px] leading-4">
                   {roomFiles.length}
                 </Badge>
               )}
@@ -665,8 +701,8 @@ export function RoomSidePanel({
               onClick={() => setTab("members")}
               id="panel-tab-members"
             >
-              Thành viên
-              <Badge variant="muted" className="ml-1.5 font-mono text-[10px]">
+              <span>Thành viên</span>
+              <Badge variant="muted" className="px-1 py-0 font-mono text-[9px] leading-4">
                 {members.length}
               </Badge>
             </TabButton>
@@ -676,14 +712,14 @@ export function RoomSidePanel({
                 onClick={() => setTab("approval")}
                 id="panel-tab-approval"
                 className={cn(
-                  "relative flex items-center gap-1",
+                  "relative",
                   tab === "approval" ? "text-[#8B622D] dark:text-amber-400 font-semibold" : ""
                 )}
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400" />
+                <ShieldCheck className="h-3 w-3 shrink-0 text-[#8B622D] dark:text-amber-400" />
                 <span>Duyệt</span>
                 {pendingMembers.length > 0 && (
-                  <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[9px] font-bold text-white shadow-sm shadow-rose-500/40 animate-pulse">
+                  <span className="flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[9px] font-bold text-white shadow-sm shadow-rose-500/40 animate-pulse">
                     {pendingMembers.length}
                   </span>
                 )}
@@ -747,7 +783,7 @@ export function RoomSidePanel({
                             className={cn(
                               "flex items-center gap-3 rounded-xl px-2 py-2 transition",
                               isHandRaised
-                                ? "bg-[#9C7440]/12 border border-[#9C7440]/35 hover:bg-[#9C7440]/18 dark:bg-amber-500/10 dark:border-amber-500/30 dark:hover:bg-amber-500/15"
+                                ? "bg-[#9C7440]/15 border border-[#9C7440]/35 hover:bg-[#9C7440]/20 dark:bg-amber-500/10 dark:border-amber-500/30 dark:hover:bg-amber-500/15"
                                 : "hover:bg-[#E3DCCD]/80 dark:hover:bg-zinc-900/80"
                             )}
                           >
@@ -818,7 +854,7 @@ export function RoomSidePanel({
                                 <button
                                   type="button"
                                   onClick={() => setUnfriendMember(member)}
-                                  className="group inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/12 hover:bg-rose-500/12 text-emerald-800 hover:text-rose-700 border border-emerald-600/35 hover:border-rose-500/40 dark:bg-emerald-500/10 dark:hover:bg-rose-950/40 dark:text-emerald-400 dark:hover:text-rose-400 dark:border-emerald-500/30 dark:hover:border-rose-600/40 transition shrink-0 cursor-pointer shadow-sm active:scale-95"
+                                  className="group inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 hover:bg-rose-500/15 text-emerald-800 hover:text-rose-700 border border-emerald-600/35 hover:border-rose-500/40 dark:bg-emerald-500/10 dark:hover:bg-rose-950/40 dark:text-emerald-400 dark:hover:text-rose-400 dark:border-emerald-500/30 dark:hover:border-rose-600/40 transition shrink-0 cursor-pointer shadow-sm active:scale-95"
                                   title={`Đã là bạn bè với ${member.name}. Bấm để hủy kết bạn.`}
                                 >
                                   <UserCheck className="h-3 w-3 group-hover:hidden" />
@@ -888,7 +924,7 @@ export function RoomSidePanel({
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       onClick={() => setActionModal({ type: "ban", member })}
-                                      className="gap-2 text-xs text-rose-700 cursor-pointer hover:bg-rose-500/12 focus:bg-rose-500/12 focus:text-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:focus:bg-rose-950/40 dark:focus:text-rose-300"
+                                      className="gap-2 text-xs text-rose-700 cursor-pointer hover:bg-rose-500/15 focus:bg-rose-500/15 focus:text-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:focus:bg-rose-950/40 dark:focus:text-rose-300"
                                     >
                                       <Ban className="h-3.5 w-3.5 text-rose-700 dark:text-rose-400" />
                                       <span>Cấm vào phòng này</span>
@@ -927,7 +963,7 @@ export function RoomSidePanel({
                     size="sm"
                     variant="outline"
                     onClick={onApproveAllJoinRequests}
-                    className="h-8 gap-1.5 border-emerald-600/35 bg-emerald-500/12 text-xs font-medium text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-300 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-200"
+                    className="h-8 gap-1.5 border-emerald-600/35 bg-emerald-500/15 text-xs font-medium text-emerald-800 hover:bg-emerald-500/20 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-300 dark:hover:bg-emerald-900/40 dark:hover:text-emerald-200"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     <span>Duyệt tất cả</span>
@@ -989,7 +1025,7 @@ export function RoomSidePanel({
                             size="sm"
                             variant="ghost"
                             onClick={() => onRejectJoinRequest && onRejectJoinRequest(pId)}
-                            className="h-8 w-8 p-0 text-[#6B5E53] hover:bg-rose-500/12 hover:text-rose-700 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                            className="h-8 w-8 p-0 text-[#6B5E53] hover:bg-rose-500/15 hover:text-rose-700 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                             title="Từ chối"
                           >
                             <X className="h-4 w-4" />
@@ -1479,7 +1515,7 @@ export function RoomSidePanel({
                           )}
 
                           {msg.text ? (
-                            <div className="max-w-[85%] rounded-2xl rounded-tr-xs border border-[#9C7440]/35 bg-[#9C7440]/14 text-[#2E2620] dark:border-[#c3a47b]/30 dark:bg-[#29231f] dark:text-[#f5ede3] px-3.5 py-2 text-sm leading-relaxed shadow-sm break-words">
+                            <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-[#9C7440]/35 bg-[#9C7440]/15 text-[#2E2620] dark:border-[#c3a47b]/30 dark:bg-[#29231f] dark:text-[#f5ede3] px-3.5 py-2 text-sm leading-relaxed shadow-sm break-words">
                               {msg.text}
                             </div>
                           ) : null}
@@ -1590,7 +1626,7 @@ export function RoomSidePanel({
                           )}
 
                           {msg.text ? (
-                            <div className="rounded-2xl rounded-tl-xs border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#e5d8c8] px-3.5 py-2 text-sm leading-relaxed shadow-xs break-words">
+                            <div className="rounded-2xl rounded-tl-sm border border-[#D4C9B6] bg-[#F7F4EC] text-[#2E2620] dark:border-[#2d2620] dark:bg-[#201b18] dark:text-[#e5d8c8] px-3.5 py-2 text-sm leading-relaxed shadow-sm break-words">
                               {msg.text}
                             </div>
                           ) : null}
@@ -1702,143 +1738,143 @@ export function RoomSidePanel({
               </form>
             </div>
           )}
+          </aside>
+        </>
+      )}
 
-          {/* Dialog xác nhận Kick / Ban thành viên */}
-          <Dialog
-            open={Boolean(actionModal)}
-            onOpenChange={(isOpen) => !isOpen && setActionModal(null)}
-          >
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>
-                  {actionModal?.type === "kick"
-                    ? "Mời thành viên rời phòng"
-                    : "Cấm thành viên vào phòng"}
-                </DialogTitle>
-                <DialogDescription>
-                  {actionModal?.type === "kick"
-                    ? `Bạn có chắc muốn mời "${actionModal?.member?.name}" rời khỏi phòng học? Thành viên này vẫn có thể tham gia lại sau nếu muốn.`
-                    : `Bạn có chắc muốn cấm "${actionModal?.member?.name}" vào phòng học này? Thành viên sẽ bị mời ra ngay và không thể tham gia lại phòng này cho đến khi phòng đóng.`}
-                </DialogDescription>
-              </DialogHeader>
+      {/* Dialog xác nhận Kick / Ban thành viên */}
+      <Dialog
+        open={Boolean(actionModal)}
+        onOpenChange={(isOpen) => !isOpen && setActionModal(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {actionModal?.type === "kick"
+                ? "Mời thành viên rời phòng"
+                : "Cấm thành viên vào phòng"}
+            </DialogTitle>
+            <DialogDescription>
+              {actionModal?.type === "kick"
+                ? `Bạn có chắc muốn mời "${actionModal?.member?.name}" rời khỏi phòng học? Thành viên này vẫn có thể tham gia lại sau nếu muốn.`
+                : `Bạn có chắc muốn cấm "${actionModal?.member?.name}" vào phòng học này? Thành viên sẽ bị mời ra ngay và không thể tham gia lại phòng này cho đến khi phòng đóng.`}
+            </DialogDescription>
+          </DialogHeader>
 
-              <DialogFooter className="gap-2 sm:gap-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setActionModal(null)}
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="button"
-                  variant={actionModal?.type === "kick" ? "secondary" : "destructive"}
-                  onClick={() => {
-                    if (actionModal?.type === "kick" && onKickMember) {
-                      onKickMember(actionModal.member.id);
-                    } else if (actionModal?.type === "ban" && onBanMember) {
-                      onBanMember(actionModal.member.id);
-                    }
-                    setActionModal(null);
-                  }}
-                >
-                  {actionModal?.type === "kick"
-                    ? "Xác nhận mời ra"
-                    : "Xác nhận cấm vào"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setActionModal(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant={actionModal?.type === "kick" ? "secondary" : "destructive"}
+              onClick={() => {
+                if (actionModal?.type === "kick" && onKickMember) {
+                  onKickMember(actionModal.member.id);
+                } else if (actionModal?.type === "ban" && onBanMember) {
+                  onBanMember(actionModal.member.id);
+                }
+                setActionModal(null);
+              }}
+            >
+              {actionModal?.type === "kick"
+                ? "Xác nhận mời ra"
+                : "Xác nhận cấm vào"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-          {/* Modal xác nhận thu hồi tin nhắn với mọi người */}
-          <Dialog
-            open={Boolean(recallTargetMsg)}
-            onOpenChange={(open) => !open && setRecallTargetMsg(null)}
-          >
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
-                  <RotateCcw className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
-                  Thu hồi tin nhắn với mọi người?
-                </DialogTitle>
-                <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
-                  Tin nhắn này (bao gồm văn bản, hình ảnh hoặc tệp đính kèm) sẽ bị gỡ bỏ với tất cả thành viên trong phòng học. Tệp gốc trên hệ thống đám mây sẽ được dọn dẹp sạch sẽ.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRecallTargetMsg(null)}
-                  className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    if (recallTargetMsg?.id) {
-                      onRecallMessage?.(recallTargetMsg.id);
-                    }
-                    setRecallTargetMsg(null);
-                  }}
-                  className="bg-[#8b2626] hover:bg-[#a63030] text-[#f5ede3] font-medium text-xs gap-1.5"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Thu hồi với mọi người
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+      {/* Modal xác nhận thu hồi tin nhắn với mọi người */}
+      <Dialog
+        open={Boolean(recallTargetMsg)}
+        onOpenChange={(isOpen) => !isOpen && setRecallTargetMsg(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
+              <RotateCcw className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
+              Thu hồi tin nhắn với mọi người?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
+              Tin nhắn này (bao gồm văn bản, hình ảnh hoặc tệp đính kèm) sẽ bị gỡ bỏ với tất cả thành viên trong phòng học. Tệp gốc trên hệ thống đám mây sẽ được dọn dẹp sạch sẽ.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setRecallTargetMsg(null)}
+              className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                if (recallTargetMsg?.id) {
+                  onRecallMessage?.(recallTargetMsg.id);
+                }
+                setRecallTargetMsg(null);
+              }}
+              className="bg-[#8b2626] hover:bg-[#a63030] text-[#f5ede3] font-medium text-xs gap-1.5"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Thu hồi với mọi người
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-          {/* Modal xác nhận chuyển quyền Chủ phòng (Transfer Host) */}
-          <Dialog
-            open={Boolean(transferHostTarget)}
-            onOpenChange={(open) => !open && setTransferHostTarget(null)}
-          >
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
-                  <Crown className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
-                  Chuyển giao quyền Chủ phòng
-                </DialogTitle>
-                <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
-                  Bạn có chắc muốn chỉ định <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3]">&quot;{transferHostTarget?.name}&quot;</span> làm Chủ phòng học mới? Toàn bộ quyền điều phối và quản trị sẽ được chuyển giao ngay lập tức.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setTransferHostTarget(null)}
-                  className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    if (transferHostTarget?.id && onTransferHost) {
-                      onTransferHost(transferHostTarget.id);
-                    }
-                    setTransferHostTarget(null);
-                  }}
-                  className="bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-600 dark:hover:bg-amber-500 dark:text-white font-medium text-xs gap-1.5"
-                >
-                  <Crown className="h-3.5 w-3.5" />
-                  Xác nhận chỉ định
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-        </SheetContent>
-      </Sheet>
+      {/* Modal xác nhận chuyển quyền Chủ phòng (Transfer Host) */}
+      <Dialog
+        open={Boolean(transferHostTarget)}
+        onOpenChange={(isOpen) => !isOpen && setTransferHostTarget(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-[#2E2620] dark:text-[#f5ede3]">
+              <Crown className="h-4 w-4 text-[#8B622D] dark:text-[#c3a47b]" />
+              Chuyển giao quyền Chủ phòng
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#5D5147] dark:text-[#a89b8d] leading-relaxed pt-1">
+              Bạn có chắc muốn chỉ định <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3]">&quot;{transferHostTarget?.name}&quot;</span> làm Chủ phòng học mới? Toàn bộ quyền điều phối và quản trị sẽ được chuyển giao ngay lập tức.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4 flex gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setTransferHostTarget(null)}
+              className="text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E3DCCD] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] text-xs"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                if (transferHostTarget?.id && onTransferHost) {
+                  onTransferHost(transferHostTarget.id);
+                }
+                setTransferHostTarget(null);
+              }}
+              className="bg-[#9C7440] hover:bg-[#8B622D] text-[#F7F4EC] dark:bg-amber-600 dark:hover:bg-amber-500 dark:text-white font-medium text-xs gap-1.5"
+            >
+              <Crown className="h-3.5 w-3.5" />
+              Xác nhận chỉ định
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal tạo bình chọn nhanh (Quick Poll) */}
       <CreatePollModal
@@ -1882,9 +1918,9 @@ function TabButton({ active, onClick, children, id, className }) {
       onClick={onClick}
       id={id}
       className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition duration-150 ease-out focus:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b]",
+        "inline-flex flex-auto min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition duration-150 ease-out focus:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b]",
         active
-          ? "border border-[#9C7440]/45 bg-[#F7F4EC] text-[#2E2620] dark:border-[#c3a47b]/40 dark:bg-[#29231f] dark:text-[#f5ede3] shadow-xs"
+          ? "border border-[#9C7440]/45 bg-[#F7F4EC] text-[#2E2620] dark:border-[#c3a47b]/40 dark:bg-[#29231f] dark:text-[#f5ede3] shadow-sm"
           : "text-[#5D5147] hover:bg-[#E3DCCD]/80 hover:text-[#2E2620] dark:text-[#75695e] dark:hover:bg-[#201b18] dark:hover:text-[#d8c8b4]",
         className
       )}

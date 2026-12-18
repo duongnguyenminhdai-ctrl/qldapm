@@ -61,6 +61,18 @@ export default function PricingModal({ isOpen, onClose, user }) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   // Xác định trạng thái VIP hiện tại của người dùng
@@ -100,6 +112,9 @@ export default function PricingModal({ isOpen, onClose, user }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pricing-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       style={{ backgroundColor: "rgba(20, 18, 16, 0.85)", backdropFilter: "blur(10px)" }}
       onClick={onClose}
@@ -111,7 +126,9 @@ export default function PricingModal({ isOpen, onClose, user }) {
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Đóng cửa sổ"
           className="absolute top-4 right-4 z-10 p-2 rounded-lg text-[#8C7E72] hover:text-[#2D241E] hover:bg-[#ECE5DA] dark:text-[#75695e] dark:hover:text-[#f5ede3] dark:hover:bg-[#201b18] transition-colors cursor-pointer"
           title="Đóng cửa sổ"
         >
@@ -123,7 +140,10 @@ export default function PricingModal({ isOpen, onClose, user }) {
           <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#c3a47b]/15 border border-[#c3a47b]/30 mb-3 shadow-[0_0_20px_rgba(195,164,123,0.25)]">
             <Crown className="w-7 h-7 text-[#b3894e] dark:text-[#c3a47b] animate-pulse" />
           </div>
-          <h2 className="font-serif text-2xl font-bold text-[#2D241E] dark:text-[#f5ede3] mb-1">
+          <h2
+            id="pricing-modal-title"
+            className="font-serif text-2xl font-bold text-[#2D241E] dark:text-[#f5ede3] mb-1"
+          >
             {isCurrentlyVip ? "Gia Hạn Đặc Quyền VIP Học Giả" : "Nâng Cấp Lên Pro"}
           </h2>
           <p className="text-[#615247] dark:text-[#a89b8d] text-xs sm:text-sm max-w-md mx-auto">
@@ -165,27 +185,27 @@ export default function PricingModal({ isOpen, onClose, user }) {
 
           {/* Pro / VIP plan */}
           <div className="relative bg-gradient-to-b from-[#b3894e]/15 to-[#ECE5DA]/70 border border-[#b3894e]/40 dark:from-[#c3a47b]/15 dark:to-[#201b18] dark:border-[#c3a47b]/40 rounded-xl p-5 space-y-4 overflow-hidden flex flex-col justify-between">
-            {/* Badge */}
-            <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-xs font-bold text-stone-950 flex items-center gap-1 shadow-sm">
-              {isCurrentlyVip ? (
-                <>
-                  <Check className="w-3 h-3" />
-                  <span>Đang hoạt động</span>
-                </>
-              ) : (
-                <>
-                  <Star className="w-3 h-3 fill-current" />
-                  <span>VIP</span>
-                </>
-              )}
-            </div>
-
             <div className="space-y-3">
               <div>
-                <p className="text-xs font-semibold text-[#966f38] dark:text-[#e8cca4] uppercase tracking-wider mb-1">
-                  {selectedPackage ? selectedPackage.name : "Gói Pro"}
-                </p>
-                <div className="flex items-baseline gap-1">
+                <div className="flex items-start justify-between gap-2 mb-1.5">
+                  <p className="text-xs font-semibold text-[#855D2B] dark:text-[#e8cca4] uppercase tracking-wider leading-snug min-w-0">
+                    {selectedPackage ? selectedPackage.name : "Gói Pro"}
+                  </p>
+                  <span className="shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-[11px] font-bold text-stone-950 inline-flex items-center gap-1 shadow-sm">
+                    {isCurrentlyVip ? (
+                      <>
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>Đang hoạt động</span>
+                      </>
+                    ) : (
+                      <>
+                        <Star className="w-3 h-3 fill-current shrink-0" />
+                        <span>VIP</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-1 flex-wrap">
                   <span className="text-2xl font-bold text-[#2D241E] dark:text-[#f5ede3] font-mono">
                     {selectedPackage
                       ? new Intl.NumberFormat("vi-VN", {
@@ -202,20 +222,50 @@ export default function PricingModal({ isOpen, onClose, user }) {
 
               {/* Bộ chọn gói dịch vụ nếu có nhiều gói */}
               {packages.length > 1 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                <div
+                  className={
+                    packages.length <= 3
+                      ? "grid grid-cols-3 gap-1.5 py-1"
+                      : "flex flex-wrap items-stretch gap-1.5 py-1"
+                  }
+                >
                   {packages.map((p) => {
                     const isSelected = selectedPackage?.code === p.code;
+                    const rawLabel =
+                      (p.name || "").replace(/^Gói\s+Pro\s*/i, "").trim() ||
+                      `${p.days || 30} ngày`;
+                    const parenMatch = rawLabel.match(/^(.+?)\s*\((.+)\)$/);
+                    const mainLabel = parenMatch ? parenMatch[1].trim() : rawLabel;
+                    const subLabel = parenMatch ? parenMatch[2].trim() : "";
+
                     return (
                       <button
                         key={p.code}
                         type="button"
+                        title={p.name}
                         onClick={() => setSelectedPackage(p)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition whitespace-nowrap cursor-pointer ${isSelected
-                          ? "bg-[#b3894e] text-white dark:bg-[#c3a47b] dark:text-[#161311] shadow-xs"
-                          : "border border-stone-200 bg-[#FAF8F5] text-[#615247] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
-                          }`}
+                        className={`min-w-0 flex flex-col items-center justify-center px-1.5 py-1.5 rounded-lg text-center leading-tight whitespace-normal break-words overflow-hidden transition cursor-pointer ${
+                          packages.length <= 3 ? "w-full" : "flex-1 min-w-[78px]"
+                        } ${
+                          isSelected
+                            ? "bg-[#9C7440] text-[#FAF6EE] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                            : "border border-[#D4C9B6] bg-[#FAF8F5] text-[#615247] hover:bg-[#ECE5DA] hover:text-[#2D241E] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+                        }`}
                       >
-                        {p.name.replace("Gói Pro ", "")}
+                        <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+                          {mainLabel}
+                        </span>
+                        {subLabel ? (
+                          <span
+                            className={`mt-0.5 text-[9px] leading-tight font-medium ${
+                              isSelected
+                                ? "text-[#FAF6EE]/90 dark:text-[#161311]/80"
+                                : "text-[#855D2B] dark:text-[#c3a47b]"
+                            }`}
+                          >
+                            {subLabel}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}
@@ -264,7 +314,7 @@ export default function PricingModal({ isOpen, onClose, user }) {
               </ul>
 
               {error && (
-                <p className="text-rose-400 text-xs bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+                <p className="text-rose-700 dark:text-rose-400 text-xs bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
                   {error}
                 </p>
               )}
@@ -310,14 +360,14 @@ export default function PricingModal({ isOpen, onClose, user }) {
         </div>
 
         {/* Footer */}
-        <div className="px-8 pb-5 text-center shrink-0">
-          <div className="flex items-center justify-center gap-4 text-xs text-[#75695e]">
+        <div className="px-6 sm:px-8 pb-5 text-center shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#6B5E53] dark:text-[#75695e]">
             <div className="flex items-center gap-1.5">
-              <Shield className="w-3 h-3 text-[#c3a47b]" />
+              <Shield className="w-3 h-3 text-[#9C7440] dark:text-[#c3a47b]" />
               <span>Thanh toán bảo mật qua VNPay Sandbox</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <FileText className="w-3 h-3 text-[#c3a47b]" />
+              <FileText className="w-3 h-3 text-[#9C7440] dark:text-[#c3a47b]" />
               <span>Cộng dồn thời hạn tự động</span>
             </div>
           </div>

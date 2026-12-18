@@ -36,7 +36,18 @@ const startServer = async () => {
     await cleanupStaleRoomsOnStartup();
 
     const app = express();
-    app.set("trust proxy", 1);
+    const rawTrustProxy = process.env.TRUST_PROXY;
+    const trustProxySetting =
+      rawTrustProxy === undefined
+        ? 1
+        : rawTrustProxy === "false" || rawTrustProxy === "0"
+        ? false
+        : rawTrustProxy === "true"
+        ? 1
+        : Number.isNaN(Number(rawTrustProxy))
+        ? rawTrustProxy
+        : Number(rawTrustProxy);
+    app.set("trust proxy", trustProxySetting);
 
     // Áp dụng HTTP Security Headers & Request Correlation Tracing
     app.use(securityHeaders);

@@ -44,7 +44,7 @@ export function FileUploadBar(props) {
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div
             className={cn(
-              "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs transition-transform duration-300",
+              "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300",
               meta.color
             )}
           >
@@ -74,7 +74,7 @@ export function FileUploadBar(props) {
         <button
           type="button"
           onClick={onRemove}
-          className="w-7 h-7 rounded-full bg-[#E3DCCD] hover:bg-[#DAD1BE] text-[#5D5147] hover:text-[#2E2620] dark:bg-zinc-800/80 dark:hover:bg-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-100 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-xs active:scale-95"
+          className="w-7 h-7 rounded-full bg-[#E3DCCD] hover:bg-[#DAD1BE] text-[#5D5147] hover:text-[#2E2620] dark:bg-zinc-800/80 dark:hover:bg-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-100 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-sm active:scale-95"
           title="Hủy tệp đính kèm"
           aria-label="Hủy tệp"
         >

@@ -88,33 +88,33 @@ export function RoomCard({ room }) {
     setQrOpen(true);
   };
 
-  // Card phong cách Dark Academia cho phòng Host đang tạm rời
+  // Card phong cách Warm Linen / Dark Academia cho phòng Host đang tạm rời
   if (isPending) {
     return (
       <>
         <Link
         href={`/room/${roomCode}`}
-        className="group relative block p-5 rounded-xl border border-amber-500/30 bg-[#1E1915]/80 backdrop-blur-sm shadow-xl transition-all duration-300 hover:border-amber-500/60 hover:shadow-amber-500/10 my-2"
+        className="group relative block p-5 rounded-xl border border-[#9C7440]/45 bg-[#F2EDE2]/95 shadow-lg hover:border-[#8B622D]/70 hover:shadow-[#9C7440]/15 dark:border-amber-500/30 dark:bg-[#1E1915]/80 backdrop-blur-sm dark:shadow-xl transition-all duration-300 dark:hover:border-amber-500/60 dark:hover:shadow-amber-500/10 my-2"
         id={`room-card-${roomCode}`}
       >
         {/* Glow effect nhẹ ánh kim */}
-        <div className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-amber-500/5 via-transparent to-amber-500/10 opacity-70 transition-opacity group-hover:opacity-100" />
+        <div className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-[#9C7440]/10 via-transparent to-[#9C7440]/15 dark:from-amber-500/5 dark:via-transparent dark:to-amber-500/10 opacity-70 transition-opacity group-hover:opacity-100" />
 
         {/* HÀNG TRÊN (HEADER) */}
-        <div className="flex items-center justify-between gap-3 border-b border-amber-500/20 pb-3.5 mb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D4C9B6] dark:border-amber-500/20 pb-3.5 mb-3.5">
           {/* Bên trái: Badge cảnh báo nhỏ gọn */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-inner">
-            <Clock className="h-3.5 w-3.5 text-amber-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#9C7440]/15 text-[#8B622D] border border-[#9C7440]/35 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 shadow-inner">
+            <Clock className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400 animate-pulse" />
             <span>
               Phòng của bạn - Còn lại{" "}
-              <strong className="font-mono text-amber-200">
+              <strong className="font-mono text-[#2E2620] dark:text-amber-200">
                 {formatRemainingTime(remainingSec)}
               </strong>
             </span>
           </div>
 
           {/* Bên phải: Nút hành động nổi bật */}
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-950 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 shadow-md transition-all duration-200 group-hover:from-amber-300 group-hover:to-amber-500 group-hover:scale-105 active:scale-95">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#F7F4EC] bg-[#9C7440] group-hover:bg-[#8B622D] dark:text-stone-950 dark:bg-gradient-to-r dark:from-amber-400 dark:via-amber-500 dark:to-amber-600 shadow-md transition-all duration-200 dark:group-hover:from-amber-300 dark:group-hover:to-amber-500 group-hover:scale-105 active:scale-95">
             Quay lại phòng{" "}
             <ArrowRight className="h-3.5 w-3.5 stroke-[2.5] transition-transform group-hover:translate-x-0.5" />
           </span>
@@ -123,11 +123,11 @@ export function RoomCard({ room }) {
         {/* HÀNG DƯỚI (NỘI DUNG CHÍNH) */}
         <div className="space-y-2.5">
           <div>
-            <h3 className="font-serif text-lg sm:text-xl font-medium tracking-wide text-[#F5E6D3] drop-shadow-sm truncate">
+            <h3 className="font-serif text-lg sm:text-xl font-medium tracking-wide text-[#2E2620] dark:text-[#F5E6D3] drop-shadow-sm truncate">
               {displayName}
             </h3>
             {description ? (
-              <p className="mt-1 line-clamp-1 text-xs text-[#a89b8d]">
+              <p className="mt-1 line-clamp-1 text-xs text-[#5D5147] dark:text-[#a89b8d]">
                 {description}
               </p>
             ) : null}
@@ -137,18 +137,18 @@ export function RoomCard({ room }) {
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-2 flex-wrap">
               {/* Badge Chủ đề */}
-              <span className="rounded-md border border-amber-500/30 bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-300">
+              <span className="rounded-md border border-[#9C7440]/35 bg-[#9C7440]/15 px-2.5 py-0.5 text-xs font-medium text-[#8B622D] dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300">
                 {getCategoryLabel(room.category)}
               </span>
 
               {/* Badge Chế độ */}
-              <span className="rounded-md border border-stone-700/80 bg-stone-900/60 px-2 py-0.5 text-xs text-stone-300">
+              <span className="rounded-md border border-[#CFC3AE] bg-[#E3DCCD] px-2 py-0.5 text-xs text-[#4A3F35] dark:border-stone-700/80 dark:bg-stone-900/60 dark:text-stone-300">
                 {room.isPrivate ? "Riêng tư" : "Công khai"}
               </span>
 
               {/* Sĩ số người */}
-              <div className="flex items-center gap-1.5 text-xs text-stone-400">
-                <Users className="h-3.5 w-3.5 text-amber-400/80" strokeWidth={ICON_STROKE} />
+              <div className="flex items-center gap-1.5 text-xs text-[#5D5147] dark:text-stone-400">
+                <Users className="h-3.5 w-3.5 text-[#8B622D] dark:text-amber-400/80" strokeWidth={ICON_STROKE} />
                 <span>{formatParticipantCount(room)} học viên</span>
               </div>
             </div>
@@ -159,7 +159,7 @@ export function RoomCard({ room }) {
                 <button
                   type="button"
                   onClick={handleOpenQr}
-                  className="inline-flex items-center justify-center p-1.5 rounded-md border border-rose-400/30 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center p-1.5 rounded-md border border-rose-600/35 bg-rose-500/15 hover:bg-rose-500/25 text-rose-800 dark:border-rose-400/30 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-200 transition-colors cursor-pointer"
                   title="Mở Sakura QR 3D mời vào phòng"
                 >
                   <QrCode className="h-3.5 w-3.5" />
@@ -167,14 +167,14 @@ export function RoomCard({ room }) {
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-500/25 bg-amber-950/30 hover:bg-amber-900/50 text-xs font-mono text-amber-200/90 hover:text-amber-100 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#9C7440]/35 bg-[#E3DCCD] hover:bg-[#DAD1BE] text-xs font-mono text-[#2E2620] dark:border-amber-500/25 dark:bg-amber-950/30 dark:hover:bg-amber-900/50 dark:text-amber-200/90 dark:hover:text-amber-100 transition-colors cursor-pointer"
                   title="Sao chép mã phòng"
                 >
                   <span>{roomCode}</span>
                   {copied ? (
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                   ) : (
-                    <Copy className="h-3 w-3 text-amber-400/70" />
+                    <Copy className="h-3 w-3 text-[#8B622D] dark:text-amber-400/70" />
                   )}
                 </button>
               </div>
@@ -243,11 +243,11 @@ export function RoomCard({ room }) {
             <button
               type="button"
               onClick={handleCopyCode}
-              className="p-1 text-stone-400 hover:text-amber-400 transition-colors cursor-pointer"
+              className="p-1 text-[#6B5E53] hover:text-[#8B622D] dark:text-stone-400 dark:hover:text-amber-400 transition-colors cursor-pointer"
               title="Sao chép mã phòng"
             >
               {copied ? (
-                <Check className="h-3 w-3 text-emerald-400" />
+                <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
               ) : (
                 <Copy className="h-3 w-3" />
               )}

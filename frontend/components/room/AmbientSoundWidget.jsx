@@ -453,10 +453,10 @@ export function AmbientSoundWidget({ className }) {
           role="dialog"
           aria-label="Không gian âm thanh tập trung"
           className={cn(
-            "surface-blur absolute bottom-full mb-3 z-[60] flex flex-col overflow-hidden rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/98 text-[#2E2620] p-0 shadow-2xl backdrop-blur-sm ring-1 ring-[#D4C9B6]/60 dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] dark:ring-white/5",
+            "surface-blur absolute bottom-full mb-3 z-[60] flex flex-col overflow-hidden rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] p-0 shadow-2xl backdrop-blur-sm ring-1 ring-[#D4C9B6]/60 dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] dark:ring-white/5",
             // Canh lề thông minh cho mobile / desktop
             "-right-16 sm:-right-8 md:left-1/2 md:-translate-x-1/2",
-            "w-[340px] xs:w-[375px] sm:w-[410px] max-w-[calc(100vw-24px)]",
+            "w-[340px] sm:w-[410px] max-w-[calc(100vw-24px)]",
             "animate-in fade-in-0 zoom-in-95 duration-200"
           )}
         >
@@ -472,7 +472,7 @@ export function AmbientSoundWidget({ className }) {
                     Âm thanh tập trung
                   </h3>
                   {isActuallyPlaying ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/20">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 dark:border-emerald-500/20">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-500 animate-pulse" />
                       {activeCount} đang phát
                     </span>
@@ -526,34 +526,36 @@ export function AmbientSoundWidget({ className }) {
           </div>
 
           {/* Quick Presets Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-b border-[#D4C9B6] bg-[#EAE4D7]/70 dark:border-[#2d2620] dark:bg-[#161311]/70 scrollbar-quiet">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[#6B5E53] dark:text-[#75695e] shrink-0 mr-0.5">
-              Gợi ý:
-            </span>
-            {PRESETS.map((p) => {
-              // Kiểm tra xem preset này có đang active không
-              const isPresetActive = Object.entries(p.settings).every(([key, conf]) => {
-                const current = soundState.tracks[key];
-                return current && current.active === conf.active;
-              });
+          <div className="px-4 py-2.5 border-b border-[#D4C9B6] bg-[#EAE4D7]/70 dark:border-[#2d2620] dark:bg-[#161311]/70">
+            <div className="mb-1.5 text-[11px] font-medium text-[#6B5E53] dark:text-[#75695e]">
+              Gợi ý nhanh
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PRESETS.map((p) => {
+                // Kiểm tra xem preset này có đang active không
+                const isPresetActive = Object.entries(p.settings).every(([key, conf]) => {
+                  const current = soundState.tracks[key];
+                  return current && current.active === conf.active;
+                });
 
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleApplyPreset(p)}
-                  className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition active:scale-[0.98]",
-                    isPresetActive
-                      ? "bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
-                      : "bg-[#E3DCCD] text-[#4A3F35] hover:bg-[#DAD1BE] dark:bg-[#26201c] dark:text-[#d8c8b4] dark:hover:bg-[#2e2722] dark:hover:text-[#f5ede3]"
-                  )}
-                  title={p.description}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleApplyPreset(p)}
+                    className={cn(
+                      "w-full truncate rounded-full px-2.5 py-1 text-center text-[11px] font-medium transition active:scale-[0.98]",
+                      isPresetActive
+                        ? "bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] dark:text-[#161311] shadow-sm font-semibold"
+                        : "bg-[#E3DCCD] text-[#4A3F35] hover:bg-[#DAD1BE] dark:bg-[#26201c] dark:text-[#d8c8b4] dark:hover:bg-[#2e2722] dark:hover:text-[#f5ede3]"
+                    )}
+                    title={p.description}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Sounds List Scrollable Container */}
@@ -725,7 +727,7 @@ export function AmbientSoundWidget({ className }) {
                 <button
                   type="button"
                   onClick={handleStopAll}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-500/12 hover:bg-rose-500/20 dark:text-rose-300 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition active:scale-[0.98]"
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-500/15 hover:bg-rose-500/20 dark:text-rose-300 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition active:scale-[0.98]"
                 >
                   <VolumeX className="h-3 w-3" strokeWidth={ICON_STROKE} />
                   Tắt toàn bộ ({activeCount})

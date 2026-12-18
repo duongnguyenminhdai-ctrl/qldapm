@@ -34,6 +34,7 @@ export function TranscriptionOverlay({
   userId = "",
   socket = null,
   isSessionEnded = false,
+  panelOpen = false,
   onClose,
 }) {
   const [history, setHistory] = useState([]);
@@ -298,13 +299,14 @@ export function TranscriptionOverlay({
     <div
       className={cn(
         "fixed bottom-24 right-5 sm:right-6 z-40 pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-bottom-5",
+        panelOpen && "lg:right-[408px] xl:right-[428px]",
         summaryData ? "w-[360px] sm:w-[460px]" : "w-[330px] sm:w-[400px]"
       )}
     >
-      <div className="relative flex flex-col rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/96 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] shadow-2xl backdrop-blur-sm overflow-hidden">
+      <div className="relative flex flex-col rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-[#3a3128] dark:bg-[#1c1815]/95 dark:text-[#f5ede3] shadow-2xl backdrop-blur-sm overflow-hidden">
         {/* Banner cảnh báo an toàn khi phiên họp kết thúc */}
         {isSessionEnded && (
-          <div className="flex items-center gap-2 bg-gradient-to-r from-[#9C7440]/18 via-[#9C7440]/8 to-transparent border-b border-[#D4C9B6] text-[#8B622D] dark:from-[#c3a47b]/20 dark:via-[#c3a47b]/10 dark:border-[#3a3128] px-3.5 py-2 text-xs dark:text-[#e8cca4]">
+          <div className="flex items-center gap-2 bg-gradient-to-r from-[#9C7440]/20 via-[#9C7440]/10 to-transparent border-b border-[#D4C9B6] text-[#8B622D] dark:from-[#c3a47b]/20 dark:via-[#c3a47b]/10 dark:border-[#3a3128] px-3.5 py-2 text-xs dark:text-[#e8cca4]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#8B622D] dark:text-[#c3a47b]" />
             <div className="flex-1 min-w-0">
               <span className="font-semibold">Phiên họp đã kết thúc!</span>
@@ -328,7 +330,7 @@ export function TranscriptionOverlay({
         {/* Header bảng chép lời */}
         <div className="flex items-center justify-between border-b border-[#D4C9B6] bg-[#E9E2D4]/90 dark:border-[#3a3128] px-3 py-2 dark:bg-[#181513]/90">
           <div className="flex items-center gap-1.5 min-w-0">
-            <div className="flex items-center gap-1 rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] px-1.5 py-0.5 text-[9px] font-bold dark:text-[#161311] shadow-xs">
+            <div className="flex items-center gap-1 rounded-full bg-[#9C7440] text-[#F7F4EC] dark:bg-[#c3a47b] px-1.5 py-0.5 text-[9px] font-bold dark:text-[#161311] shadow-sm">
               <Crown className="h-2.5 w-2.5" />
               VIP
             </div>
@@ -377,7 +379,7 @@ export function TranscriptionOverlay({
               disabled={history.length === 0 && !interimData?.text}
               className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition cursor-pointer ${
                 (isCopied || isSummaryCopied)
-                  ? "bg-[#9C7440]/18 text-[#8B622D] border border-[#9C7440]/45 dark:bg-[#c3a47b]/20 dark:text-[#e8cca4] dark:border-[#c3a47b]/40"
+                  ? "bg-[#9C7440]/20 text-[#8B622D] border border-[#9C7440]/45 dark:bg-[#c3a47b]/20 dark:text-[#e8cca4] dark:border-[#c3a47b]/40"
                   : "bg-[#F7F4EC] text-[#2E2620] hover:bg-[#E3DCCD] border border-[#CFC3AE] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] dark:border-[#3a3128]"
               } disabled:opacity-40 disabled:cursor-not-allowed`}
               title="Sao chép vào bộ nhớ tạm"
@@ -485,7 +487,7 @@ export function TranscriptionOverlay({
                         >
                           <span>{isMe ? "Bạn" : item.speakerName}</span>
                           {item.aiPowered && (
-                            <span className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] font-bold bg-[#9C7440]/12 text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
+                            <span className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] font-bold bg-[#9C7440]/15 text-[#8B622D] border border-[#9C7440]/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30">
                               <Sparkles className="h-2 w-2" />
                               Gemini
                             </span>

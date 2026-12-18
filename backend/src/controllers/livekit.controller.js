@@ -110,11 +110,11 @@ const getLiveKitToken = async (req, res, next) => {
     );
     const identity = isMultiDevice ? `${baseId}_dev_${Date.now().toString(36)}` : baseId;
 
-    // Khởi tạo AccessToken từ LiveKit Server SDK
+    // Khởi tạo AccessToken từ LiveKit Server SDK (TTL ngắn 15 phút để giảm cửa sổ tái kết nối sau kick/ban)
     const at = new AccessToken(apiKey, apiSecret, {
       identity,
       name: username,
-      ttl: "6h",
+      ttl: "15m",
       metadata: JSON.stringify({
         userId: baseId,
         equippedTitle: dbUser?.equippedTitle || "Nhập môn học giả",

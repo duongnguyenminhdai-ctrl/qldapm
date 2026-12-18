@@ -130,12 +130,12 @@ async function run() {
     await proceedBtn.waitFor({ state: "visible", timeout: 10000 });
     await proceedBtn.click();
 
-    await page.waitForSelector("#email", { timeout: 10000 });
+    await page.waitForSelector("#login-email", { timeout: 10000 });
     assert.strictEqual(new URL(page.url()).pathname, "/login");
 
     // 4. Log in with seeded test account -> redirects cleanly to /dashboard (never evil.example.com)
-    await page.fill("#email", e2eEmail);
-    await page.fill("#password", e2ePassword);
+    await page.fill("#login-email", e2eEmail);
+    await page.fill("#login-password", e2ePassword);
     await page.click("#btn-login-submit");
 
     await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 15000 });

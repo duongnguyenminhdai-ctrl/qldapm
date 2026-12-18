@@ -45,19 +45,30 @@ async function seedSuperAdmin() {
         console.log(`[Seed] Đã tạo tài khoản Super Admin mặc định: ${adminEmail}`);
       }
     } else {
-      // Đảm bảo admin hiện có có role là ADMIN và status ACTIVE, xóa bỏ streak 99 gán cứng cũ
-      let changed = false;
-      if (existingAdmin.role !== "ADMIN" || existingAdmin.status !== "ACTIVE") {
-        existingAdmin.role = "ADMIN";
-        existingAdmin.status = "ACTIVE";
-        changed = true;
-      }
-      if (existingAdmin.streak === 99) {
-        existingAdmin.streak = 1;
-        changed = true;
-      }
-      if (changed) {
-        await existingAdmin.save();
+      // Không bao giờ tự động khôi phục tài khoản admin đang bị khóa hoặc đã xóa mềm khi khởi động lại server
+      const isRestricted =
+        existingAdmin.status === "BLOCKED" ||
+        existingAdmin.status === "DELETED" ||
+        Boolean(existingAdmin.isBanned) ||
+        Boolean(existingAdmin.deletedAt);
+
+      if (isRestricted) {
+        console.warn(
+          `[Seed] Tài khoản admin (${existingAdmin.email}) đang ở trạng thái ${existingAdmin.status}; bỏ qua tự động kích hoạt lại.`
+        );
+      } else {
+        let changed = false;
+        if (existingAdmin.role !== "ADMIN") {
+          existingAdmin.role = "ADMIN";
+          changed = true;
+        }
+        if (existingAdmin.streak === 99) {
+          existingAdmin.streak = 1;
+          changed = true;
+        }
+        if (changed) {
+          await existingAdmin.save();
+        }
       }
     }
 

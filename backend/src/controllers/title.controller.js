@@ -241,13 +241,14 @@ const equipTitle = async (req, res) => {
       });
     }
 
-    // Tra cứu metadata danh hiệu theo id hoặc name (không phân biệt hoa thường)
-    let titleMeta = ALL_TITLES[rawParam];
+    // Tra cứu metadata danh hiệu theo id hoặc name (chống prototype lookup bằng Object.hasOwn)
+    const rawParamStr = String(rawParam);
+    let titleMeta = Object.hasOwn(ALL_TITLES, rawParamStr) ? ALL_TITLES[rawParamStr] : null;
     if (!titleMeta) {
       titleMeta = Object.values(ALL_TITLES).find(
         (t) =>
-          t.id.toLowerCase() === String(rawParam).toLowerCase() ||
-          t.name.toLowerCase() === String(rawParam).toLowerCase()
+          t.id.toLowerCase() === rawParamStr.toLowerCase() ||
+          t.name.toLowerCase() === rawParamStr.toLowerCase()
       );
     }
 

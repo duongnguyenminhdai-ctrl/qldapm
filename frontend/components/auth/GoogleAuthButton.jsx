@@ -5,10 +5,20 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { authApi, setAuthSession } from "@/lib/api";
 import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
+import { useAuthScene } from "./AuthSceneContext";
+import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+
+function sanitizeCallbackUrl(raw) {
+  if (typeof raw !== "string") return "/dashboard";
+  const trimmed = raw.trim();
+  if (!/^\/(?!\/)/.test(trimmed) || trimmed === "/") return "/dashboard";
+  return trimmed;
+}
 
 export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
   const router = useRouter();
+  const { isNight } = useAuthScene();
   const [loading, setLoading] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
@@ -52,7 +62,7 @@ export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
                   token: res.data.token,
                   user: res.data.user,
                 });
-                const nextTarget = callbackUrl === "/" ? "/dashboard" : callbackUrl;
+                const nextTarget = sanitizeCallbackUrl(callbackUrl);
                 const isManagedTarget =
                   nextTarget.startsWith("/dashboard") || nextTarget.startsWith("/room/");
                 showPageCurtain("Đang vào không gian học tập...", { hold: isManagedTarget });
@@ -97,13 +107,25 @@ export function GoogleAuthButton({ callbackUrl = "/dashboard", onError }) {
         type="button"
         onClick={handleGoogleClick}
         disabled={loading}
-        className="w-full h-11 flex items-center justify-center gap-2.5 rounded-xl border border-[#3a3128] bg-[#141210] hover:bg-[#26201c] hover:border-[#5c4e40] text-xs font-medium text-[#f5ede3] transition shadow-xs active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+        className={cn(
+          "w-full h-11 flex items-center justify-center gap-2.5 rounded-xl border text-xs font-medium transition shadow-sm active:scale-[0.99] disabled:opacity-60 cursor-pointer",
+          isNight
+            ? "border-[#3a3128] bg-[#141210] hover:bg-[#26201c] hover:border-[#5c4e40] text-[#f5ede3]"
+            : "border-[#CFC3AE] bg-[#FAF6EE] hover:bg-[#EFEAE0] hover:border-[#9C7440] text-[#2E2620]"
+        )}
         title="Đăng nhập nhanh bằng tài khoản Google"
       >
         {loading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin text-[#c3a47b]" />
-            <span className="text-[#a89b8d]">Đang kết nối Google...</span>
+            <Loader2
+              className={cn(
+                "h-4 w-4 animate-spin",
+                isNight ? "text-[#c3a47b]" : "text-[#855D2B]"
+              )}
+            />
+            <span className={isNight ? "text-[#a89b8d]" : "text-[#5D5147]"}>
+              Đang kết nối Google...
+            </span>
           </>
         ) : (
           <>

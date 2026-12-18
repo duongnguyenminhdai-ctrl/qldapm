@@ -9,7 +9,9 @@ import { AuthEmailField } from "@/components/auth/AuthEmailField";
 import { FlashlightPasswordField } from "@/components/auth/FlashlightPasswordField";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+import { useAuthScene } from "@/components/auth/AuthSceneContext";
 import { authApi, setAuthSession } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { showPageCurtain } from "@/components/ui/PageTransitionCurtain";
 import {
   normalizeEmailWithGmail,
@@ -26,6 +28,7 @@ import {
 
 export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
   const router = useRouter();
+  const { isNight } = useAuthScene();
 
   // steps: 'FORM' | 'OTP'
   const [step, setStep] = useState("FORM");
@@ -180,16 +183,40 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
     <>
       {/* Thông báo thông tin / Toast */}
       {infoMessage && (
-        <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-300">
-          <Mail className="h-4 w-4 shrink-0 text-purple-400" />
+        <div
+          className={cn(
+            "mb-4 flex items-center gap-2 p-3 rounded-xl border text-xs transition-colors",
+            isNight
+              ? "bg-purple-500/10 border-purple-500/20 text-purple-300"
+              : "bg-purple-500/15 border-purple-600/30 text-purple-900"
+          )}
+        >
+          <Mail
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isNight ? "text-purple-400" : "text-purple-700"
+            )}
+          />
           <span>{infoMessage}</span>
         </div>
       )}
 
       {/* Thông báo lỗi tổng thể */}
       {formError && (
-        <div className="mb-4 flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+        <div
+          className={cn(
+            "mb-4 flex items-start gap-2 p-3 rounded-xl border text-xs transition-colors",
+            isNight
+              ? "bg-rose-500/10 border-rose-500/20 text-rose-400"
+              : "bg-rose-500/15 border-rose-600/30 text-rose-800"
+          )}
+        >
+          <AlertCircle
+            className={cn(
+              "h-4 w-4 shrink-0 mt-0.5",
+              isNight ? "text-rose-400" : "text-rose-600"
+            )}
+          />
           <span>{formError}</span>
         </div>
       )}
@@ -198,7 +225,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
       {step === "FORM" && (
         <form className="space-y-4" onSubmit={handleSubmitForm} noValidate>
           <Input
-            id="name"
+            id="register-name"
             name="name"
             type="text"
             label="Họ và tên"
@@ -214,7 +241,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
 
           {/* Ô Email: Đồng bộ ngày/đêm, con cú đậu gọn sát mép trên bên phải */}
           <AuthEmailField
-            id="email"
+            id="register-email"
             name="email"
             value={email}
             onChange={(e) => {
@@ -230,7 +257,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
 
           {/* Ô Mật khẩu: Chứa chiếc đèn pin DUY NHẤT */}
           <FlashlightPasswordField
-            id="password"
+            id="register-password"
             name="password"
             label="Mật khẩu"
             placeholder="Tối thiểu 6 ký tự"
@@ -247,7 +274,7 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
 
           {/* Ô Xác nhận mật khẩu: Không gắn đèn pin thứ 2, đồng bộ rọi sáng theo đèn ở ô Mật khẩu */}
           <FlashlightPasswordField
-            id="confirmPassword"
+            id="register-confirm-password"
             name="confirmPassword"
             label="Xác nhận mật khẩu"
             placeholder="Nhập lại mật khẩu"
@@ -277,15 +304,27 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
             )}
           </Button>
 
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-[#3a3128]" />
-            </div>
-            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-              <span className="bg-[#201b18] px-2.5 text-[#75695e]">
-                Hoặc tiếp tục với
-              </span>
-            </div>
+          <div className="my-4 flex items-center gap-3">
+            <span
+              className={cn(
+                "h-px flex-1 border-t transition-colors",
+                isNight ? "border-[#3a3128]" : "border-[#D2C6B2]"
+              )}
+            />
+            <span
+              className={cn(
+                "text-[11px] uppercase tracking-wider shrink-0 transition-colors",
+                isNight ? "text-[#75695e]" : "text-[#6B5E53]"
+              )}
+            >
+              Hoặc tiếp tục với
+            </span>
+            <span
+              className={cn(
+                "h-px flex-1 border-t transition-colors",
+                isNight ? "border-[#3a3128]" : "border-[#D2C6B2]"
+              )}
+            />
           </div>
 
           <GoogleAuthButton
@@ -299,13 +338,36 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
       {step === "OTP" && (
         <div className="space-y-5">
           <div className="text-left space-y-1">
-            <h2 className="text-lg font-semibold text-[#f5ede3] flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#c3a47b]" />
+            <h2
+              className={cn(
+                "text-lg font-semibold flex items-center gap-2 transition-colors",
+                isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+              )}
+            >
+              <ShieldCheck
+                className={cn(
+                  "h-5 w-5",
+                  isNight ? "text-[#c3a47b]" : "text-[#855D2B]"
+                )}
+              />
               <span>Xác thực mã OTP</span>
             </h2>
-            <p className="text-xs text-[#a89b8d] leading-relaxed">
+            <p
+              className={cn(
+                "text-xs leading-relaxed transition-colors",
+                isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+              )}
+            >
               Mã xác thực gồm 6 số đã được gửi tới email{" "}
-              <strong className="text-[#f5ede3] font-mono">{email}</strong>.
+              <strong
+                className={cn(
+                  "font-mono",
+                  isNight ? "text-[#f5ede3]" : "text-[#2E2620]"
+                )}
+              >
+                {email}
+              </strong>
+              .
             </p>
           </div>
 
@@ -348,7 +410,12 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
                 setInfoMessage("");
                 setFormError("");
               }}
-              className="inline-flex items-center gap-1 text-zinc-500 hover:text-zinc-300 transition"
+              className={cn(
+                "inline-flex items-center gap-1 transition cursor-pointer",
+                isNight
+                  ? "text-[#a89b8d] hover:text-[#f5ede3]"
+                  : "text-[#5D5147] hover:text-[#2E2620]"
+              )}
             >
               <ArrowLeft className="h-3 w-3" />
               <span>Đổi thông tin đăng ký</span>
@@ -357,14 +424,24 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
               <button
                 type="button"
                 onClick={onSwitchToForgot}
-                className="text-zinc-500 hover:text-zinc-300 transition cursor-pointer"
+                className={cn(
+                  "transition cursor-pointer",
+                  isNight
+                    ? "text-[#a89b8d] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Quên mật khẩu?
               </button>
             ) : (
               <Link
                 href="/forgot-password"
-                className="text-zinc-500 hover:text-zinc-300 transition"
+                className={cn(
+                  "transition",
+                  isNight
+                    ? "text-[#a89b8d] hover:text-[#f5ede3]"
+                    : "text-[#5D5147] hover:text-[#2E2620]"
+                )}
               >
                 Quên mật khẩu?
               </Link>
@@ -374,19 +451,37 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
       )}
 
       {/* Chân trang điều hướng */}
-      <div className="mt-6 flex flex-col items-center gap-2 text-xs text-[#75695e]">
+      <div
+        className={cn(
+          "mt-6 flex flex-col items-center gap-2 text-xs transition-colors",
+          isNight ? "text-[#75695e]" : "text-[#5D5147]"
+        )}
+      >
         <p>
           Đã có tài khoản?{" "}
           {onSwitchToLogin ? (
             <button
               type="button"
               onClick={onSwitchToLogin}
-              className="text-[#c3a47b] hover:text-[#d6b88f] font-medium transition cursor-pointer"
+              className={cn(
+                "font-medium transition cursor-pointer",
+                isNight
+                  ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                  : "text-[#855D2B] hover:text-[#5F3F1A]"
+              )}
             >
               Đăng nhập ngay
             </button>
           ) : (
-            <Link href="/login" className="text-[#c3a47b] hover:text-[#d6b88f] font-medium">
+            <Link
+              href="/login"
+              className={cn(
+                "font-medium transition",
+                isNight
+                  ? "text-[#c3a47b] hover:text-[#d6b88f]"
+                  : "text-[#855D2B] hover:text-[#5F3F1A]"
+              )}
+            >
               Đăng nhập ngay
             </Link>
           )}
@@ -395,14 +490,24 @@ export function RegisterForm({ onSwitchToLogin, onSwitchToForgot } = {}) {
           <button
             type="button"
             onClick={onSwitchToForgot}
-            className="text-[#75695e] hover:text-[#f5ede3] transition cursor-pointer"
+            className={cn(
+              "transition cursor-pointer",
+              isNight
+                ? "text-[#75695e] hover:text-[#f5ede3]"
+                : "text-[#5D5147] hover:text-[#2E2620]"
+            )}
           >
             Quên mật khẩu?
           </button>
         ) : (
           <Link
             href="/forgot-password"
-            className="text-[#75695e] hover:text-[#f5ede3] transition"
+            className={cn(
+              "transition",
+              isNight
+                ? "text-[#75695e] hover:text-[#f5ede3]"
+                : "text-[#5D5147] hover:text-[#2E2620]"
+            )}
           >
             Quên mật khẩu?
           </Link>

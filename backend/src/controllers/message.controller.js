@@ -5,6 +5,19 @@ const User = require("../models/User");
 const { getIo } = require("../config/socketInstance");
 const { createAndSendNotification } = require("../services/notification.service");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
+const { extractSafeCloudinaryPublicId } = require("../utils/roomCleanup");
+
+const PARTICIPANT_PUBLIC_SELECT = "_id name avatar isOnline lastSeen";
+const SENDER_PUBLIC_SELECT = "_id name avatar";
+
+const isUserActiveAccount = (user) =>
+  Boolean(
+    user &&
+      user.status !== "DELETED" &&
+      user.status !== "BLOCKED" &&
+      !user.isBanned &&
+      !user.deletedAt
+  );
 
 /**
  * GET /api/messages/conversations
@@ -17,8 +30,8 @@ exports.getConversations = async (req, res, next) => {
     const conversations = await Conversation.find({
       participants: currentUserId,
     })
-      .populate("participants", "_id name email avatar isOnline lastSeen")
-      .populate("lastMessage.sender", "_id name avatar")
+      .populate("participants", PARTICIPANT_PUBLIC_SELECT)
+      .populate("lastMessage.sender", SENDER_PUBLIC_SELECT)
       .sort({ updatedAt: -1 });
 
     // Khử trùng lặp (Deduplicate) các đoạn chat 1-1 và ẩn đoạn chat đã bị user xóa (Messenger logic)
@@ -74,7 +87,7 @@ exports.getConversations = async (req, res, next) => {
  */
 exports.createGroup = async (req, res, next) => {
   try {
-    const currentUserId = req.user.id;
+    const currentUserId = String(req.user.id || req.user._id);
     const { name, participantIds } = req.body;
 
     if (!participantIds || !Array.isArray(participantIds) || participantIds.length === 0) {
@@ -84,9 +97,59 @@ exports.createGroup = async (req, res, next) => {
       });
     }
 
-    const allParticipants = Array.from(
-      new Set([String(currentUserId), ...participantIds.map(String)])
+    const requestedIds = Array.from(
+      new Set(
+        participantIds
+          .map((id) => String(id || "").trim())
+          .filter((id) => id && id !== currentUserId)
+      )
     );
+
+    if (requestedIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng chọn ít nhất 1 bạn bè khác để tạo nhóm.",
+      });
+    }
+
+    if (requestedIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      return res.status(400).json({
+        success: false,
+        message: "Danh sách thành viên chứa ID không hợp lệ.",
+      });
+    }
+
+    // BẢO MẬT: Bắt buộc mọi thành viên được thêm vào nhóm đều đang hoạt động và là bạn bè hai chiều
+    const [currentUserDoc, targetUsers] = await Promise.all([
+      User.findById(currentUserId).select("friends").lean(),
+      User.find({ _id: { $in: requestedIds } })
+        .select("_id friends status isBanned deletedAt")
+        .lean(),
+    ]);
+
+    const currentFriendSet = new Set((currentUserDoc?.friends || []).map((f) => String(f)));
+    if (targetUsers.length !== requestedIds.length) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn chỉ có thể thêm bạn bè đang hoạt động vào nhóm chat.",
+      });
+    }
+
+    for (const target of targetUsers) {
+      const targetIdStr = String(target._id);
+      const isMutualFriend =
+        currentFriendSet.has(targetIdStr) &&
+        Array.isArray(target.friends) &&
+        target.friends.some((f) => String(f) === currentUserId);
+      if (!isUserActiveAccount(target) || !isMutualFriend) {
+        return res.status(403).json({
+          success: false,
+          message: "Bạn chỉ có thể thêm bạn bè đang hoạt động vào nhóm chat.",
+        });
+      }
+    }
+
+    const allParticipants = [currentUserId, ...requestedIds];
 
     const groupName = name && name.trim() ? name.trim() : "Nhóm học tập";
 
@@ -102,8 +165,8 @@ exports.createGroup = async (req, res, next) => {
     });
 
     const populated = await Conversation.findById(conversation._id)
-      .populate("participants", "_id name email avatar isOnline lastSeen")
-      .populate("lastMessage.sender", "_id name avatar");
+      .populate("participants", PARTICIPANT_PUBLIC_SELECT)
+      .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
 
     const io = getIo();
     if (io) {
@@ -129,53 +192,78 @@ exports.createGroup = async (req, res, next) => {
  */
 exports.getOrCreateDirectConversation = async (req, res, next) => {
   try {
-    const currentUserId = req.user.id || req.user._id;
+    const currentUserId = String(req.user.id || req.user._id);
     const { friendId } = req.body;
 
-    if (!friendId) {
+    if (!friendId || !mongoose.Types.ObjectId.isValid(friendId) || String(friendId) === currentUserId) {
       return res.status(400).json({
         success: false,
-        message: "Thiếu ID bạn bè.",
+        message: "ID bạn bè không hợp lệ.",
+      });
+    }
+
+    const targetIdStr = String(friendId);
+    const [currentUserDoc, targetUserDoc] = await Promise.all([
+      User.findById(currentUserId).select("friends").lean(),
+      User.findById(targetIdStr).select("_id friends status isBanned deletedAt").lean(),
+    ]);
+
+    if (!isUserActiveAccount(targetUserDoc)) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người dùng.",
       });
     }
 
     const u1 = mongoose.Types.ObjectId.isValid(currentUserId)
       ? new mongoose.Types.ObjectId(currentUserId)
       : currentUserId;
-    const u2 = mongoose.Types.ObjectId.isValid(friendId)
-      ? new mongoose.Types.ObjectId(friendId)
-      : friendId;
+    const u2 = new mongoose.Types.ObjectId(targetIdStr);
 
     // Tìm kiếm cuộc trò chuyện 1-1 chính xác chứa cả 2 thành viên
     let conversation = await Conversation.findOne({
       isGroup: false,
       participants: { $all: [u1, u2], $size: 2 },
     })
-      .populate("participants", "_id name email avatar isOnline lastSeen")
-      .populate("lastMessage.sender", "_id name avatar");
+      .populate("participants", PARTICIPANT_PUBLIC_SELECT)
+      .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
 
     if (!conversation) {
       // Tìm dạng string fallback phòng trường hợp lưu dạng string
       conversation = await Conversation.findOne({
         isGroup: false,
         $and: [
-          { participants: String(currentUserId) },
-          { participants: String(friendId) },
+          { participants: currentUserId },
+          { participants: targetIdStr },
           { participants: { $size: 2 } },
         ],
       })
-        .populate("participants", "_id name email avatar isOnline lastSeen")
-        .populate("lastMessage.sender", "_id name avatar");
+        .populate("participants", PARTICIPANT_PUBLIC_SELECT)
+        .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
     }
 
     if (!conversation) {
+      // BẢO MẬT: Bắt buộc là bạn bè hai chiều trước khi tạo hội thoại 1-1 mới
+      const isMutualFriend =
+        Array.isArray(currentUserDoc?.friends) &&
+        currentUserDoc.friends.some((f) => String(f) === targetIdStr) &&
+        Array.isArray(targetUserDoc.friends) &&
+        targetUserDoc.friends.some((f) => String(f) === currentUserId);
+
+      if (!isMutualFriend) {
+        return res.status(403).json({
+          success: false,
+          message: "Bạn chỉ có thể nhắn tin trực tiếp với người trong danh sách bạn bè.",
+        });
+      }
+
       const newConv = await Conversation.create({
         isGroup: false,
         participants: [u1, u2],
       });
       conversation = await Conversation.findById(newConv._id)
-        .populate("participants", "_id name email avatar isOnline lastSeen")
-        .populate("lastMessage.sender", "_id name avatar");
+        .populate("participants", PARTICIPANT_PUBLIC_SELECT)
+        .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
     }
 
     return res.status(200).json({
@@ -232,8 +320,8 @@ exports.getMessages = async (req, res, next) => {
     }
 
     const messages = await Message.find(query)
-      .populate("sender", "_id name email avatar")
-      .populate("reactions.userId", "_id name avatar")
+      .populate("sender", SENDER_PUBLIC_SELECT)
+      .populate("reactions.userId", SENDER_PUBLIC_SELECT)
       .sort({ createdAt: 1 })
       .limit(100);
 
@@ -313,6 +401,23 @@ exports.sendMessage = async (req, res, next) => {
       });
     }
 
+    if (!conversation.isGroup) {
+      const partnerId = (conversation.participants || []).find(
+        (p) => String(p) !== String(currentUserId)
+      );
+      if (partnerId) {
+        const partnerDoc = await User.findById(partnerId)
+          .select("status isBanned deletedAt")
+          .lean();
+        if (!isUserActiveAccount(partnerDoc)) {
+          return res.status(403).json({
+            success: false,
+            message: "Không thể gửi tin nhắn tới tài khoản không còn hoạt động.",
+          });
+        }
+      }
+    }
+
     const safeFileName = fixUtf8FileName(fileName);
 
     const message = await Message.create({
@@ -345,8 +450,8 @@ exports.sendMessage = async (req, res, next) => {
     await conversation.save();
 
     const populatedMessage = await Message.findById(message._id)
-      .populate("sender", "_id name email avatar")
-      .populate("reactions.userId", "_id name avatar");
+      .populate("sender", SENDER_PUBLIC_SELECT)
+      .populate("reactions.userId", SENDER_PUBLIC_SELECT);
 
     // Phát socket realtime tới room conversationId và tới từng participant (nếu chưa join room)
     const io = getIo();
@@ -448,19 +553,27 @@ exports.revokeMessage = async (req, res, next) => {
       });
     }
 
-    // Dọn dẹp tài nguyên Cloudinary nếu có đính kèm file, ảnh hoặc tin nhắn thoại
+    // Dọn dẹp tài nguyên Cloudinary CHỈ KHI tệp thuộc quyền sở hữu của chính người gửi và không còn tham chiếu nơi khác
     const mediaUrlsToDelete = [message.fileUrl, message.image, message.audioUrl].filter(Boolean);
     if (mediaUrlsToDelete.length > 0) {
       try {
-        const { extractCloudinaryInfo } = require("../utils/roomCleanup");
         const cloudinary = require("../config/cloudinary");
         for (const mediaUrl of mediaUrlsToDelete) {
-          const fileInfo = extractCloudinaryInfo(mediaUrl);
+          const fileInfo = extractSafeCloudinaryPublicId(mediaUrl, currentUserId);
           if (fileInfo?.publicId && cloudinary?.uploader) {
-            await cloudinary.uploader.destroy(fileInfo.publicId, {
-              resource_type: fileInfo.resourceType || "auto",
-              invalidate: true,
-            });
+            const [otherMsgRef, avatarRef] = await Promise.all([
+              Message.exists({
+                _id: { $ne: message._id },
+                $or: [{ fileUrl: mediaUrl }, { image: mediaUrl }, { audioUrl: mediaUrl }],
+              }),
+              User.exists({ avatar: mediaUrl }),
+            ]);
+            if (!otherMsgRef && !avatarRef) {
+              await cloudinary.uploader.destroy(fileInfo.publicId, {
+                resource_type: fileInfo.resourceType || "auto",
+                invalidate: true,
+              });
+            }
           }
         }
       } catch (cloudErr) {
@@ -484,7 +597,7 @@ exports.revokeMessage = async (req, res, next) => {
 
     const populatedMessage = await Message.findById(message._id).populate(
       "sender",
-      "_id name email avatar"
+      SENDER_PUBLIC_SELECT
     );
 
     // Cập nhật conversation lastMessage nếu tin nhắn này là tin mới nhất
@@ -499,7 +612,8 @@ exports.revokeMessage = async (req, res, next) => {
           ? "Tin nhắn đã bị thu hồi"
           : latestMessage.text;
         if (!lastText && !latestMessage.isRevoked) {
-          if (latestMessage.image) lastText = "[Hình ảnh]";
+          if (latestMessage.audioUrl) lastText = "🎤 [Tin nhắn thoại]";
+          else if (latestMessage.image) lastText = "[Hình ảnh]";
           else if (latestMessage.fileUrl)
             lastText = `[Tài liệu: ${latestMessage.fileName || "Tập tin"}]`;
         }
@@ -635,8 +749,8 @@ exports.reactToMessage = async (req, res, next) => {
     await message.save();
 
     const populated = await Message.findById(message._id)
-      .populate("sender", "_id name email avatar")
-      .populate("reactions.userId", "_id name avatar");
+      .populate("sender", SENDER_PUBLIC_SELECT)
+      .populate("reactions.userId", SENDER_PUBLIC_SELECT);
 
     const payload = {
       messageId: String(message._id),

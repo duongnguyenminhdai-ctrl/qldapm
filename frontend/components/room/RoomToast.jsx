@@ -158,7 +158,7 @@ export function RoomToastContainer({ toasts, onDismiss }) {
   return (
     <div
       aria-label="Thông báo phòng"
-      className="pointer-events-none fixed bottom-24 left-4 z-[9999] flex flex-col gap-2 sm:left-6"
+      className="pointer-events-none fixed bottom-24 left-4 z-[85] flex flex-col gap-2 sm:left-6"
     >
       {toasts.map((t) => (
         <div key={t.id} className="pointer-events-auto">

@@ -100,7 +100,7 @@ export default function GameOverModal({
 
             {/* Banner Vàng kim rực rỡ */}
             <div className="px-5 py-1.5 rounded-full border border-[#9C7440]/60 bg-gradient-to-r from-[#9C7440] via-[#b88948] to-[#9C7440] dark:border-amber-400/80 dark:from-amber-600/40 dark:via-amber-500/50 dark:to-amber-600/40 shadow-[0_4px_16px_rgba(156,116,64,0.35)] dark:shadow-[0_0_20px_rgba(245,158,11,0.5)] mb-2">
-              <h4 className="font-serif text-xl sm:text-2xl font-bold tracking-wider uppercase text-[#F7F4EC] dark:text-[#FFFBEB] drop-shadow-xs dark:drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+              <h4 className="font-serif text-xl sm:text-2xl font-bold tracking-wider uppercase text-[#F7F4EC] dark:text-[#FFFBEB] drop-shadow-sm dark:drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                 CHIẾN THẮNG VẺ VANG!
               </h4>
             </div>

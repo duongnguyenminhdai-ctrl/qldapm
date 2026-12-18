@@ -59,6 +59,17 @@ export function RoomLayoutSettingsModal({
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        onClose?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -70,6 +81,7 @@ export function RoomLayoutSettingsModal({
         className="relative w-full max-w-[460px] rounded-2xl bg-[#F2EDE2] dark:bg-[#1c1815] text-[#2E2620] dark:text-[#f5ede3] shadow-2xl border border-[#D4C9B6] dark:border-[#3a3128] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-labelledby="layout-modal-title"
       >
         {/* Top Header */}
@@ -87,6 +99,7 @@ export function RoomLayoutSettingsModal({
             onClick={onClose}
             className="p-1.5 -mr-1.5 rounded-full text-[#6B5E53] hover:text-[#2E2620] dark:text-[#a89b8d] dark:hover:text-[#f5ede3] hover:bg-[#E3DCCD] dark:hover:bg-[#29231f] transition-colors"
             title="Đóng"
+            aria-label="Đóng"
           >
             <X className="w-5 h-5" />
           </button>

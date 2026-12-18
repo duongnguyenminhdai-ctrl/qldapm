@@ -122,7 +122,7 @@ export function AdminRevenueAnalytics() {
                 onClick={() => applyPreset(p.id)}
                 className={`px-2.5 py-1 rounded-lg font-medium transition cursor-pointer ${
                   activePreset === p.id
-                    ? "bg-amber-600 text-white dark:bg-[#c3a47b] dark:text-[#141210] shadow-xs"
+                    ? "bg-amber-600 text-white dark:bg-[#c3a47b] dark:text-[#141210] shadow-sm"
                     : "text-stone-600 dark:text-[#a89b8d] hover:text-[#2D241E] dark:hover:text-[#f5ede3]"
                 }`}
               >

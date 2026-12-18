@@ -89,7 +89,7 @@ function ChromaCardItem({ card, count = 0, isOwned = false, onSelect }) {
           className={cn(
             "inline-flex items-center justify-center text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold shadow-md transition-all",
             isOwned
-              ? "bg-amber-500 text-[#141210] ring-1.5 ring-amber-300 scale-100 group-hover:scale-110"
+              ? "bg-amber-500 text-[#141210] ring-1 ring-amber-300 scale-100 group-hover:scale-110"
               : "bg-[#e6dec8] dark:bg-[#201b17] text-[#8C7E72] dark:text-[#6d6153] border border-amber-300/80 dark:border-[#3a3128]"
           )}
         >
@@ -126,7 +126,7 @@ function ChromaCardItem({ card, count = 0, isOwned = false, onSelect }) {
 
         {/* Nút xem chi tiết khi hover */}
         <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-          <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-amber-200 bg-black/60 backdrop-blur-xs px-2 sm:px-2.5 py-1 rounded-md border border-amber-400/40">
+          <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-amber-200 bg-black/60 backdrop-blur-sm px-2 sm:px-2.5 py-1 rounded-md border border-amber-400/40">
             <Eye className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
             <span>Phóng to</span>
           </span>
@@ -246,7 +246,7 @@ export function CardsTab({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -255,17 +255,17 @@ export function CardsTab({
                 }
               }}
               className={cn(
-                "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-semibold tracking-wide transition-all shadow-lg",
+                "w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl px-5 py-3 text-xs sm:text-sm font-semibold tracking-wide transition-all shadow-lg",
                 (cardsData?.cardDraws || 0) > 0
                   ? "bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-[#141210] hover:scale-105 shadow-amber-500/25 active:scale-95 cursor-pointer"
                   : "border border-amber-300/80 dark:border-[#3a3128] bg-[#ece5da] dark:bg-[#241e19] text-[#2D241E] dark:text-[#d8c8b4] hover:bg-[#e4d8c8] dark:hover:bg-[#2e2620]"
               )}
             >
-              <SquareStack className="h-4 w-4 stroke-current" />
-              <span>Mở Thẻ Bài</span>
+              <SquareStack className="h-4 w-4 shrink-0 stroke-current" />
+              <span className="whitespace-nowrap">Mở Thẻ Bài</span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-xs font-mono font-bold",
+                  "rounded-full px-2 py-0.5 text-xs font-mono font-bold whitespace-nowrap",
                   (cardsData?.cardDraws || 0) > 0
                     ? "bg-[#141210] text-amber-300"
                     : "bg-white/60 dark:bg-[#181513] text-[#8C7E72] dark:text-[#786c5e]"

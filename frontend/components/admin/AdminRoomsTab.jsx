@@ -363,7 +363,7 @@ export function AdminRoomsTab() {
                           <button
                             type="button"
                             onClick={() => router.push(`/room/${code}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm"
                             title="Tham gia vào phòng học này"
                           >
                             <span>Vào phòng</span>

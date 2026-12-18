@@ -294,7 +294,7 @@ const requirePro = async (req, res, next) => {
     }
 
     const user = await User.findById(userId).select(
-      "isPro proExpiresAt role status isBanned name"
+      "isPro proExpiresAt role status isBanned banReason banExpiresAt deletedAt name"
     );
 
     if (!user) {

@@ -195,7 +195,10 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
   // Handle ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose?.();
+      }
     };
     if (isOpen) {
       window.addEventListener("keydown", handleKeyDown);
@@ -313,15 +316,20 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titles-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
       style={{
         backgroundColor: "rgba(20, 18, 16, 0.85)",
         backdropFilter: "blur(12px)",
       }}
+      onClick={onClose}
     >
       <div
         className="relative flex flex-col w-full max-w-3xl max-h-[90vh] bg-[#FAF6F0] text-stone-900 border border-amber-900/15 dark:bg-[#1A1410] dark:text-stone-100 dark:border-amber-500/30 rounded-2xl shadow-2xl overflow-hidden"
         style={{ animation: "fadeInScale 0.2s ease-out" }}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="relative px-6 py-5 border-b border-amber-900/10 bg-[#F4EFE6] dark:border-amber-500/20 dark:bg-[#15100c] flex items-center justify-between shrink-0">
@@ -330,7 +338,10 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+              <h2
+                id="titles-modal-title"
+                className="font-serif text-lg font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2"
+              >
                 Bộ sưu tập Danh hiệu & Quân hàm
                 <span className="text-xs font-normal px-2.5 py-0.5 rounded-full bg-stone-200/80 text-stone-700 border border-stone-300/80 dark:bg-[#251D16] dark:text-stone-300 dark:border-amber-500/20 flex items-center gap-1.5">
                   {unlockedCount}/{totalTitlesCount}
@@ -346,8 +357,10 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-[#251D16] transition-colors"
+            aria-label="Đóng"
+            className="p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-[#251D16] transition-colors cursor-pointer"
             title="Đóng"
           >
             <X className="w-4 h-4" />
@@ -361,7 +374,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
               <span className="text-stone-600 dark:text-stone-400">Đang trang bị:</span>
               <span
                 className={cn(
-                  "font-semibold px-2.5 py-0.5 rounded-full border shadow-xs bg-stone-100/90 border-stone-300/80 text-stone-800 dark:bg-[#251D16] dark:border-amber-500/20 dark:text-stone-200",
+                  "font-semibold px-2.5 py-0.5 rounded-full border shadow-sm bg-stone-100/90 border-stone-300/80 text-stone-800 dark:bg-[#251D16] dark:border-amber-500/20 dark:text-stone-200",
                   getTitleColorClass({
                     name: data.equippedTitle,
                     tag: TITLE_STYLE_MAP[data.equippedTitle]?.tag,
@@ -440,7 +453,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0",
                   isActive
-                    ? "bg-amber-100/90 text-amber-900 border border-amber-600/40 shadow-xs dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-500/40"
+                    ? "bg-amber-100/90 text-amber-900 border border-amber-600/40 shadow-sm dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-500/40"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/50 dark:text-stone-400 dark:hover:text-stone-200 dark:hover:bg-[#251D16]"
                 )}
               >
@@ -485,7 +498,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
                   className={cn(
                     "rounded-xl border p-4 transition-all duration-200 space-y-3.5",
                     isUnlocked
-                      ? "bg-[#FAF6F0] border-amber-900/15 dark:bg-[#201b18] dark:border-amber-500/20 shadow-xs"
+                      ? "bg-[#FAF6F0] border-amber-900/15 dark:bg-[#201b18] dark:border-amber-500/20 shadow-sm"
                       : "bg-stone-100/60 border-stone-300/50 dark:bg-[#181412]/60 dark:border-[#2d2620] opacity-80"
                   )}
                 >
@@ -577,7 +590,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
                           className={cn(
                             "relative flex items-center justify-between p-2.5 rounded-lg border transition-all duration-150",
                             isEquipped
-                              ? "bg-amber-100/90 border-amber-600 ring-1 ring-amber-500/40 shadow-xs dark:bg-[#2d241d] dark:border-amber-500 dark:ring-amber-500/40 text-stone-900 dark:text-stone-100"
+                              ? "bg-amber-100/90 border-amber-600 ring-1 ring-amber-500/40 shadow-sm dark:bg-[#2d241d] dark:border-amber-500 dark:ring-amber-500/40 text-stone-900 dark:text-stone-100"
                               : isTitleUnlocked
                               ? "bg-stone-100/90 border-stone-300/80 text-stone-800 dark:bg-[#251D16] dark:border-amber-500/20 dark:text-stone-200 hover:border-amber-600/40"
                               : "bg-stone-100/50 border-stone-300/50 text-stone-400 dark:bg-[#181412]/60 dark:border-stone-800 dark:text-stone-500 opacity-60"
@@ -607,7 +620,7 @@ export default function TitlesModal({ isOpen, onClose, onEquippedChange }) {
 
                           <div className="shrink-0">
                             {isEquipped ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-300 dark:text-amber-200 dark:bg-amber-950/40 dark:border-amber-500/40 px-2.5 py-1 rounded-md shadow-xs">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-300 dark:text-amber-200 dark:bg-amber-950/40 dark:border-amber-500/40 px-2.5 py-1 rounded-md shadow-sm">
                                 <Check className="w-3 h-3 stroke-[3]" />
                                 Đang dùng
                               </span>

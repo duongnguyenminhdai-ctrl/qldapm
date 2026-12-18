@@ -1071,6 +1071,20 @@ export default function BookShowcaseHome() {
     };
   }, [isDetailMode]);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen && !recallTargetMsg) return;
+    const onKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      if (recallTargetMsg && !isRecalling) {
+        setRecallTargetMsg(null);
+      } else if (isMobileMenuOpen) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileMenuOpen, recallTargetMsg, isRecalling]);
+
   /* ═══════════════════════════════════════════════════════════════════════
      RENDER
      ═══════════════════════════════════════════════════════════════════════ */
@@ -1108,7 +1122,7 @@ export default function BookShowcaseHome() {
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent("vsr:open-card-modal"))}
-                  className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105 cursor-pointer shadow-xs bg-amber-100/90 text-amber-950 border border-amber-400/60 hover:bg-amber-200/90 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 dark:hover:bg-amber-500/20"
+                  className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105 cursor-pointer shadow-sm bg-amber-100/90 text-amber-950 border border-amber-400/60 hover:bg-amber-200/90 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 dark:hover:bg-amber-500/20"
                   title="Mở Thẻ Bài Học Giả"
                 >
                   <SquareStack className="w-4 h-4 mr-0.5 stroke-current" />
@@ -1336,7 +1350,7 @@ export default function BookShowcaseHome() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="bs-stat-label">Chuỗi ngày học</span>
                       {user && (
-                        <span className="text-[10px] font-semibold text-amber-500/90 tracking-tight" title="Streak cao nhất từng đạt">
+                        <span className="text-[10px] font-semibold text-[#855D2B] dark:text-amber-300 tracking-tight" title="Streak cao nhất từng đạt">
                           Cao nhất: {maxStreakDays} ngày
                         </span>
                       )}
@@ -1870,7 +1884,7 @@ export default function BookShowcaseHome() {
                       </div>
                       {/* Upload bar đồng bộ hoàn toàn với phòng học */}
                       {(attachedFile || uploadedFileData || uploadingFile || uploadError) && (
-                        <div className="px-3 pt-2.5 pb-1 bg-[#1c1815]/80 border-t border-amber-900/20 backdrop-blur-md">
+                        <div className="px-3 pt-2.5 pb-1 bg-[#EAE3D5]/90 dark:bg-[#1c1815]/80 border-t border-[#D4C9B6] dark:border-amber-900/20 backdrop-blur-md">
                           <FileUploadBar
                             file={attachedFile}
                             fileName={attachedFile?.name || uploadedFileData?.fileName}
@@ -1991,28 +2005,29 @@ export default function BookShowcaseHome() {
       {user && (
         <div
           className={cn(
-            "fixed top-0 right-0 h-full w-[280px] bg-[#1a1612] border-l border-amber-900/30 p-5 z-50 flex flex-col transition-transform duration-300 ease-in-out md:hidden text-[#f5ede3]",
+            "fixed top-0 right-0 h-full w-[280px] bg-[#F2EDE2] dark:bg-[#1a1612] border-l border-[#D4C9B6] dark:border-amber-900/30 p-5 z-50 flex flex-col transition-transform duration-300 ease-in-out md:hidden text-[#2E2620] dark:text-[#f5ede3] shadow-2xl",
             isMobileMenuOpen ? "translate-x-0" : "translate-x-full pointer-events-none"
           )}
-          role="dialog"
-          aria-modal="true"
+          role={isMobileMenuOpen ? "dialog" : undefined}
+          aria-modal={isMobileMenuOpen ? "true" : undefined}
+          aria-hidden={!isMobileMenuOpen}
           aria-label="Menu điều hướng người dùng"
         >
           <div className="flex-1 overflow-y-auto max-h-screen flex flex-col space-y-3 pr-1 pb-28">
             {/* Đầu Drawer: Thông tin người dùng + Nút đóng (X) ở góc phải */}
-            <div className="flex items-center justify-between pb-3 border-b border-amber-900/30">
+            <div className="flex items-center justify-between pb-3 border-b border-[#D4C9B6] dark:border-amber-900/30">
               <div className="flex items-center gap-3 min-w-0">
-                <Avatar className="h-10 w-10 border-2 border-amber-500/40 ring-1 ring-amber-500/20 shrink-0">
+                <Avatar className="h-10 w-10 border-2 border-[#9C7440]/40 dark:border-amber-500/40 ring-1 ring-[#9C7440]/20 dark:ring-amber-500/20 shrink-0">
                   <AvatarImage src={user.avatar} alt={user.name || "Avatar"} />
-                  <AvatarFallback className="bg-amber-500/20 text-xs font-bold text-amber-200">
+                  <AvatarFallback className="bg-[#9C7440]/20 dark:bg-amber-500/20 text-xs font-bold text-[#855D2B] dark:text-amber-200">
                     {(user.name || user.email || "U").charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <h3 className="text-sm font-bold text-[#f5ede3] truncate">
+                  <h3 className="text-sm font-bold text-[#2E2620] dark:text-[#f5ede3] truncate">
                     {user.name || "Học Giả"}
                   </h3>
-                  <p className="text-[11px] text-[#8C7E72] truncate">
+                  <p className="text-[11px] text-[#5D5147] dark:text-[#8C7E72] truncate">
                     {user.email}
                   </p>
                 </div>
@@ -2021,7 +2036,7 @@ export default function BookShowcaseHome() {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-[#26201c] transition cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E5DEC9] dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-[#26201c] transition cursor-pointer shrink-0"
                 aria-label="Đóng menu"
               >
                 <X className="h-5 w-5" />
@@ -2029,12 +2044,12 @@ export default function BookShowcaseHome() {
             </div>
 
             {/* 1. Huy hiệu ("Thiếu úy" / Quân hàm) */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#9C7440]/10 dark:bg-amber-500/10 border border-[#9C7440]/25 dark:border-amber-500/20">
               <div className="space-y-0.5 min-w-0">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#a89b8d]">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#5D5147] dark:text-[#a89b8d]">
                   Quân hàm học giả
                 </span>
-                <div className="text-xs font-serif font-bold text-amber-300 truncate">
+                <div className="text-xs font-serif font-bold text-[#855D2B] dark:text-amber-300 truncate">
                   {equippedTitle}
                 </div>
               </div>
@@ -2044,7 +2059,7 @@ export default function BookShowcaseHome() {
                   setIsMobileMenuOpen(false);
                   setIsTitlesModalOpen(true);
                 }}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 transition cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#9C7440]/15 text-[#855D2B] hover:bg-[#9C7440]/25 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30 transition cursor-pointer shrink-0"
               >
                 Đổi
               </button>
@@ -2061,18 +2076,18 @@ export default function BookShowcaseHome() {
                   setIsPricingOpen(true);
                 }
               }}
-              className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#f5ede3] bg-[#221c17] hover:bg-[#2c241e] border border-amber-900/30 transition text-left cursor-pointer"
+              className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#2E2620] dark:text-[#f5ede3] bg-[#EAE4D7] hover:bg-[#E0D8C8] dark:bg-[#221c17] dark:hover:bg-[#2c241e] border border-[#D4C9B6] dark:border-amber-900/30 transition text-left cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
-                <Crown className="h-4 w-4 text-amber-400" />
+                <Crown className="h-4 w-4 text-[#9C7440] dark:text-amber-400" />
                 <span>{Boolean(user?.isVip || user?.isPro) ? "Trạng thái VIP" : "Kích hoạt VIP"}</span>
               </span>
               {Boolean(user?.isVip || user?.isPro) ? (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-600/30 dark:border-emerald-500/30 font-semibold">
                   Đã kích hoạt
                 </span>
               ) : (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-500/30 font-semibold">
                   Nâng cấp
                 </span>
               )}
@@ -2084,51 +2099,51 @@ export default function BookShowcaseHome() {
                 trigger={
                   <button
                     type="button"
-                    className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#f5ede3] bg-[#221c17] hover:bg-[#2c241e] border border-amber-900/30 transition text-left cursor-pointer"
+                    className="w-full flex items-center justify-between p-3 rounded-xl text-sm font-medium text-[#2E2620] dark:text-[#f5ede3] bg-[#EAE4D7] hover:bg-[#E0D8C8] dark:bg-[#221c17] dark:hover:bg-[#2c241e] border border-[#D4C9B6] dark:border-amber-900/30 transition text-left cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      <UserPlus className="h-4 w-4 text-[#c3a47b]" />
+                      <UserPlus className="h-4 w-4 text-[#9C7440] dark:text-[#c3a47b]" />
                       <span>Thêm bạn (+)</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 text-stone-500" />
+                    <ChevronRight className="h-4 w-4 text-[#7A6E63] dark:text-stone-500" />
                   </button>
                 }
               />
             </div>
 
             {/* Các liên kết điều hướng khác: Profile */}
-            <div className="space-y-1 pt-1 border-t border-amber-900/20">
+            <div className="space-y-1 pt-1 border-t border-[#D4C9B6] dark:border-amber-900/20">
               <Link
                 href="/profile"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="flex items-center justify-between p-2.5 rounded-xl text-sm font-medium text-[#d8c8b4] hover:text-[#f5ede3] hover:bg-[#221c17] transition"
+                className="flex items-center justify-between p-2.5 rounded-xl text-sm font-medium text-[#5D5147] hover:text-[#2E2620] hover:bg-[#EAE4D7] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3] dark:hover:bg-[#221c17] transition"
               >
                 <span className="flex items-center gap-2.5">
-                  <User className="h-4 w-4 text-[#c3a47b]" />
+                  <User className="h-4 w-4 text-[#9C7440] dark:text-[#c3a47b]" />
                   <span>Quản lý hồ sơ & Bảo mật</span>
                 </span>
-                <ChevronRight className="h-4 w-4 text-stone-500" />
+                <ChevronRight className="h-4 w-4 text-[#7A6E63] dark:text-stone-500" />
               </Link>
 
               {user.role === "ADMIN" && (
                 <Link
                   href="/admin"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl text-sm font-medium text-amber-300 bg-amber-500/10 border border-amber-500/30 transition"
+                  className="flex items-center justify-between p-2.5 rounded-xl text-sm font-medium text-[#855D2B] bg-[#9C7440]/10 border border-[#9C7440]/30 dark:text-amber-300 dark:bg-amber-500/10 dark:border-amber-500/30 transition"
                 >
                   <span className="flex items-center gap-2.5">
-                    <ShieldCheck className="h-4 w-4 text-amber-400" />
+                    <ShieldCheck className="h-4 w-4 text-[#9C7440] dark:text-amber-400" />
                     <span>Cổng Admin</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-amber-500" />
+                  <ChevronRight className="h-4 w-4 text-[#9C7440] dark:text-amber-500" />
                 </Link>
               )}
             </div>
 
             {/* 4. Nút gạt chuyển đổi giao diện Sáng / Tối (Theme toggle) */}
-            <div className="pt-2 border-t border-amber-900/20">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#221c17] border border-amber-900/30">
-                <span className="text-xs font-medium text-[#d8c8b4]">
+            <div className="pt-2 border-t border-[#D4C9B6] dark:border-amber-900/20">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#EAE4D7] dark:bg-[#221c17] border border-[#D4C9B6] dark:border-amber-900/30">
+                <span className="text-xs font-medium text-[#5D5147] dark:text-[#d8c8b4]">
                   Giao diện (Sáng / Tối)
                 </span>
                 <ThemeToggle />
@@ -2139,7 +2154,7 @@ export default function BookShowcaseHome() {
             <div className="mt-4 pb-8">
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-red-950/20 border border-red-900/40 text-red-400 font-medium hover:bg-red-950/40 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 hover:bg-rose-500/20 dark:bg-red-950/20 dark:border-red-900/40 dark:text-red-400 font-medium dark:hover:bg-red-950/40 transition-colors cursor-pointer"
               >
                 <LogOut className="w-5 h-5"/>
                 <span>Đăng xuất</span>
@@ -2167,7 +2182,13 @@ export default function BookShowcaseHome() {
 
       {/* Recall confirmation */}
       {recallTargetMsg && (
-        <div className="bs-recall-overlay" onClick={() => setRecallTargetMsg(null)}>
+        <div
+          className="bs-recall-overlay"
+          onClick={() => !isRecalling && setRecallTargetMsg(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xác nhận thu hồi tin nhắn"
+        >
           <div className="bs-recall-modal" onClick={(e) => e.stopPropagation()}>
             <p>Thu hồi tin nhắn này?</p>
             <div className="bs-recall-actions">

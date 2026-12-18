@@ -137,16 +137,18 @@ export function AdminServicesTab() {
       {/* Feedback Toast */}
       {feedback.message && (
         <div
-          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs transition border ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs font-medium transition border ${
             feedback.type === "error"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              ? "border-rose-600/30 bg-rose-500/15 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300"
+              : "border-emerald-600/30 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
           }`}
         >
           <span>{feedback.message}</span>
           <button
+            type="button"
             onClick={() => setFeedback({ message: "", type: "" })}
-            className="text-[#a89b8d] hover:text-[#f5ede3]"
+            aria-label="Đóng thông báo"
+            className="text-current opacity-70 hover:opacity-100 transition cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -180,7 +182,7 @@ export function AdminServicesTab() {
             setSelectedPkg(null);
             setIsModalOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-stone-900 dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition shadow-xs"
+          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-stone-900 dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] transition shadow-sm"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Thêm gói mới</span>
@@ -317,7 +319,7 @@ export function AdminServicesTab() {
                       setSelectedPkg(pkg);
                       setIsModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-amber-300/80 dark:border-[#c3a47b]/40 bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-amber-300/80 dark:border-[#c3a47b]/40 bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm"
                   >
                     <Edit2 className="h-3 w-3" />
                     <span>Chỉnh sửa</span>

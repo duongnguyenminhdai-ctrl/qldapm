@@ -14,7 +14,7 @@ import { roomsApi, getStoredUser } from "@/lib/api";
 function RoomSkeleton() {
   return (
     <div className="room-shell flex flex-col min-h-[100dvh]">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/92 dark:border-[#3a3128] dark:bg-[#181513] px-6 py-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/95 dark:border-[#3a3128] dark:bg-[#181513] px-6 py-3">
         <div className="space-y-2">
           <div className="h-4 w-40 animate-pulse rounded bg-[#DDD4C4] dark:bg-[#26201c]" />
           <div className="h-3 w-20 animate-pulse rounded bg-[#DDD4C4] dark:bg-[#26201c]" />

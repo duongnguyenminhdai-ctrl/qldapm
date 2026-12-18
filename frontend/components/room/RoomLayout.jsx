@@ -1994,14 +1994,14 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     if (code && uId) {
       try {
         const token = getAuthToken();
-        const payload = JSON.stringify({
+        const basePayload = {
           roomCode: code,
           roomId: rId,
           userId: uId,
-          token,
           terminate,
           action,
-        });
+        };
+        const keepalivePayload = JSON.stringify(basePayload);
 
         const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
         const leaveUrl = `${API_BASE}/rooms/leave`;
@@ -2015,7 +2015,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                 "Content-Type": "application/json",
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
               },
-              body: payload,
+              body: keepalivePayload,
               keepalive: true,
             }).catch(() => {});
             keepaliveSent = true;
@@ -2024,7 +2024,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
         if (!keepaliveSent && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
           try {
-            const blob = new Blob([payload], { type: "application/json" });
+            const beaconPayload = JSON.stringify(
+              token ? { ...basePayload, token } : basePayload
+            );
+            const blob = new Blob([beaconPayload], { type: "application/json" });
             navigator.sendBeacon(leaveUrl, blob);
           } catch (_) {}
         }
@@ -2232,7 +2235,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       />
 
       {/* Header phòng */}
-      <header className="relative z-[30] flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/92 dark:border-[#3a3128] dark:bg-[#181513]/90 backdrop-blur-sm px-4 py-3 sm:px-6">
+      <header className="relative z-[30] flex shrink-0 items-center justify-between gap-3 border-b border-[#D4C9B6] bg-[#E9E2D4]/95 dark:border-[#3a3128] dark:bg-[#181513]/90 backdrop-blur-sm px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/dashboard?book=rooms"
@@ -2246,11 +2249,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             />
           </Link>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate font-serif text-base font-semibold tracking-tight text-[#2D241E] dark:text-[#f5ede3] sm:text-lg">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="min-w-0 truncate font-serif text-base font-semibold tracking-tight text-[#2D241E] dark:text-[#f5ede3] sm:text-lg">
                 {displayTitle}
               </h1>
-              <Badge variant="muted" className="gap-1 font-normal">
+              <Badge variant="muted" className="shrink-0 gap-1 font-normal">
                 <Users className="h-3 w-3" strokeWidth={ICON_STROKE} />
                 {members.length}
               </Badge>
@@ -2259,7 +2262,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               {!isHost && isLocked && (
                 <Badge
                   variant="outline"
-                  className="border-rose-600/35 bg-rose-500/12 text-rose-800 dark:border-[#8b2626]/40 dark:bg-[#8b2626]/20 dark:text-[#f5ede3] gap-1 text-[11px] font-normal py-0.5 px-2"
+                  className="shrink-0 border-rose-600/35 bg-rose-500/15 text-rose-800 dark:border-[#8b2626]/40 dark:bg-[#8b2626]/20 dark:text-[#f5ede3] gap-1 text-[11px] font-normal py-0.5 px-2"
                   title="Phòng đang bị khóa bởi chủ phòng"
                 >
                   <Lock className="h-3 w-3 text-rose-700 dark:text-[#c3a47b]" />
@@ -2470,9 +2473,15 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             variant="secondary"
             size="sm"
             type="button"
-            onClick={() => setPanelOpen(true)}
+            onClick={() => setPanelOpen((v) => !v)}
+            aria-pressed={panelOpen}
             id="btn-open-panel"
-            className="border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+            className={cn(
+              "border transition-colors",
+              panelOpen
+                ? "border-[#9C7440]/55 bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 dark:border-[#c3a47b]/50 dark:bg-[#c3a47b]/20 dark:text-[#f5ede3] dark:hover:bg-[#c3a47b]/30"
+                : "border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+            )}
           >
             Panel
           </Button>
@@ -2497,33 +2506,79 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         </div>
       )}
 
-      {/* Vùng video chính */}
-      <main className="relative min-h-0 flex-1 overflow-hidden">
-        <div className="mx-auto flex h-full w-full max-w-6xl flex-col p-3 pb-20 sm:p-4 sm:pb-24">
-          {room?.category === "chess" || room?.type === "chess" ? (
-            <ChessStage
-              room={room}
-              members={members}
-              currentUser={currentUser}
-              socket={socketRef.current}
-              speakingId={speakingId}
-              isHost={isHost}
-              onAddToast={addToast}
-            />
-          ) : (
-            <LiveKitVideoStage
-              members={members}
-              speakingId={speakingId}
-              onScreenShareStateChange={setScreenSharing}
-              layoutMode={layoutMode}
-              maxTiles={maxTiles}
-              hideNonVideo={hideNonVideo}
-              pinnedMemberId={pinnedMemberId}
-              onPinMember={setPinnedMemberId}
-            />
-          )}
-        </div>
-      </main>
+      {/* Vùng nội dung chính + Panel bên (docked trên desktop lg+, drawer trên mobile) */}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className="mx-auto flex h-full w-full max-w-6xl flex-col p-3 pb-20 sm:p-4 sm:pb-24">
+            {room?.category === "chess" || room?.type === "chess" ? (
+              <ChessStage
+                room={room}
+                members={members}
+                currentUser={currentUser}
+                socket={socketRef.current}
+                speakingId={speakingId}
+                isHost={isHost}
+                onAddToast={addToast}
+              />
+            ) : (
+              <LiveKitVideoStage
+                members={members}
+                speakingId={speakingId}
+                onScreenShareStateChange={setScreenSharing}
+                layoutMode={layoutMode}
+                maxTiles={maxTiles}
+                hideNonVideo={hideNonVideo}
+                pinnedMemberId={pinnedMemberId}
+                onPinMember={setPinnedMemberId}
+              />
+            )}
+          </div>
+        </main>
+
+        {/* Panel bên */}
+        <RoomSidePanel
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+          initialTab={panelTab}
+          members={members}
+          messages={messages}
+          onSendMessage={handleSendMessage}
+          onRecallMessage={handleRecallMessage}
+          roomFiles={roomFiles}
+          roomCode={roomCode}
+          onKickMember={handleKickMember}
+          onBanMember={handleBanMember}
+          currentUserId={currentUserId}
+          roomName={displayTitle}
+          hostId={String(room?.hostId?._id || room?.hostId || "")}
+          focusMinutes={focusMinutes}
+          onFocusMinutesChange={handleFocusMinutesChange}
+          pomodoroMinutes={Math.floor(pomodoro.remaining / 60)}
+          pomodoroSeconds={pomodoro.remaining % 60}
+          pomodoroRunning={pomodoro.isRunning}
+          onTogglePomodoro={handleTogglePomodoro}
+          onResetPomodoro={handleResetPomodoro}
+          pomodoroProgress={pomodoroProgress}
+          isPro={isPro}
+          onUpgradeClick={() => setIsPricingOpen(true)}
+          pendingMembers={pendingMembers}
+          onApproveJoinRequest={handleApproveJoin}
+          onRejectJoinRequest={handleRejectJoin}
+          onApproveAllJoinRequests={handleApproveAllJoin}
+          onForceMuteUser={handleForceMuteUser}
+          onForceMuteAll={handleForceMuteAll}
+          onTransferHost={handleTransferHost}
+          pinnedItem={pinnedItem}
+          onPinItem={handlePinItem}
+          onUnpinItem={handleUnpinItem}
+          onCreatePoll={handleCreatePoll}
+          onVotePoll={handleVotePoll}
+          onLockPoll={handleLockPoll}
+          onRecallPoll={handleRecallPoll}
+          onAddOptionPoll={handleAddOptionPoll}
+          onAddToast={addToast}
+        />
+      </div>
 
       {/* Thanh công cụ nổi LiveKit */}
       <LiveKitDockBridge
@@ -2569,50 +2624,6 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         socket={socketRef.current}
       />
 
-      {/* Panel bên */}
-      <RoomSidePanel
-        open={panelOpen}
-        onOpenChange={setPanelOpen}
-        initialTab={panelTab}
-        members={members}
-        messages={messages}
-        onSendMessage={handleSendMessage}
-        onRecallMessage={handleRecallMessage}
-        roomFiles={roomFiles}
-        roomCode={roomCode}
-        onKickMember={handleKickMember}
-        onBanMember={handleBanMember}
-        currentUserId={currentUserId}
-        roomName={displayTitle}
-        hostId={String(room?.hostId?._id || room?.hostId || "")}
-        focusMinutes={focusMinutes}
-        onFocusMinutesChange={handleFocusMinutesChange}
-        pomodoroMinutes={Math.floor(pomodoro.remaining / 60)}
-        pomodoroSeconds={pomodoro.remaining % 60}
-        pomodoroRunning={pomodoro.isRunning}
-        onTogglePomodoro={handleTogglePomodoro}
-        onResetPomodoro={handleResetPomodoro}
-        pomodoroProgress={pomodoroProgress}
-        isPro={isPro}
-        onUpgradeClick={() => setIsPricingOpen(true)}
-        pendingMembers={pendingMembers}
-        onApproveJoinRequest={handleApproveJoin}
-        onRejectJoinRequest={handleRejectJoin}
-        onApproveAllJoinRequests={handleApproveAllJoin}
-        onForceMuteUser={handleForceMuteUser}
-        onForceMuteAll={handleForceMuteAll}
-        onTransferHost={handleTransferHost}
-        pinnedItem={pinnedItem}
-        onPinItem={handlePinItem}
-        onUnpinItem={handleUnpinItem}
-        onCreatePoll={handleCreatePoll}
-        onVotePoll={handleVotePoll}
-        onLockPoll={handleLockPoll}
-        onRecallPoll={handleRecallPoll}
-        onAddOptionPoll={handleAddOptionPoll}
-        onAddToast={addToast}
-      />
-
       {/* Hiệu ứng thả cảm xúc bay lượn trên màn hình (Floating Emoji Reactions) */}
       <FloatingReactions reactions={reactions} />
 
@@ -2627,6 +2638,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         userId={currentUserId}
         socket={socketRef.current}
         isSessionEnded={isSessionEnded}
+        panelOpen={panelOpen}
         onClose={handleCloseTranscription}
       />
 
@@ -2867,7 +2879,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       {isForceEvicted && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 dark:bg-black/85 backdrop-blur-lg p-4 animate-in fade-in duration-300">
           <div className="w-full max-w-md rounded-2xl border border-[#CFC3AE] bg-[#F2EDE2] p-6 shadow-2xl dark:border-[#3a3128] dark:bg-[#1c1815] text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#9C7440]/35 bg-[#9C7440]/12 text-[#8B622D] dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 dark:text-[#c3a47b]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#9C7440]/35 bg-[#9C7440]/15 text-[#8B622D] dark:border-[#c3a47b]/30 dark:bg-[#c3a47b]/10 dark:text-[#c3a47b]">
               <Laptop className="h-7 w-7" />
             </div>
             <h3 className="font-serif text-lg font-bold text-[#2E2620] dark:text-[#f5ede3]">

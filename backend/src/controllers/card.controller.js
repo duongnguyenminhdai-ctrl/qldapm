@@ -97,11 +97,18 @@ exports.drawCard = async (req, res, next) => {
     );
 
     if (!updatedUser) {
-      updatedUser = await User.findByIdAndUpdate(
-        userId,
+      updatedUser = await User.findOneAndUpdate(
+        { _id: userId, "cardInventory.cardId": { $ne: drawnCardId } },
         { $push: { cardInventory: { cardId: drawnCardId, count: 1 } } },
         { new: true }
       );
+      if (!updatedUser) {
+        updatedUser = await User.findOneAndUpdate(
+          { _id: userId, "cardInventory.cardId": drawnCardId },
+          { $inc: { "cardInventory.$.count": 1 } },
+          { new: true }
+        );
+      }
     }
 
     const currentInventory = (updatedUser?.cardInventory || []).sort(
@@ -201,9 +208,6 @@ exports.exchangeVip = async (req, res, next) => {
         $inc: {
           "cardInventory.$[c].count": -1,
           proMonths: 1,
-        },
-        $set: {
-          isPro: true,
         },
       },
       {

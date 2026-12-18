@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   X,
@@ -54,6 +55,18 @@ export function AdminUsersTab() {
   );
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [feedback, setFeedback] = useState({ message: "", type: "" });
+
+  // Đóng modal khóa có thời hạn khi nhấn Escape
+  useEffect(() => {
+    if (!lockModalUser) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && actionLoadingId !== (lockModalUser._id || lockModalUser.id)) {
+        setLockModalUser(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lockModalUser, actionLoadingId]);
 
   // Debounce search
   useEffect(() => {
@@ -262,16 +275,18 @@ export function AdminUsersTab() {
       {/* Toast Feedback */}
       {feedback.message && (
         <div
-          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs transition border ${
+          className={`flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs font-medium transition border ${
             feedback.type === "error"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-              : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              ? "border-rose-600/30 bg-rose-500/15 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300"
+              : "border-emerald-600/30 bg-emerald-500/15 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
           }`}
         >
           <span>{feedback.message}</span>
           <button
+            type="button"
             onClick={() => setFeedback({ message: "", type: "" })}
-            className="text-[#a89b8d] hover:text-[#f5ede3]"
+            aria-label="Đóng thông báo"
+            className="text-current opacity-70 hover:opacity-100 transition cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -690,19 +705,26 @@ export function AdminUsersTab() {
       />
 
       {/* Modal Khóa tài khoản có thời hạn */}
-      {lockModalUser && (
+      {lockModalUser && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
-          onClick={() => setLockModalUser(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => {
+            if (actionLoadingId !== (lockModalUser._id || lockModalUser.id)) {
+              setLockModalUser(null);
+            }
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Khóa tài khoản có thời hạn"
         >
           <form
             onSubmit={handleConfirmTimedLock}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-amber-300/60 dark:border-[#3a3128] bg-[#fbf9f5] dark:bg-[#1a1512] p-5 shadow-2xl space-y-4 text-[#2D241E] dark:text-[#f5ede3]"
+            className="w-full max-w-md rounded-2xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#F2EDE2] dark:bg-[#1a1512] p-5 shadow-2xl space-y-4 text-[#2E2620] dark:text-[#f5ede3]"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Lock className="h-4 w-4 text-rose-500" />
+                <Lock className="h-4 w-4 text-rose-600 dark:text-rose-500" />
                 <h3 className="font-serif text-base font-semibold">
                   Khóa tài khoản có thời hạn
                 </h3>
@@ -710,18 +732,19 @@ export function AdminUsersTab() {
               <button
                 type="button"
                 onClick={() => setLockModalUser(null)}
-                className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                aria-label="Đóng"
+                className="rounded-lg p-1 text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:text-stone-400 dark:hover:bg-[#25201c] dark:hover:text-stone-200 transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-xs text-stone-600 dark:text-[#a89b8d]">
-              Áp dụng với <strong>{lockModalUser.name}</strong> ({lockModalUser.email}). Người dùng sẽ bị thu hồi phiên đăng nhập ngay lập tức.
+            <p className="text-xs text-[#5D5147] dark:text-[#a89b8d]">
+              Áp dụng với <strong className="text-[#2E2620] dark:text-[#f5ede3]">{lockModalUser.name}</strong> ({lockModalUser.email}). Người dùng sẽ bị thu hồi phiên đăng nhập ngay lập tức.
             </p>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium">Thời hạn khóa</label>
+              <label className="text-xs font-medium text-[#4A3F35] dark:text-[#d8c8b4]">Thời hạn khóa</label>
               <div className="grid grid-cols-3 gap-1.5 text-xs">
                 {[
                   { val: "1", label: "1 giờ" },
@@ -736,8 +759,8 @@ export function AdminUsersTab() {
                     onClick={() => setLockDurationHours(opt.val)}
                     className={`py-1.5 px-2 rounded-lg border text-center transition cursor-pointer ${
                       lockDurationHours === opt.val
-                        ? "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300 font-semibold"
-                        : "border-amber-200/70 dark:border-[#3a3128] hover:border-amber-400"
+                        ? "border-rose-600 dark:border-rose-500 bg-rose-500/15 text-rose-800 dark:text-rose-300 font-semibold"
+                        : "border-[#CFC3AE] dark:border-[#3a3128] bg-[#EAE4D7]/60 dark:bg-[#141210] text-[#2E2620] dark:text-[#d8c8b4] hover:border-[#9C7440] dark:hover:border-amber-400"
                     }`}
                   >
                     {opt.label}
@@ -747,13 +770,13 @@ export function AdminUsersTab() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium">Lý do khóa tài khoản</label>
+              <label className="text-xs font-medium text-[#4A3F35] dark:text-[#d8c8b4]">Lý do khóa tài khoản</label>
               <textarea
                 rows={3}
                 value={lockReason}
                 onChange={(e) => setLockReason(e.target.value)}
                 required
-                className="w-full rounded-xl border border-amber-200/80 dark:border-[#3a3128] bg-white dark:bg-[#141210] px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
+                className="w-full rounded-xl border border-[#CFC3AE] dark:border-[#3a3128] bg-[#EAE4D7]/70 dark:bg-[#141210] px-3 py-2 text-xs text-[#2E2620] dark:text-[#f5ede3] focus:outline-none focus:border-[#9C7440] dark:focus:border-amber-500"
               />
             </div>
 
@@ -761,14 +784,14 @@ export function AdminUsersTab() {
               <button
                 type="button"
                 onClick={() => setLockModalUser(null)}
-                className="px-3.5 py-2 rounded-xl border border-amber-200/80 dark:border-[#3a3128] text-xs font-medium hover:bg-amber-50 dark:hover:bg-[#25201c]"
+                className="px-3.5 py-2 rounded-xl border border-[#CFC3AE] dark:border-[#3a3128] text-xs font-medium text-[#5D5147] dark:text-[#d8c8b4] hover:bg-[#E5DEC9] dark:hover:bg-[#25201c] transition cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={actionLoadingId === (lockModalUser._id || lockModalUser.id)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition cursor-pointer"
               >
                 {actionLoadingId === (lockModalUser._id || lockModalUser.id) && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -777,7 +800,8 @@ export function AdminUsersTab() {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Tặng Thẻ Bài Học Giả */}

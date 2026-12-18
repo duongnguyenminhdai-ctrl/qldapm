@@ -8,14 +8,13 @@ const storage = multer.memoryStorage();
 // Giới hạn 15MB
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
-// Danh sách định dạng cho phép: ảnh, pdf, docx, txt, zip, code,...
+// Danh sách định dạng cho phép: ảnh (không cho phép SVG), pdf, docx, txt, zip, code,...
 const ALLOWED_EXTENSIONS = [
   ".jpg",
   ".jpeg",
   ".png",
   ".gif",
   ".webp",
-  ".svg",
   ".pdf",
   ".doc",
   ".docx",
@@ -46,6 +45,10 @@ const ALLOWED_EXTENSIONS = [
 
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname || "").toLowerCase();
+  const mime = String(file.mimetype || "").toLowerCase();
+  if (ext === ".svg" || mime === "image/svg+xml" || mime.includes("svg")) {
+    return cb(new Error("Định dạng SVG không được phép tải lên vì lý do bảo mật."), false);
+  }
   if (ALLOWED_EXTENSIONS.includes(ext)) {
     cb(null, true);
   } else {
@@ -66,21 +69,66 @@ const upload = multer({
 
 const { fixUtf8FileName } = require("../utils/fileEncoding");
 
+const sanitizeOwnerId = (ownerUserId) => {
+  const clean = String(ownerUserId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  return clean || null;
+};
+
 /**
- * Upload buffer lên Cloudinary qua upload_stream
+ * Kiểm tra magic bytes cơ bản của ảnh raster (JPEG, PNG, GIF, WebP)
+ */
+const hasValidImageMagicBytes = (buffer) => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
+  ) {
+    return true;
+  }
+  // GIF: GIF87a / GIF89a
+  if (
+    buffer[0] === 0x47 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x38
+  ) {
+    return true;
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return true;
+  }
+  return false;
+};
+
+/**
+ * Upload buffer lên Cloudinary qua upload_stream (phân vùng theo từng user)
  * @param {Buffer} buffer - File buffer từ req.file.buffer
  * @param {String} originalname - Tên file gốc
  * @param {String} mimetype - MIME type của file
- * @returns {Promise<Object>} { fileUrl, fileName, fileType, fileSize }
+ * @param {String} [ownerUserId] - ID người tải lên để cô lập thư mục virtual_study_room/u_<userId>
+ * @returns {Promise<Object>} { fileUrl, fileName, fileType, fileSize, publicId, resourceType }
  */
-const uploadBufferToCloudinary = (buffer, originalname, mimetype) => {
+const uploadBufferToCloudinary = (buffer, originalname, mimetype, ownerUserId = null) => {
   return new Promise((resolve, reject) => {
     const safeOriginalName = fixUtf8FileName(originalname);
     const ext = path.extname(safeOriginalName).toLowerCase();
-    // SVG chứa XML có thể nhúng script, do đó không xử lý như image thông thường mà lưu dạng raw attachment
-    const isImage = mimetype.startsWith("image/") && ext !== ".svg";
+    const mime = String(mimetype || "").toLowerCase();
+    if (ext === ".svg" || mime === "image/svg+xml" || mime.includes("svg")) {
+      return reject(new Error("Định dạng SVG không được phép tải lên vì lý do bảo mật."));
+    }
+
+    const isImage = mime.startsWith("image/") && hasValidImageMagicBytes(buffer);
     const isAudio =
-      mimetype.startsWith("audio/") ||
+      mime.startsWith("audio/") ||
       [".webm", ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac"].includes(ext);
 
     // Làm sạch tên file không dấu/ký tự đặc biệt cho public_id
@@ -91,11 +139,13 @@ const uploadBufferToCloudinary = (buffer, originalname, mimetype) => {
 
     const publicId = `${Date.now()}_${baseName}`;
 
-    // Cloudinary options: Audio trong Cloudinary được lưu dưới resource_type: "video" (hoặc "auto")
+    // Cloudinary options: Audio trong Cloudinary được lưu dưới resource_type: "video"
     const resourceType = isImage ? "image" : isAudio ? "video" : "raw";
+    const cleanOwner = sanitizeOwnerId(ownerUserId);
+    const folder = cleanOwner ? `virtual_study_room/u_${cleanOwner}` : "virtual_study_room";
 
     const options = {
-      folder: "virtual_study_room",
+      folder,
       public_id: publicId,
       resource_type: resourceType,
       use_filename: true,

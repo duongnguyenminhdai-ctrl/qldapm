@@ -7,12 +7,12 @@ const {
   getRooms,
   updateRoomSettings,
 } = require("../controllers/room.controller");
-const { protect } = require("../middlewares/authMiddleware");
+const { protect, optionalProtect } = require("../middlewares/authMiddleware");
 
 const router = express.Router();
 
-// Lấy danh sách phòng công khai
-router.get("/", getRooms);
+// Lấy danh sách phòng công khai (xác thực tùy chọn đầy đủ tokenVersion/lock/deleted qua optionalProtect)
+router.get("/", optionalProtect, getRooms);
 
 // Tạo phòng mới (yêu cầu đăng nhập)
 router.post("/create", protect, createRoom);

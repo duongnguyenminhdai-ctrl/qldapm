@@ -5,6 +5,7 @@ const ServicePackage = require("../models/ServicePackage");
 const { getIo } = require("../config/socketInstance");
 const { createAndSendNotification } = require("../services/notification.service");
 const { invalidateUserStatusCache } = require("../middlewares/authMiddleware");
+const { ALL_TITLES } = require("../constants/titles");
 
 /**
  * Gia hạn gói Pro nguyên tử theo giao dịch VNPay thành công (tránh lost-update & cập nhật proMonths + cache).
@@ -104,6 +105,14 @@ function buildSignData(sortedObj) {
 
 function createHmacSha512(secret, data) {
   return crypto.createHmac("sha512", secret).update(data, "utf-8").digest("hex");
+}
+
+function timingSafeEqualHex(expectedHex, providedHex) {
+  if (typeof expectedHex !== "string" || typeof providedHex !== "string") return false;
+  const a = Buffer.from(expectedHex.toLowerCase(), "utf8");
+  const b = Buffer.from(providedHex.toLowerCase(), "utf8");
+  if (a.length === 0 || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 /**
@@ -232,6 +241,13 @@ const vnpayReturn = async (req, res) => {
     delete vnpParams["vnp_SecureHashType"];
 
     const secretKey = process.env.VNP_HASH_SECRET;
+    if (!secretKey) {
+      return res.status(503).json({
+        success: false,
+        message: "Cổng thanh toán chưa được cấu hình chữ ký.",
+        code: "PAYMENT_CONFIG_MISSING",
+      });
+    }
     const sortedParams = sortObject(vnpParams);
     const signData = buildSignData(sortedParams);
     const calcHash = createHmacSha512(secretKey, signData);
@@ -239,8 +255,8 @@ const vnpayReturn = async (req, res) => {
     if (
       typeof secureHash !== "string" ||
       !secureHash ||
-      calcHash.toLowerCase() !== secureHash.toLowerCase() ||
-      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
+      !timingSafeEqualHex(calcHash, secureHash) ||
+      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
     ) {
       return res.status(400).json({
         success: false,
@@ -372,6 +388,9 @@ const vnpayIpn = async (req, res) => {
     delete vnpParams["vnp_SecureHashType"];
 
     const secretKey = process.env.VNP_HASH_SECRET;
+    if (!secretKey) {
+      return res.status(200).json({ RspCode: "99", Message: "Payment secret not configured" });
+    }
     const sortedParams = sortObject(vnpParams);
     const signData = buildSignData(sortedParams);
     const calcHash = createHmacSha512(secretKey, signData);
@@ -379,8 +398,8 @@ const vnpayIpn = async (req, res) => {
     if (
       typeof secureHash !== "string" ||
       !secureHash ||
-      calcHash.toLowerCase() !== secureHash.toLowerCase() ||
-      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
+      !timingSafeEqualHex(calcHash, secureHash) ||
+      (process.env.VNP_TMN_CODE && vnpParams["vnp_TmnCode"] !== process.env.VNP_TMN_CODE)
     ) {
       return res.status(200).json({ RspCode: "97", Message: "Checksum failed" });
     }
@@ -445,18 +464,26 @@ const vnpayIpn = async (req, res) => {
 const getProStatus = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(
-      "isPro proExpiresAt title name"
+      "isPro proExpiresAt title equippedTitle activeTitle name"
     );
 
     if (!user) {
       return res.status(404).json({ success: false, message: "Không tìm thấy người dùng." });
     }
 
-    // Tự động thu hồi Pro nếu hết hạn
+    // Tự động thu hồi Pro (và hạ danh hiệu PRO-only nếu đang trang bị) khi gói hết hạn
     if (user.isPro && user.proExpiresAt && new Date() > user.proExpiresAt) {
       user.isPro = false;
       user.title = "Học viên";
+      const equippedProTitle = Object.values(ALL_TITLES).some(
+        (t) => t.category === "PRO" && (t.name === user.equippedTitle || t.name === user.activeTitle)
+      );
+      if (equippedProTitle) {
+        user.equippedTitle = "Nhập môn học giả";
+        user.activeTitle = "Nhập môn học giả";
+      }
       await user.save();
+      invalidateUserStatusCache(req.user.id);
     }
 
     return res.status(200).json({

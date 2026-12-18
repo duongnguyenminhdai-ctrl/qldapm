@@ -296,7 +296,7 @@ export default function CreatePollModal({
                       type="button"
                       onClick={() => handleRemoveOption(idx)}
                       title="Xóa lựa chọn này"
-                      className="rounded-lg p-1.5 text-[#6B5E53] hover:bg-rose-500/12 hover:text-rose-700 dark:text-stone-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition cursor-pointer shrink-0 select-none"
+                      className="rounded-lg p-1.5 text-[#6B5E53] hover:bg-rose-500/15 hover:text-rose-700 dark:text-stone-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition cursor-pointer shrink-0 select-none"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

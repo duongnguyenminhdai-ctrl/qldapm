@@ -112,8 +112,8 @@ export default function EmojiPickerPopover({
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "flex items-center justify-center w-8 h-8 rounded-full text-stone-400 hover:text-amber-400 hover:bg-stone-800/60 transition cursor-pointer disabled:opacity-50",
-          isOpen && "text-amber-400 bg-stone-800/80",
+          "flex items-center justify-center w-8 h-8 rounded-full text-[#5D5147] hover:text-[#9C7440] hover:bg-[#E5DEC9] dark:text-stone-400 dark:hover:text-amber-400 dark:hover:bg-stone-800/60 transition cursor-pointer disabled:opacity-50",
+          isOpen && "text-[#9C7440] bg-[#E5DEC9] dark:text-amber-400 dark:bg-stone-800/80",
           triggerClassName
         )}
         title="Chọn biểu tượng cảm xúc (Emoji)"
@@ -126,14 +126,14 @@ export default function EmojiPickerPopover({
         <div
           ref={popoverRef}
           className={cn(
-            "absolute bottom-full mb-3 z-50 w-[280px] sm:w-[320px] max-h-[350px] rounded-xl sm:rounded-2xl border border-amber-900/40 bg-[#1a1613]/95 shadow-2xl backdrop-blur-md p-3 text-stone-200 animate-in fade-in zoom-in-95 duration-150 select-none flex flex-col",
+            "absolute bottom-full mb-3 z-50 w-[280px] sm:w-[320px] max-h-[350px] rounded-xl sm:rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2]/95 text-[#2E2620] dark:border-amber-900/40 dark:bg-[#1a1613]/95 dark:text-stone-200 shadow-2xl backdrop-blur-md p-3 animate-in fade-in zoom-in-95 duration-150 select-none flex flex-col",
             alignmentClasses,
             popoverClassName
           )}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header & Tabs */}
-          <div className="flex items-center justify-between border-b border-stone-800/80 pb-2 mb-2 shrink-0">
+          <div className="flex items-center justify-between border-b border-[#D4C9B6] dark:border-stone-800/80 pb-2 mb-2 shrink-0">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
               {EMOJI_CATEGORIES.map((cat) => (
                 <button
@@ -143,8 +143,8 @@ export default function EmojiPickerPopover({
                   className={cn(
                     "px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer whitespace-nowrap",
                     activeTab === cat.id
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold"
-                      : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/40"
+                      ? "bg-[#9C7440]/15 text-[#855D2B] border border-[#9C7440]/35 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30 font-semibold"
+                      : "text-[#5D5147] hover:text-[#2E2620] hover:bg-[#E5DEC9] dark:text-stone-400 dark:hover:text-stone-200 dark:hover:bg-stone-800/40"
                   )}
                 >
                   {cat.id === "smileys" && "😃 Cảm xúc"}
@@ -160,7 +160,7 @@ export default function EmojiPickerPopover({
           <div className="flex-1 max-h-[210px] overflow-y-auto pr-1 space-y-3 custom-scrollbar">
             {EMOJI_CATEGORIES.filter((c) => c.id === activeTab).map((category) => (
               <div key={category.id}>
-                <div className="text-[11px] font-medium text-stone-400 mb-1.5 px-1">
+                <div className="text-[11px] font-medium text-[#5D5147] dark:text-stone-400 mb-1.5 px-1">
                   {category.name}
                 </div>
                 <div className="grid grid-cols-7 sm:grid-cols-8 gap-1.5">
@@ -169,7 +169,7 @@ export default function EmojiPickerPopover({
                       key={`${emoji}-${idx}`}
                       type="button"
                       onClick={() => handleSelect(emoji)}
-                      className="flex items-center justify-center w-8 h-8 rounded-lg text-lg hover:bg-amber-500/20 hover:scale-125 transition-transform duration-100 active:scale-95 cursor-pointer"
+                      className="flex items-center justify-center w-8 h-8 rounded-lg text-lg hover:bg-[#9C7440]/20 dark:hover:bg-amber-500/20 hover:scale-125 transition-transform duration-100 active:scale-95 cursor-pointer"
                       title={emoji}
                     >
                       {emoji}
@@ -181,7 +181,7 @@ export default function EmojiPickerPopover({
           </div>
 
           {/* Quick Helper Tip */}
-          <div className="mt-2 pt-1.5 border-t border-stone-800/60 text-[10px] text-stone-500 text-center shrink-0">
+          <div className="mt-2 pt-1.5 border-t border-[#D4C9B6] dark:border-stone-800/60 text-[10px] text-[#7A6E63] dark:text-stone-500 text-center shrink-0">
             Nhấp biểu tượng để thêm vào tin nhắn
           </div>
         </div>

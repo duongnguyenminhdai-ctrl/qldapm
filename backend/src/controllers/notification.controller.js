@@ -59,7 +59,7 @@ exports.getNotifications = async (req, res, next) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate("sender", "name email avatar"),
+        .populate("sender", "name avatar"),
     ]);
 
     // Lọc trùng lặp STREAK_ALERT trong cùng ngày, SYSTEM reminder và gộp MESSAGE theo người gửi
@@ -147,7 +147,7 @@ exports.markAsRead = async (req, res, next) => {
       { _id: notificationId, recipient: userId },
       { $set: { isRead: true } },
       { new: true }
-    ).populate("sender", "name email avatar");
+    ).populate("sender", "name avatar");
 
     if (!notification) {
       return res.status(404).json({
@@ -343,11 +343,17 @@ exports.inviteFriendToRoom = async (req, res, next) => {
     const cleanCode = String(roomCode).trim().toUpperCase();
     const [sender, friend, room] = await Promise.all([
       User.findById(senderId).select("name friends"),
-      User.findById(friendId).select("name status isBanned"),
+      User.findById(friendId).select("name status isBanned deletedAt"),
       Room.findOne({ roomCode: cleanCode, isActive: true }).select("hostId participants title"),
     ]);
 
-    if (!friend || friend.status === "BLOCKED" || friend.isBanned) {
+    if (
+      !friend ||
+      friend.status === "BLOCKED" ||
+      friend.status === "DELETED" ||
+      friend.isBanned ||
+      friend.deletedAt
+    ) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy người bạn này.",

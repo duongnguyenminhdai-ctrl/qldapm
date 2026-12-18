@@ -74,7 +74,7 @@ export function FocusStatusSelector({
           className={cn(
             "group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-[#9C7440] dark:focus-visible:ring-[#c3a47b] select-none",
             currentStatus
-              ? "border-[#9C7440]/50 bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 dark:border-[#c3a47b]/50 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4] dark:hover:bg-[#c3a47b]/25 shadow-xs"
+              ? "border-[#9C7440]/50 bg-[#9C7440]/15 text-[#8B622D] hover:bg-[#9C7440]/25 dark:border-[#c3a47b]/50 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4] dark:hover:bg-[#c3a47b]/25 shadow-sm"
               : "border-[#CFC3AE] bg-[#F2EDE2]/80 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#a89b8d] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]",
             className
           )}
@@ -136,7 +136,7 @@ export function FocusStatusSelector({
             <DropdownMenuSeparator className="bg-[#D4C9B6] dark:bg-[#2d2620]" />
             <DropdownMenuItem
               onClick={handleClear}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-rose-700 cursor-pointer hover:bg-rose-500/12 hover:text-rose-900 dark:text-rose-400 dark:hover:bg-[#8b2626]/20 dark:hover:text-rose-300 transition"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-rose-700 cursor-pointer hover:bg-rose-500/15 hover:text-rose-900 dark:text-rose-400 dark:hover:bg-[#8b2626]/20 dark:hover:text-rose-300 transition"
             >
               <X className="h-3.5 w-3.5 shrink-0" />
               <span>Xóa trạng thái</span>

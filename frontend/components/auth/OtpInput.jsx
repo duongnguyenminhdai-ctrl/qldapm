@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
+import { useAuthScene } from "./AuthSceneContext";
+import { cn } from "@/lib/utils";
 
 export function OtpInput({
   length = 6,
@@ -13,6 +15,7 @@ export function OtpInput({
   onResend,
   isResending = false,
 }) {
+  const { isNight } = useAuthScene();
   const [digits, setDigits] = useState(() => {
     const arr = Array(length).fill("");
     if (value) {
@@ -148,25 +151,48 @@ export function OtpInput({
             onChange={(e) => handleChange(idx, e)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={idx === 0 ? handlePaste : undefined}
-            className="w-11 h-13 sm:w-12 sm:h-14 text-center font-mono text-xl sm:text-2xl font-bold rounded-xl border border-zinc-800 bg-zinc-900/90 text-zinc-100 placeholder-zinc-700 transition duration-150 focus:border-purple-500 focus:bg-zinc-900 focus:ring-2 focus:ring-purple-500/20 focus:outline-none disabled:opacity-50"
+            className={cn(
+              "w-11 h-[52px] sm:w-12 sm:h-14 text-center font-mono text-xl sm:text-2xl font-bold rounded-xl border transition duration-150 focus:ring-2 focus:outline-none disabled:opacity-50",
+              isNight
+                ? "border-[#3a3128] bg-[#141210] text-[#f5ede3] placeholder-[#75695e] focus:border-[#c3a47b] focus:bg-[#1c1815] focus:ring-[#c3a47b]/25"
+                : "border-[#CFC3AE] bg-[#EFEAE0] text-[#2E2620] placeholder-[#8C7E72] focus:border-[#9C7440] focus:bg-[#FAF6EE] focus:ring-[#9C7440]/25"
+            )}
             autoComplete="one-time-code"
           />
         ))}
       </div>
 
       {/* Bộ đếm và nút gửi lại mã */}
-      <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
+      <div
+        className={cn(
+          "flex items-center justify-between text-xs pt-1 transition-colors",
+          isNight ? "text-[#a89b8d]" : "text-[#5D5147]"
+        )}
+      >
         <span>Không nhận được mã?</span>
         {timeLeft > 0 ? (
-          <span className="font-mono text-zinc-500">
-            Gửi lại sau <strong className="text-purple-400">{timeLeft}s</strong>
+          <span
+            className={cn(
+              "font-mono",
+              isNight ? "text-[#75695e]" : "text-[#6B5E53]"
+            )}
+          >
+            Gửi lại sau{" "}
+            <strong className={isNight ? "text-[#c3a47b]" : "text-[#855D2B]"}>
+              {timeLeft}s
+            </strong>
           </span>
         ) : (
           <button
             type="button"
             onClick={handleResendClick}
             disabled={disabled || isResending}
-            className="inline-flex items-center gap-1.5 text-purple-400 hover:text-purple-300 font-medium transition disabled:opacity-50"
+            className={cn(
+              "inline-flex items-center gap-1.5 font-medium transition disabled:opacity-50 cursor-pointer",
+              isNight
+                ? "text-[#c3a47b] hover:text-[#e8cca4]"
+                : "text-[#855D2B] hover:text-[#5F3F1A]"
+            )}
           >
             {isResending ? (
               <>
