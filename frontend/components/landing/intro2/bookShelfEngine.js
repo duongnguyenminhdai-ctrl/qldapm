@@ -175,7 +175,7 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   const centerActionLabel = props.centerActionLabel ?? "";
   const topRightLabel = props.topRightLabel ?? "";
   const footerLeft = props.footerLeft ?? "";
-  const footerRightLabel = props.footerRightLabel ?? "SAO CHÉP LINK";
+  const footerRightLabel = props.footerRightLabel ?? "";
   const watchButtonLabel = props.watchButtonLabel ?? "VÀO HỆ THỐNG";
   const closeButtonLabel = props.closeButtonLabel ?? "ĐÓNG";
   const cursorOpenTop = props.cursorOpenTop ?? "MỞ";
@@ -359,15 +359,18 @@ export function mountBookShelf3D(container, props, callbacksRef) {
   if (showChrome) {
     const footer = document.createElement("footer");
     footer.className = "bs3d-footer bs3d-lbl";
+    const rightMarkup = footerRightLabel
+      ? `<div class="bs3d-footer-links"><a href="#copy-link" class="bs3d-footer-link" data-share="LINK" data-cur="btn">${escapeHtml(footerRightLabel)}</a></div>`
+      : "";
     footer.innerHTML = `
       <div>${escapeHtml(footerLeft)}</div>
-      <div class="bs3d-footer-links">
-        <a href="#copy-link" class="bs3d-footer-link" data-share="LINK" data-cur="btn">${escapeHtml(footerRightLabel)}</a>
-      </div>
+      ${rightMarkup}
     `;
     shareLinks = Array.from(footer.querySelectorAll("[data-share]"));
     container.appendChild(footer);
-    container.appendChild(toastMask);
+    if (shareLinks.length > 0) {
+      container.appendChild(toastMask);
+    }
   }
 
   // Paper grain
