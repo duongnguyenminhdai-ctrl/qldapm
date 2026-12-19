@@ -60,7 +60,9 @@ const userSchema = new mongoose.Schema(
     },
     hasPassword: {
       type: Boolean,
-      default: true,
+      default: function () {
+        return this.authProvider !== "GOOGLE";
+      },
     },
     failedLoginAttempts: {
       type: Number,

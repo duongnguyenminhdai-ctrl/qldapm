@@ -237,7 +237,10 @@ const formatUser = (user) => {
     cardInventory: user.cardInventory || [],
     isVerified: user.isVerified ?? true,
     authProvider: user.authProvider || "LOCAL",
-    hasPassword: user.hasPassword !== false,
+    hasPassword:
+      typeof user.hasPassword === "boolean"
+        ? user.hasPassword
+        : (user.authProvider || "LOCAL") !== "GOOGLE",
     banExpiresAt: user.banExpiresAt || null,
     deletedAt: user.deletedAt || null,
   };
@@ -962,18 +965,6 @@ const googleLogin = async (req, res, next) => {
         streak: 1,
         lastActiveDate: getVietnamDateString(),
       });
-
-      // Thông báo chuông 1 lần gợi ý thiết lập mật khẩu đăng nhập Email cho user Google mới
-      createAndSendNotification({
-        recipientId: user._id,
-        type: "SYSTEM",
-        title: "Thiết lập mật khẩu đăng nhập",
-        message:
-          "Bạn vừa đăng nhập bằng Google lần đầu. Hãy vào Hồ sơ -> Đổi mật khẩu & Bảo mật để tạo mật khẩu đăng nhập bằng Email khi cần.",
-        link: "/profile?tab=security",
-        metadata: { kind: "PASSWORD_SETUP_REMINDER" },
-        dedupKey: "PASSWORD_SETUP_REMINDER",
-      }).catch(() => {});
     } else {
       const lockState = await resolveActiveLockStatus(user._id, user);
       if (lockState.isDeleted) {
@@ -1026,6 +1017,22 @@ const googleLogin = async (req, res, next) => {
     }
 
     const token = generateToken(user._id, user.tokenVersion || 0);
+
+    if (
+      (user.authProvider || "LOCAL") === "GOOGLE" &&
+      (typeof user.hasPassword === "boolean" ? !user.hasPassword : true)
+    ) {
+      createAndSendNotification({
+        recipientId: user._id,
+        type: "SYSTEM",
+        title: "Thiết lập mật khẩu đăng nhập",
+        message:
+          "Bạn đang đăng nhập bằng Google và chưa có mật khẩu riêng. Vào Hồ sơ -> Đổi mật khẩu & Bảo mật, nhập mật khẩu bất kỳ ở ô mật khẩu hiện tại (hoặc để trống) rồi đặt mật khẩu mới.",
+        link: "/profile?tab=security",
+        metadata: { kind: "PASSWORD_SETUP_REMINDER" },
+        dedupKey: "PASSWORD_SETUP_REMINDER",
+      }).catch(() => {});
+    }
 
     ensurePhoneVerificationReminder(user).catch(() => {});
 
@@ -1357,7 +1364,10 @@ const changePassword = async (req, res, next) => {
       });
     }
 
-    const requiresCurrentPassword = user.hasPassword !== false;
+    const requiresCurrentPassword =
+      typeof user.hasPassword === "boolean"
+        ? user.hasPassword
+        : (user.authProvider || "LOCAL") !== "GOOGLE";
     if (requiresCurrentPassword) {
       if (!currentPassword) {
         return res.status(400).json({
@@ -1399,10 +1409,11 @@ const changePassword = async (req, res, next) => {
       success: true,
       message: requiresCurrentPassword
         ? "Đổi mật khẩu thành công. Vui lòng ghi nhớ mật khẩu mới của bạn."
-        : "Thiết lập mật khẩu đăng nhập thành công!",
+        : "Đã thiết lập mật khẩu đăng nhập thành công! Từ giờ bạn có thể đăng nhập bằng Email và mật khẩu.",
       data: {
         token: freshToken,
         hasPassword: true,
+        user: formatUser(user),
       },
     });
   } catch (error) {

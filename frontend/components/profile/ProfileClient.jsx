@@ -613,7 +613,8 @@ export default function ProfileClient() {
         payload.currentPassword = currentPassword;
       }
       const res = await authApi.changePassword(payload);
-      const nextUser = user ? { ...user, hasPassword: true } : user;
+      const nextUser =
+        res?.data?.user || (user ? { ...user, hasPassword: true } : user);
       if (res?.data?.token) {
         setAuthSession({ token: res.data.token, user: nextUser });
       } else if (nextUser) {
@@ -624,9 +625,10 @@ export default function ProfileClient() {
       setNewPassword("");
       setConfirmPassword("");
       showToast(
-        isGoogleNoPassword
-          ? "Thiết lập mật khẩu đăng nhập thành công!"
-          : "Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật.",
+        res?.message ||
+          (isGoogleNoPassword
+            ? "Đã thiết lập mật khẩu đăng nhập thành công! Từ giờ bạn có thể đăng nhập bằng Email và mật khẩu."
+            : "Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật."),
         "success"
       );
     } catch (err) {
@@ -1045,7 +1047,9 @@ export default function ProfileClient() {
                 </div>
                 <div>
                   <h3 className="text-sm font-serif font-semibold text-[#2D241E] dark:text-[#f5ede3]">
-                    Đổi mật khẩu tài khoản
+                    {isGoogleNoPassword
+                      ? "Thiết lập mật khẩu đăng nhập"
+                      : "Đổi mật khẩu tài khoản"}
                   </h3>
                   <p className="text-xs text-[#6e6358] dark:text-[#a89b8d]">
                     Để đảm bảo an toàn, hãy sử dụng mật khẩu kết hợp chữ in hoa, số và ký tự đặc biệt.
@@ -1053,38 +1057,58 @@ export default function ProfileClient() {
                 </div>
               </div>
 
-              {isGoogleNoPassword ? (
+              {isGoogleNoPassword && (
                 <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                  Bạn đang đăng nhập bằng tài khoản Google và chưa có mật khẩu riêng. Hãy nhập mật khẩu mới bên dưới để có thể đăng nhập bằng Email bất cứ lúc nào.
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#4a3f35] dark:text-[#d8c8b4]">
-                    Mật khẩu hiện tại
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showCurrent ? "text" : "password"}
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="Nhập mật khẩu hiện tại"
-                      required
-                      className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrent(!showCurrent)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C7E72] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
-                    >
-                      {showCurrent ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
+                  Bạn đang đăng nhập bằng tài khoản Google và chưa thiết lập mật khẩu riêng. Bạn có thể{" "}
+                  <strong>nhập mật khẩu bất kỳ ở ô Mật khẩu hiện tại (VD: 123456) hoặc để trống</strong>, rồi tạo mật khẩu mới bên dưới để có thể đăng nhập bằng Email bất cứ lúc nào.
                 </div>
               )}
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-medium text-[#4a3f35] dark:text-[#d8c8b4]">
+                    Mật khẩu hiện tại{" "}
+                    {isGoogleNoPassword && (
+                      <span className="font-normal text-[#8C7E72] dark:text-[#a89b8d]">
+                        (tùy chọn — nhập bất kỳ)
+                      </span>
+                    )}
+                  </label>
+                  {!isGoogleNoPassword && (
+                    <Link
+                      href="/forgot-password"
+                      className="text-[11px] font-medium text-[#855D2B] hover:text-[#634118] dark:text-[#c3a47b] dark:hover:text-[#e8cca4] underline-offset-2 hover:underline"
+                    >
+                      Quên mật khẩu hiện tại?
+                    </Link>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    type={showCurrent ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder={
+                      isGoogleNoPassword
+                        ? "Nhập mật khẩu bất kỳ (VD: 123456) hoặc để trống"
+                        : "Nhập mật khẩu hiện tại"
+                    }
+                    required={!isGoogleNoPassword}
+                    className="w-full rounded-xl border border-[#D4C9B6] dark:border-[#3a3128] bg-[#EAE4D7] dark:bg-[#141210] px-3.5 py-2.5 pr-10 text-xs sm:text-sm text-[#2D241E] dark:text-[#f5ede3] placeholder:text-[#8C7E72] dark:placeholder:text-[#75695e] focus:border-amber-500/60 dark:focus:border-[#5c4e40] focus:outline-none focus:ring-1 focus:ring-amber-500/30 dark:focus:ring-[#c3a47b] transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrent(!showCurrent)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C7E72] dark:text-[#75695e] hover:text-[#2D241E] dark:hover:text-[#d8c8b4]"
+                  >
+                    {showCurrent ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
 
               {/* Mật khẩu mới */}
               <div className="space-y-1.5">
@@ -1190,8 +1214,9 @@ export default function ProfileClient() {
                 type="submit"
                 disabled={
                   savingPassword ||
-                  !currentPassword ||
+                  (!isGoogleNoPassword && !currentPassword) ||
                   !newPassword ||
+                  newPassword.length < 6 ||
                   newPassword !== confirmPassword
                 }
                 className="h-10 px-6 gap-2 bg-gradient-to-r from-amber-600 to-amber-700 dark:from-[#c3a47b] dark:to-[#d6b88f] text-white dark:text-[#161311] hover:brightness-105 font-semibold text-xs sm:text-sm shadow-md disabled:opacity-40 transition-all"
@@ -1201,7 +1226,13 @@ export default function ProfileClient() {
                 ) : (
                   <Shield className="h-4 w-4" />
                 )}
-                <span>{savingPassword ? "Đang xử lý..." : "Cập nhật mật khẩu"}</span>
+                <span>
+                  {savingPassword
+                    ? "Đang xử lý..."
+                    : isGoogleNoPassword
+                      ? "Thiết lập mật khẩu"
+                      : "Cập nhật mật khẩu"}
+                </span>
               </Button>
             </div>
           </form>
