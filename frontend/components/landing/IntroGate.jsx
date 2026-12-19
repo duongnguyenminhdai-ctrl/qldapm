@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  consumeInternalNavigationAllowed,
+  getBrowserNavigationType,
   hasPassedIntroGate,
   hasPersistedIntroGate,
   markIntroGatePassed,
+  resetIntroGate,
 } from "@/lib/introGate";
 import { BrandCurtainView } from "@/components/ui/PageTransitionCurtain";
 
@@ -16,10 +19,15 @@ function isVnpayReturnLocation() {
 }
 
 /**
- * Đảm bảo mọi truy cập URL trực tiếp ở tab mới (kể cả /login, /dashboard, ...)
- * đều phải đi qua màn hình Intro tại "/" và chỉ chuyển tiếp khi người dùng bấm nút/cuộn.
- * Khi tab hiện tại đã qua Intro và bấm F5/Reload ở /dashboard, /profile, /admin hoặc /room/...,
- * giữ nguyên trang hiện tại thay vì đá ngược về "/".
+ * Quy tắc IntroGate:
+ * - CHỈ khi người dùng nhập/dán URL bất kỳ vào thanh địa chỉ rồi bấm Enter (navType === "navigate")
+ *   mới chuyển về màn hình Intro tại "/".
+ * - MỌI luồng còn lại KHÔNG bị đá ra Intro:
+ *   + Điều hướng SPA trong ứng dụng (hasPassedIntroGate() === true)
+ *   + Tải lại trang F5 / Ctrl+R / nút Reload (navType === "reload") trên bất kỳ trang nào
+ *   + Nút Back / Forward trình duyệt trong phiên đã qua Intro (navType === "back_forward")
+ *   + Chuyển hướng nội bộ thu hồi phiên / xóa tài khoản (consumeInternalNavigationAllowed())
+ *   + Callback trả về từ cổng thanh toán VNPay (/payment/result?vnp_TxnRef=...&vnp_SecureHash=...)
  */
 export function IntroGate({ children }) {
   const pathname = usePathname();
@@ -37,20 +45,38 @@ export function IntroGate({ children }) {
       return;
     }
 
-    // 1. Giữ nguyên trang khi F5/Reload trong cùng tab đã đi qua Intro
-    if (hasPersistedIntroGate()) {
+    const navType = getBrowserNavigationType();
+
+    // 1. Bấm Reload (F5 / Ctrl+R / nút Refresh) ở bất kỳ trang nào -> giữ nguyên trang, KHÔNG đá ra Intro
+    if (navType === "reload") {
       markIntroGatePassed();
       setGateTick((t) => t + 1);
       return;
     }
 
-    // 2. Giữ nguyên callback trả về từ cổng thanh toán VNPay để xác minh giao dịch
+    // 2. Bấm nút Back / Forward trình duyệt trong tab đã vượt qua Intro -> giữ nguyên luồng
+    if (navType === "back_forward" && hasPersistedIntroGate()) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
+    // 3. Chuyển hướng nội bộ bằng window.location.href (thu hồi phiên / xóa tài khoản -> /login?revoked=...)
+    if (consumeInternalNavigationAllowed()) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
+    // 4. Giữ nguyên callback trả về từ cổng thanh toán VNPay để xác minh giao dịch
     if (isPaymentReturnPath && isVnpayReturnLocation()) {
       markIntroGatePassed();
       setGateTick((t) => t + 1);
       return;
     }
 
+    // 5. Nhập trực tiếp URL + Enter (kể cả tab mới hay tab hiện tại) -> đá thẳng về Intro "/"
+    resetIntroGate();
     setRedirectingToIntro(true);
     router.replace("/");
   }, [isAllowed, isPaymentReturnPath, pathname, router]);

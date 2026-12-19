@@ -3,6 +3,8 @@
  * Base URL lấy từ NEXT_PUBLIC_API_URL (ví dụ http://localhost:5000/api).
  */
 
+import { allowNextInternalNavigation } from "@/lib/introGate";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 if (
@@ -240,6 +242,7 @@ export async function apiClient(path, options = {}) {
         const currentPath = window.location.pathname;
         if (currentPath !== "/login" && !window.__isRedirectingToLogin) {
           window.__isRedirectingToLogin = true;
+          allowNextInternalNavigation();
           window.location.href = "/login?revoked=ACCOUNT_DELETED";
         }
       }
@@ -290,6 +293,7 @@ export async function apiClient(path, options = {}) {
 
         if (isProtectedPage && !window.__isRedirectingToLogin) {
           window.__isRedirectingToLogin = true;
+          allowNextInternalNavigation();
           window.location.href = `/login?revoked=${encodeURIComponent(revokeCode)}`;
         }
       }

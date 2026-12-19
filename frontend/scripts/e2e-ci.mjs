@@ -146,7 +146,17 @@ async function run() {
     // 4b. Verify F5 / Reload on /dashboard stays on /dashboard (does not kick back to Intro)
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector('a[href="/profile"]', { timeout: 15000 });
-    assert.strictEqual(new URL(page.url()).pathname, "/dashboard", "Reloading /dashboard after passing Intro must stay on /dashboard");
+    assert.strictEqual(new URL(page.url()).pathname, "/dashboard", "Reloading /dashboard must stay on /dashboard");
+
+    // 4c. Verify typing a direct URL + Enter in the SAME tab (even after login) kicks back to Intro "/"
+    await page.goto(`${FRONTEND_URL}/profile`, { waitUntil: "domcontentloaded" });
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 10000 });
+
+    // Re-enter via Intro -> logged-in user goes straight back to /dashboard
+    const reenterBtn = page.getByRole("button", { name: /Đăng nhập|Vào Hệ Thống/i }).first();
+    await reenterBtn.waitFor({ state: "visible", timeout: 10000 });
+    await reenterBtn.click();
+    await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 15000 });
 
     // 5. Navigate via SPA link in Dashboard header to /profile (preserving IntroGate session)
     const profileLink = page.locator('a[href="/profile"]').first();
@@ -154,8 +164,11 @@ async function run() {
     await profileLink.click();
 
     await page.waitForURL((url) => url.pathname === "/profile", { timeout: 15000 });
+    // 5b. Verify F5 / Reload on /profile also stays on /profile
+    await page.reload({ waitUntil: "domcontentloaded" });
     const securityTabBtn = page.getByRole("button", { name: /Đổi mật khẩu & Bảo mật/i });
     await securityTabBtn.waitFor({ state: "visible", timeout: 15000 });
+    assert.strictEqual(new URL(page.url()).pathname, "/profile", "Reloading /profile must stay on /profile");
     await securityTabBtn.click();
     await page.waitForSelector("input[type='password']", { timeout: 15000 });
 
