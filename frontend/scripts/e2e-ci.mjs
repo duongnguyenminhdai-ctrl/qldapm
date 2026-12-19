@@ -143,6 +143,11 @@ async function run() {
     const storedToken = await page.evaluate(() => window.localStorage.getItem("vsr_token"));
     assert(storedToken && storedToken.length > 20, "Auth token must be saved in localStorage");
 
+    // 4b. Verify F5 / Reload on /dashboard stays on /dashboard (does not kick back to Intro)
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForSelector('a[href="/profile"]', { timeout: 15000 });
+    assert.strictEqual(new URL(page.url()).pathname, "/dashboard", "Reloading /dashboard after passing Intro must stay on /dashboard");
+
     // 5. Navigate via SPA link in Dashboard header to /profile (preserving IntroGate session)
     const profileLink = page.locator('a[href="/profile"]').first();
     await profileLink.waitFor({ state: "visible", timeout: 15000 });

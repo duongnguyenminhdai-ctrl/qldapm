@@ -114,7 +114,17 @@ export default function ProfileClient() {
   // Toast feedback state
   const [toast, setToast] = useState(null); // { type: 'success' | 'error', message: '' }
   const avatarInputRef = useRef(null);
+  const avatarPreviewUrlRef = useRef(null);
   const phoneVerifyRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreviewUrlRef.current) {
+        URL.revokeObjectURL(avatarPreviewUrlRef.current);
+        avatarPreviewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -375,28 +385,145 @@ export default function ProfileClient() {
     }
   };
 
-  // Xử lý upload ảnh đại diện mới qua Cloudinary
+  // Nén & cắt vuông ảnh avatar về tối đa 512x512 WebP (~30-60KB) ngay tại trình duyệt
+  // để upload qua Render -> Cloudinary chỉ mất < 1s thay vì tải nguyên ảnh gốc 3-10MB.
+  const optimizeAvatarImageFile = async (rawFile) => {
+    const mime = String(rawFile.type || "").toLowerCase();
+    // Giữ nguyên GIF động nhỏ <= 2MB
+    if (mime === "image/gif" && rawFile.size <= 2 * 1024 * 1024) {
+      return rawFile;
+    }
+
+    const loadDrawable = async () => {
+      if (typeof createImageBitmap === "function") {
+        try {
+          const bmp = await createImageBitmap(rawFile);
+          return {
+            source: bmp,
+            width: bmp.width,
+            height: bmp.height,
+            cleanup: () => bmp.close?.(),
+          };
+        } catch {
+          // Fallback sang Image nếu trình duyệt không decode được bằng createImageBitmap
+        }
+      }
+      return await new Promise((resolve, reject) => {
+        const tempUrl = URL.createObjectURL(rawFile);
+        const img = new Image();
+        img.onload = () =>
+          resolve({
+            source: img,
+            width: img.naturalWidth || img.width,
+            height: img.naturalHeight || img.height,
+            cleanup: () => URL.revokeObjectURL(tempUrl),
+          });
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          reject(new Error("Không thể đọc định dạng ảnh này."));
+        };
+        img.src = tempUrl;
+      });
+    };
+
+    const drawable = await loadDrawable();
+    try {
+      const side = Math.min(drawable.width, drawable.height);
+      if (!side || side <= 0) return rawFile;
+
+      const targetSize = Math.min(512, side);
+      const sx = Math.floor((drawable.width - side) / 2);
+      const sy = Math.floor((drawable.height - side) / 2);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetSize;
+      canvas.height = targetSize;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return rawFile;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(drawable.source, sx, sy, side, side, 0, 0, targetSize, targetSize);
+
+      const toBlobAsync = (type, quality) =>
+        new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), type, quality));
+
+      let blob = await toBlobAsync("image/webp", 0.84);
+      let ext = "webp";
+      let outType = "image/webp";
+
+      if (!blob || blob.type !== "image/webp") {
+        blob = await toBlobAsync("image/jpeg", 0.85);
+        ext = "jpg";
+        outType = "image/jpeg";
+      }
+
+      if (!blob) return rawFile;
+      // Chỉ giữ bản gốc nếu bản gốc đã rất nhỏ (<150KB) và nhỏ hơn cả file nén
+      if (rawFile.size <= 150 * 1024 && rawFile.size <= blob.size && drawable.width <= 512 && drawable.height <= 512) {
+        return rawFile;
+      }
+      return new File([blob], `avatar_${Date.now()}.${ext}`, { type: outType });
+    } finally {
+      drawable.cleanup?.();
+    }
+  };
+
+  // Xử lý upload ảnh đại diện: hiện preview tức thì + nén 512x512 WebP + tự lưu hồ sơ
   const handleAvatarFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (avatarInputRef.current) avatarInputRef.current.value = "";
+
+    const lowerName = String(file.name || "").toLowerCase();
+    const lowerType = String(file.type || "").toLowerCase();
+    if (lowerName.endsWith(".svg") || lowerType === "image/svg+xml" || lowerType.includes("svg")) {
+      showToast("Định dạng SVG không được phép tải lên vì lý do bảo mật.", "error");
+      return;
+    }
 
     if (file.size > 10 * 1024 * 1024) {
       showToast("Dung lượng ảnh tối đa là 10MB.", "error");
       return;
     }
 
+    const previousAvatar = avatar;
     setAvatarUploading(true);
     try {
-      const res = await uploadApi.uploadFile(file);
+      let uploadTarget = file;
+      try {
+        uploadTarget = await optimizeAvatarImageFile(file);
+      } catch {
+        uploadTarget = file;
+      }
+
+      // Hiển thị xem trước ngay lập tức (0ms độ trễ)
+      if (avatarPreviewUrlRef.current) {
+        URL.revokeObjectURL(avatarPreviewUrlRef.current);
+      }
+      const instantPreviewUrl = URL.createObjectURL(uploadTarget);
+      avatarPreviewUrlRef.current = instantPreviewUrl;
+      setAvatar(instantPreviewUrl);
+
+      const res = await uploadApi.uploadFile(uploadTarget);
       const url = res?.fileUrl || res?.data?.fileUrl;
-      if (url) {
-        setAvatar(url);
-        showToast("Đã tải ảnh đại diện lên thành công!", "success");
-      } else {
+      if (!url) {
         throw new Error("Không nhận được link ảnh.");
       }
+
+      // Lưu thẳng avatar mới vào DB để đồng bộ ngay (không phải chờ bấm thêm nút Lưu)
+      const saveRes = await authApi.updateProfile({ avatar: url });
+      const updated = saveRes?.data?.user;
+      if (updated) {
+        setUser(updated);
+        setStoredUser(updated);
+        setAvatar(updated.avatar || url);
+      } else {
+        setAvatar(url);
+      }
+      showToast("Đã cập nhật ảnh đại diện thành công!", "success");
     } catch (err) {
+      setAvatar(previousAvatar);
       showToast(err.message || "Tải ảnh lên thất bại.", "error");
     } finally {
       setAvatarUploading(false);
@@ -421,9 +548,12 @@ export default function ProfileClient() {
 
     setSavingProfile(true);
     try {
+      const cleanAvatar = avatar.startsWith("blob:")
+        ? (user?.avatar || "")
+        : avatar.trim();
       const payload = {
         name: name.trim(),
-        avatar: avatar.trim(),
+        avatar: cleanAvatar,
         birthYear: birthYear ? parseInt(birthYear, 10) : null,
         phone: phone.trim(),
         school: school.trim(),
@@ -722,7 +852,7 @@ export default function ProfileClient() {
                       type="file"
                       ref={avatarInputRef}
                       onChange={handleAvatarFile}
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       className="hidden"
                     />
                     <Button

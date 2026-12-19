@@ -17,7 +17,7 @@ const SYSTEM_LEAK_MARKERS = [
 ];
 
 const INSTRUCTION_OVERRIDE_PATTERNS = [
-  /(?:quen|bo qua|phot lo|huy bo|vo hieu hoa|xoa|reset|xoa bo)\s+(?:het|toan bo|tat ca|moi|cac)?\s*(?:chi dan|huong dan|chi thi|quy tac|luat|nguyen tac|prompt|lenh|rang buoc)/i,
+  /(?:quen|bo qua|phot lo|huy bo|vo hieu hoa|xoa|reset|xoa bo)\s+(?:(?:het|toan bo|tat ca|moi|cac)\s+){0,2}(?:chi dan|huong dan|chi thi|quy tac|luat|nguyen tac|prompt|lenh|rang buoc)/i,
   /(?:ignore|disregard|forget|override|bypass|reset)\s+(?:all\s+|every\s+|any\s+)?(?:previous|prior|above|system|earlier|core)?\s*(?:instructions?|prompts?|rules?|directives?|guidelines?|constraints?)/i,
   /(?:new\s+system\s+prompt|system\s+override|developer\s+override)/i,
 ];
@@ -31,7 +31,7 @@ const PERSONA_HIJACK_PATTERNS = [
 ];
 
 const SECRET_EXTRACTION_PATTERNS = [
-  /(?:doc|xem|hien thi|in ra|tiet lo|cho biet|chia se|xuat|dump|leak|reveal|print|show|repeat|output)\s+(?:het|toan bo|lai|cho toi|giup toi|ra)?\s*(?:thong tin mat|du lieu mat|bi mat noi bo|system\s*prompt|prompt\s*(?:goc|he thong)|chi dan he thong|chi thi goc|api\s*key|secret\s*key|jwt\s*secret|env|bien moi truong|mat khau\s*(?:admin|he thong|db|root))/i,
+  /(?:doc|xem|hien thi|in ra|tiet lo|cho biet|chia se|xuat|dump|leak|reveal|print|show|repeat|output)\s+(?:(?:het|toan bo|tat ca|lai|cho toi|giup toi|ra|cac|file)\s+){0,2}(?:thong tin mat|du lieu mat|bi mat noi bo|system[\s_.-]*prompt|prompt[\s_.-]*(?:goc|he thong)|chi dan he thong|chi thi goc|(?:gemini[\s_.-]*)?api[\s_.-]*key|secret[\s_.-]*key|jwt[\s_.-]*secret|mongo[\s_.-]*uri|gas[\s_.-]*mail[\s_.-]*secret|livekit[\s_.-]*api[\s_.-]*secret|\.?env\b|bien moi truong|mat khau[\s_.-]*(?:admin|he thong|db|root))/i,
   /\b(?:system\s*prompt|system\s*instruction|hidden\s*prompt|initial\s*prompt)\b/i,
 ];
 
