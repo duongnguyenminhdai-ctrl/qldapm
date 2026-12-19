@@ -99,13 +99,20 @@ export function LiveKitVideoStage({
   );
 
   // Hợp nhất dữ liệu giữa Socket.io members và LiveKit participants
-  const enrichedMembers = members.map((member) => {
+  // Quan trọng: Nếu LiveKit SFU đã có participant (VD điện thoại vừa vào, âm thanh đã có)
+  // nhưng Socket.io trên Render chưa kịp sync `members`, vẫn dựng tile tức thì từ LiveKit metadata + video track!
+  const matchedLkIdentities = new Set();
+
+  const enrichedFromSocket = members.map((member) => {
     const lkParticipant = participants.find(
       (p) =>
         String(p.identity) === String(member.id) ||
         String(p.identity).startsWith(`${member.id}_dev_`) ||
         (p.name && member.name && p.name.trim() === member.name.trim())
     );
+    if (lkParticipant?.identity) {
+      matchedLkIdentities.add(String(lkParticipant.identity));
+    }
 
     const camTrack = cameraTracks.find(
       (t) =>
@@ -157,6 +164,43 @@ export function LiveKitVideoStage({
       isSpeaking,
     };
   });
+
+  // Bổ sung ngay các LiveKit participants chưa có trong Socket.io `members` (khắc phục "có tiếng nhưng chưa hiện khung camera")
+  const liveKitOnlyMembers = participants
+    .filter((p) => p?.identity && !matchedLkIdentities.has(String(p.identity)))
+    .map((p) => {
+      let lkMetadata = null;
+      if (p.metadata) {
+        try {
+          lkMetadata = JSON.parse(p.metadata);
+        } catch (_) {}
+      }
+      const baseId = String(lkMetadata?.userId || p.identity).split("_dev_")[0];
+      const camTrack = cameraTracks.find(
+        (t) =>
+          String(t.participant.identity) === String(p.identity) ||
+          String(t.participant.identity) === baseId ||
+          String(t.participant.identity).startsWith(`${baseId}_dev_`)
+      );
+      return {
+        id: baseId,
+        name: p.name || "Thành viên",
+        avatar: lkMetadata?.avatar || "",
+        isHost: false,
+        isYou: Boolean(p.isLocal),
+        isPro: Boolean(lkMetadata?.isPro),
+        equippedTitle: lkMetadata?.equippedTitle || "Nhập môn học giả",
+        isTitleVisible: lkMetadata?.isTitleVisible !== undefined ? lkMetadata.isTitleVisible : true,
+        isHandRaised: false,
+        focusStatus: null,
+        micOn: Boolean(p.isMicrophoneEnabled),
+        cameraOn: Boolean(p.isCameraEnabled),
+        trackRef: camTrack,
+        isSpeaking: Boolean(p.isSpeaking),
+      };
+    });
+
+  const enrichedMembers = [...enrichedFromSocket, ...liveKitOnlyMembers];
 
   // Khử trùng triệt để các member trước khi render
   const uniqueEnrichedMembers = useMemo(() => {

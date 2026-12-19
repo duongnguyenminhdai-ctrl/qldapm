@@ -27,7 +27,13 @@ export function getSocket() {
       auth: (cb) => {
         cb({ token: getAuthToken() });
       },
-      transports: ["websocket", "polling"],
+      // Dùng polling -> tự động nâng cấp websocket giúp điện thoại 4G/NAT kết nối tức thì, không bị treo timeout
+      transports: ["polling", "websocket"],
+      upgrade: true,
+      reconnection: true,
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 3000,
+      timeout: 10000,
     });
   }
 

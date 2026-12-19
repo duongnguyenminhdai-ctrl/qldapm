@@ -30,14 +30,18 @@ export function VideoTile({
   compact = false,
   className,
 }) {
-  const hasLiveTrack =
+  const hasLiveTrack = Boolean(
     member?.trackRef &&
-    member?.trackRef?.publication &&
-    !member?.trackRef?.publication?.isMuted;
+      member?.trackRef?.publication &&
+      !member?.trackRef?.publication?.isMuted &&
+      (member?.trackRef?.publication?.track || member?.trackRef?.publication?.isSubscribed !== false)
+  );
 
   const isHandRaised = Boolean(member?.isHandRaised);
   const focusStatus = member?.focusStatus;
-  const isVideoActive = Boolean(member?.cameraOn && hasLiveTrack);
+  const isVideoActive = Boolean(
+    hasLiveTrack && (member?.cameraOn || member?.trackRef?.publication?.track)
+  );
 
   return (
     <div

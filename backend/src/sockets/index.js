@@ -5667,9 +5667,12 @@ const initSocket = (io) => {
           clearTimeout(disconnectGraceTimers.get(graceKey));
         }
 
-        console.log(`[Socket] User [${userName}] (${uIdStr}) tạm thời ngắt kết nối socket ${socket.id}. Bắt đầu ân hạn 15 giây...`);
+        const graceDurationMs = socket.isRefreshing ? 12000 : 4500;
+        console.log(
+          `[Socket] User [${userName}] (${uIdStr}) tạm thời ngắt kết nối socket ${socket.id} (refreshing=${Boolean(socket.isRefreshing)}). Ân hạn ${graceDurationMs / 1000}s...`
+        );
 
-        // Đặt thời gian ân hạn 15 giây (chống rớt mạng tạm thời, Next.js fast refresh, F5)
+        // Ân hạn 12s khi client chủ động F5, rút xuống 4.5s khi rớt mạng/thoát bất ngờ trên mobile để đồng đội nhận báo rời phòng nhanh
         const timer = setTimeout(async () => {
           disconnectGraceTimers.delete(graceKey);
           recentRefreshSessions.delete(graceKey);
@@ -5785,7 +5788,7 @@ const initSocket = (io) => {
           } catch (timerErr) {
             console.error("[Socket] Lỗi trong timer ân hạn ngắt kết nối:", timerErr.message);
           }
-        }, 15000);
+        }, graceDurationMs);
 
         disconnectGraceTimers.set(graceKey, timer);
       }

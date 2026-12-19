@@ -131,8 +131,8 @@ const startServer = async () => {
         credentials: true,
       },
       transports: ["websocket", "polling"],
-      pingTimeout: 20000,
-      pingInterval: 10000,
+      pingTimeout: 10000,
+      pingInterval: 8000,
     });
 
     initSocket(io);

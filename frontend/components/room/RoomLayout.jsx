@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -39,7 +39,9 @@ import {
   LiveKitRoom,
   RoomAudioRenderer,
   useLocalParticipant,
+  useRoomContext,
 } from "@livekit/components-react";
+import { RoomEvent, VideoPresets } from "livekit-client";
 import { LiveKitVideoStage } from "@/components/room/LiveKitVideoStage";
 
 const ChessStage = dynamic(
@@ -268,6 +270,115 @@ function LiveKitRemoteMuteController({ onRegisterMuteHandler }) {
       });
     }
   }, [localParticipant, onRegisterMuteHandler]);
+
+  return null;
+}
+
+/**
+ * LiveKitParticipantSyncBridge:
+ * Đồng bộ tức thì (<300ms) sự kiện thành viên vào/thoát từ LiveKit SFU (edge gần người dùng)
+ * giúp mobile vào phòng hiện khung camera + tên ngay khi có tiếng, và khi thiết bị thoát/rớt mạng
+ * các user khác thấy rời phòng & thông báo nhanh thay vì chờ Socket.io timeout 15-30s.
+ */
+function LiveKitParticipantSyncBridge({
+  onRemoteParticipantJoined,
+  onRemoteParticipantLeft,
+}) {
+  const lkRoom = useRoomContext();
+  const pendingLeaveTimersRef = useRef(new Map());
+
+  useEffect(() => {
+    if (!lkRoom) return;
+
+    const parseBaseId = (participant) => {
+      if (!participant) return "";
+      let meta = null;
+      if (participant.metadata) {
+        try {
+          meta = JSON.parse(participant.metadata);
+        } catch (_) {}
+      }
+      const rawId = meta?.userId || participant.identity || "";
+      return String(rawId).split("_dev_")[0];
+    };
+
+    const parseMeta = (participant) => {
+      if (!participant?.metadata) return {};
+      try {
+        return JSON.parse(participant.metadata) || {};
+      } catch (_) {
+        return {};
+      }
+    };
+
+    const handleConnected = (participant) => {
+      const baseId = parseBaseId(participant);
+      if (!baseId) return;
+      if (pendingLeaveTimersRef.current.has(baseId)) {
+        clearTimeout(pendingLeaveTimersRef.current.get(baseId));
+        pendingLeaveTimersRef.current.delete(baseId);
+      }
+      const meta = parseMeta(participant);
+      onRemoteParticipantJoined?.({
+        id: baseId,
+        name: participant.name || "Thành viên",
+        avatar: meta.avatar || "",
+        isPro: Boolean(meta.isPro),
+        equippedTitle: meta.equippedTitle || meta.title || "Nhập môn học giả",
+        title: meta.title || "Học viên",
+        isTitleVisible: meta.isTitleVisible !== undefined ? meta.isTitleVisible : true,
+      });
+    };
+
+    const handleDisconnected = (participant) => {
+      const baseId = parseBaseId(participant);
+      if (!baseId) return;
+      const displayName = participant.name || "Thành viên";
+
+      if (pendingLeaveTimersRef.current.has(baseId)) {
+        clearTimeout(pendingLeaveTimersRef.current.get(baseId));
+      }
+
+      // Chờ 1.2s chống báo giả khi WebRTC chớp nhẹ, sau đó nếu vẫn không còn trên LiveKit -> cập nhật rời phòng ngay
+      const timer = setTimeout(() => {
+        pendingLeaveTimersRef.current.delete(baseId);
+        let stillInLiveKit = false;
+        try {
+          for (const remote of lkRoom.remoteParticipants.values()) {
+            if (parseBaseId(remote) === baseId) {
+              stillInLiveKit = true;
+              break;
+            }
+          }
+        } catch (_) {}
+
+        if (!stillInLiveKit) {
+          onRemoteParticipantLeft?.({ userId: baseId, name: displayName });
+        }
+      }, 1200);
+
+      pendingLeaveTimersRef.current.set(baseId, timer);
+    };
+
+    lkRoom.on(RoomEvent.ParticipantConnected, handleConnected);
+    lkRoom.on(RoomEvent.ParticipantDisconnected, handleDisconnected);
+
+    // Đồng bộ ngay các remote participant đã có sẵn trên LiveKit lúc vừa kết nối xong
+    try {
+      for (const remote of lkRoom.remoteParticipants.values()) {
+        handleConnected(remote);
+      }
+    } catch (_) {}
+
+    return () => {
+      lkRoom.off(RoomEvent.ParticipantConnected, handleConnected);
+      lkRoom.off(RoomEvent.ParticipantDisconnected, handleDisconnected);
+      for (const t of pendingLeaveTimersRef.current.values()) {
+        clearTimeout(t);
+      }
+      pendingLeaveTimersRef.current.clear();
+    };
+  }, [lkRoom, onRemoteParticipantJoined, onRemoteParticipantLeft]);
 
   return null;
 }
@@ -1057,13 +1168,23 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       }
     );
 
-    // Đồng bộ lại danh sách thành viên khi tab/cửa sổ được người dùng focus lại
+    // Đồng bộ lại danh sách thành viên khi tab/cửa sổ được focus lại, điện thoại bật sáng màn hình hoặc có mạng lại
     const handleWindowFocus = () => {
-      if (socket && socket.connected && roomCode) {
-        socket.emit("room:request-members-sync", { roomCode });
+      if (!socket || !roomCode) return;
+      if (!socket.connected) {
+        socket.connect();
+        return;
+      }
+      socket.emit("room:request-members-sync", { roomCode });
+    };
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        handleWindowFocus();
       }
     };
     window.addEventListener("focus", handleWindowFocus);
+    window.addEventListener("online", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // Cập nhật trạng thái giơ tay phát biểu realtime
     socket.off("room:hand-updated");
@@ -1143,6 +1264,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       const incomingId = String(user.id || user._id || "");
       if (!incomingId) return;
 
+      if (lastLeaveToastRef.current.id === incomingId) {
+        lastLeaveToastRef.current = { id: null, time: 0 };
+      }
       setMembers((prev) => {
         const hostId = room?.hostId?._id || room?.hostId;
         const newMember = participantToMember(
@@ -1182,11 +1306,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           return true;
         })
       );
-      // Toast thông báo (có debounce chống lặp 3s)
+      // Toast thông báo (debounce 20s chống lặp giữa LiveKit SFU và Socket.io, reset khi user vào lại)
       if (name) {
         const now = Date.now();
         const uKey = String(userId || socketId || name);
-        if (lastLeaveToastRef.current.id === uKey && now - lastLeaveToastRef.current.time < 3000) {
+        if (lastLeaveToastRef.current.id === uKey && now - lastLeaveToastRef.current.time < 20000) {
           return;
         }
         lastLeaveToastRef.current = { id: uKey, time: now };
@@ -1597,6 +1721,8 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       clearInterval(studyHeartbeatInterval);
       window.removeEventListener("focus", handleWindowFocus);
+      window.removeEventListener("online", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomCode, currentUserId]);
@@ -2009,6 +2135,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         let keepaliveSent = false;
         if (typeof fetch !== "undefined") {
           try {
+            // Với nút Rời phòng chủ động (SPA), không dùng keepalive để tránh mobile Safari/Chrome bỏ qua CORS preflight
             fetch(leaveUrl, {
               method: "POST",
               headers: {
@@ -2016,7 +2143,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
               },
               body: keepalivePayload,
-              keepalive: true,
+              ...(!isExplicit ? { keepalive: true } : {}),
             }).catch(() => {});
             keepaliveSent = true;
           } catch (_) {}
@@ -2042,9 +2169,100 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   // Xử lý khi người dùng chủ động bấm nút "Rời phòng" trên giao diện
   const handleLeave = useCallback((options = {}) => {
     isExplicitlyLeavingRef.current = true;
+    // Ngắt LiveKit ngay lập tức để các thành viên khác nhận ParticipantDisconnected (<300ms)
+    setLivekitToken(null);
     leaveRoomNow(true, options);
     router.push("/dashboard?book=rooms");
   }, [leaveRoomNow, router]);
+
+  // Đồng bộ tức thì khi LiveKit SFU báo có người vào/rời trước cả Socket.io
+  const handleLiveKitRemoteJoined = useCallback(
+    (incoming) => {
+      const incomingId = String(incoming?.id || "");
+      if (!incomingId || incomingId === String(currentUserId || "")) return;
+
+      if (lastLeaveToastRef.current.id === incomingId) {
+        lastLeaveToastRef.current = { id: null, time: 0 };
+      }
+
+      setMembers((prev) => {
+        const hostId = room?.hostId?._id || room?.hostId;
+        const memberObj = participantToMember(
+          {
+            userId: {
+              _id: incomingId,
+              id: incomingId,
+              name: incoming.name,
+              avatar: incoming.avatar,
+              isPro: Boolean(incoming.isPro),
+              equippedTitle: incoming.equippedTitle,
+              title: incoming.title,
+            },
+            isTitleVisible: incoming.isTitleVisible,
+          },
+          hostId,
+          currentUserId
+        );
+        return dedupeMembers([...prev, memberObj]);
+      });
+
+      const socket = socketRef.current;
+      if (socket && socket.connected && roomCode) {
+        socket.emit("room:request-members-sync", { roomCode });
+      }
+    },
+    [currentUserId, room?.hostId, roomCode]
+  );
+
+  const handleLiveKitRemoteLeft = useCallback(
+    ({ userId, name }) => {
+      const targetId = String(userId || "");
+      const selfId = String(currentUserId || "");
+      if (!targetId || targetId === selfId) return;
+
+      setMembers((prev) => {
+        const existed = prev.some((m) => !m.isYou && String(m.id) === targetId);
+        if (!existed) return prev;
+        return prev.filter((m) => m.isYou || String(m.id) !== targetId);
+      });
+
+      if (name) {
+        const now = Date.now();
+        if (!(lastLeaveToastRef.current.id === targetId && now - lastLeaveToastRef.current.time < 20000)) {
+          lastLeaveToastRef.current = { id: targetId, time: now };
+          addToast({
+            key: `leave_${targetId}`,
+            type: "leave",
+            title: "Thành viên rời phòng",
+            body: `${name} đã rời cuộc học.`,
+          });
+        }
+      }
+
+      const socket = socketRef.current;
+      if (socket && socket.connected && roomCode) {
+        socket.emit("room:request-members-sync", { roomCode });
+      }
+    },
+    [currentUserId, addToast, roomCode]
+  );
+
+  // Cấu hình LiveKit tối ưu cho cả mobile (4G/Wi-Fi yếu) lẫn desktop:
+  // adaptiveStream + dynacast + simulcast (h180/h360) giúp khung video hiện nhanh không nghẽn băng thông
+  const livekitRoomOptions = useMemo(
+    () => ({
+      adaptiveStream: true,
+      dynacast: true,
+      videoCaptureDefaults: {
+        resolution: VideoPresets.h540.resolution,
+      },
+      publishDefaults: {
+        simulcast: true,
+        videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
+      },
+    }),
+    []
+  );
 
   // Xử lý xác nhận chuyển phiên học sang thiết bị này (Google Meet: Chuyển qua thiết bị này)
   const handleConfirmSwitchDevice = useCallback(() => {
@@ -2158,10 +2376,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("pagehide", handleBeforeUnload);
 
-      // CHỈ gọi leaveRoomNow khi người dùng THỰC SỰ chủ động bấm rời phòng
-      // Tuyệt đối KHÔNG gọi khi mount -> unmount tự động trong StrictMode
-      if (isExplicitlyLeavingRef.current && leaveRoomNowRef.current) {
-        leaveRoomNowRef.current(true);
+      // Gọi leaveRoomNow khi người dùng rời phòng chủ động HOẶC bấm nút Back điện thoại / chuyển trang SPA
+      // (vẫn bỏ qua StrictMode double-mount < 2 giây lúc vừa vào phòng)
+      const livedLongEnough = Date.now() - mountTimeRef.current >= 2000;
+      if ((isExplicitlyLeavingRef.current || livedLongEnough) && leaveRoomNowRef.current) {
+        leaveRoomNowRef.current(true, { action: "leave_only", terminate: false });
       }
     };
   }, []);
@@ -2198,6 +2417,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       token={livekitToken}
       serverUrl={livekitUrl}
       connect={Boolean(livekitToken && livekitUrl)}
+      options={livekitRoomOptions}
       onDisconnected={(reason) => {
         console.log("[LiveKit] Ngat ket noi:", reason);
       }}
@@ -2211,6 +2431,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         onRegisterMuteHandler={(fn) => {
           forceMuteActionRef.current = fn;
         }}
+      />
+      <LiveKitParticipantSyncBridge
+        onRemoteParticipantJoined={handleLiveKitRemoteJoined}
+        onRemoteParticipantLeft={handleLiveKitRemoteLeft}
       />
       {/* LiveKitSpeechBridge — Cầu nối nhận diện giọng nói khi mic bật và phát sóng cho người bật chép lời */}
       <LiveKitSpeechBridge
@@ -2240,6 +2464,10 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           <Link
             href="/dashboard?book=rooms"
             title="Về sảnh sách phòng học"
+            onClick={() => {
+              isExplicitlyLeavingRef.current = true;
+              setLivekitToken(null);
+            }}
             className="shrink-0 hover:opacity-85 transition-opacity"
           >
             <img
