@@ -1663,12 +1663,28 @@ const initSocket = (io) => {
         if (!conv) {
           conv = await Conversation.findById(convId);
         }
+        const nextUnreadByUser = new Map();
         if (conv) {
           conv.lastMessage = {
-            text: msgType === "audio" ? "🎤 [Tin nhắn thoại]" : messageText,
+            text: msgType === "audio" ? "🎤 Tin nhắn thoại" : messageText,
             sender: userId,
             createdAt: newMsg.createdAt,
           };
+          if (!conv.unreadCounts || typeof conv.unreadCounts.set !== "function") {
+            conv.unreadCounts = new Map();
+          }
+          const senderStr = String(userId);
+          (conv.participants || []).forEach((pId) => {
+            const uidStr = String(pId?._id || pId);
+            if (uidStr === senderStr) {
+              conv.unreadCounts.set(uidStr, 0);
+              nextUnreadByUser.set(uidStr, 0);
+            } else {
+              const cur = Number(conv.unreadCounts.get(uidStr) || 0) + 1;
+              conv.unreadCounts.set(uidStr, cur);
+              nextUnreadByUser.set(uidStr, cur);
+            }
+          });
           await conv.save();
         }
 
@@ -1683,13 +1699,21 @@ const initSocket = (io) => {
 
         if (conv?.participants) {
           conv.participants.forEach((pId) => {
-            io.to(`user:${pId}`).emit("chat:conversation-updated", {
+            const uidStr = String(pId?._id || pId);
+            io.to(`user:${uidStr}`).emit("chat:conversation-updated", {
               conversationId: convId,
-              lastMessage: conv.lastMessage,
+              lastMessage: {
+                text: msgType === "audio" ? "🎤 Tin nhắn thoại" : messageText,
+                sender: populatedMsg?.sender || userId,
+                type: msgType,
+                audioUrl: finalAudioUrl || "",
+                createdAt: newMsg.createdAt,
+              },
+              unreadCount: nextUnreadByUser.get(uidStr) ?? 0,
               message: populatedMsg,
             });
             if (msgType === "audio") {
-              io.to(`user:${pId}`).emit("new_voice_message", populatedMsg);
+              io.to(`user:${uidStr}`).emit("new_voice_message", populatedMsg);
             }
           });
         }

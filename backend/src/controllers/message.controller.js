@@ -50,11 +50,80 @@ exports.getConversations = async (req, res, next) => {
       .populate("lastMessage.sender", SENDER_PUBLIC_SELECT)
       .sort({ "lastMessage.createdAt": -1, updatedAt: -1 });
 
+    // Nếu hội thoại cũ có tin nhắn trong bảng Message nhưng lastMessage.text đang rỗng -> tự động đồng bộ lại (backfill)
+    const userObjId = mongoose.Types.ObjectId.isValid(currentUserId)
+      ? new mongoose.Types.ObjectId(currentUserId)
+      : currentUserId;
+
+    const hydratedConversations = await Promise.all(
+      conversations.map(async (conv) => {
+        const formatted = formatConversationForUser(conv, currentUserId);
+        const hasText = Boolean(formatted.lastMessage?.text && String(formatted.lastMessage.text).trim());
+        if (!hasText) {
+          const latestMsg = await Message.findOne({
+            conversationId: conv._id,
+            deletedFor: { $nin: [userObjId, currentUserId] },
+          })
+            .populate("sender", SENDER_PUBLIC_SELECT)
+            .sort({ createdAt: -1 })
+            .lean();
+
+          if (latestMsg) {
+            const isRecalled = Boolean(latestMsg.isRevoked || latestMsg.isRecalled);
+            let fallbackText = isRecalled ? "Tin nhắn đã bị thu hồi" : (latestMsg.text || "").trim();
+            if (!fallbackText && !isRecalled) {
+              if (latestMsg.audioUrl || latestMsg.type === "audio") fallbackText = "🎤 Tin nhắn thoại";
+              else if (latestMsg.image || latestMsg.type === "image") fallbackText = "📷 Đã gửi một ảnh";
+              else if (latestMsg.fileUrl) fallbackText = `📎 ${fixUtf8FileName(latestMsg.fileName) || "Tập tin"}`;
+            }
+            if (fallbackText) {
+              formatted.lastMessage = {
+                text: fallbackText,
+                sender: latestMsg.sender || null,
+                type: latestMsg.type || "text",
+                audioUrl: latestMsg.audioUrl || "",
+                fileUrl: latestMsg.fileUrl || "",
+                fileName: fixUtf8FileName(latestMsg.fileName) || "",
+                isRecalled,
+                isRevoked: isRecalled,
+                createdAt: latestMsg.createdAt,
+              };
+              // Lưu lại lastMessage vào DB ở nền để lần sau không cần truy vấn bổ sung
+              Conversation.updateOne(
+                { _id: conv._id },
+                {
+                  $set: {
+                    lastMessage: {
+                      text: fallbackText,
+                      sender: latestMsg.sender?._id || latestMsg.sender || null,
+                      createdAt: latestMsg.createdAt,
+                    },
+                  },
+                },
+                { timestamps: false }
+              ).catch(() => {});
+            }
+          }
+        }
+        return formatted;
+      })
+    );
+
+    // Sắp xếp ưu tiên hội thoại thực sự có tin nhắn / chưa đọc và mới nhất trước khi khử trùng lặp 1-1
+    hydratedConversations.sort((a, b) => {
+      const aHasMsg = Boolean(a.lastMessage?.text && String(a.lastMessage.text).trim()) ? 1 : 0;
+      const bHasMsg = Boolean(b.lastMessage?.text && String(b.lastMessage.text).trim()) ? 1 : 0;
+      if (aHasMsg !== bHasMsg) return bHasMsg - aHasMsg;
+      const aTime = new Date(a.lastMessage?.createdAt || a.updatedAt || 0).getTime();
+      const bTime = new Date(b.lastMessage?.createdAt || b.updatedAt || 0).getTime();
+      return bTime - aTime;
+    });
+
     // Khử trùng lặp (Deduplicate) các đoạn chat 1-1 và ẩn đoạn chat đã bị user xóa (Messenger logic)
     const seenPartners = new Set();
     const uniqueConversations = [];
 
-    for (const conv of conversations) {
+    for (const conv of hydratedConversations) {
       // Messenger logic: Nếu currentUserId đã xóa đoạn chat này, chỉ hiển thị lại khi có tin nhắn mới sau thời điểm xóa
       const userClearEntry = conv.clearedBy?.find(
         (c) => String(c.userId) === currentUserId
@@ -71,17 +140,17 @@ exports.getConversations = async (req, res, next) => {
       }
 
       if (conv.isGroup) {
-        uniqueConversations.push(formatConversationForUser(conv, currentUserId));
+        uniqueConversations.push(conv);
       } else {
         const partner = conv.participants?.find(
           (p) => String(p._id || p.id) !== currentUserId
         );
         const partnerId = partner ? String(partner._id || partner.id) : null;
         if (!partnerId) {
-          uniqueConversations.push(formatConversationForUser(conv, currentUserId));
+          uniqueConversations.push(conv);
         } else if (!seenPartners.has(partnerId)) {
           seenPartners.add(partnerId);
-          uniqueConversations.push(formatConversationForUser(conv, currentUserId));
+          uniqueConversations.push(conv);
         }
       }
     }
@@ -237,17 +306,23 @@ exports.getOrCreateDirectConversation = async (req, res, next) => {
       : currentUserId;
     const u2 = new mongoose.Types.ObjectId(targetIdStr);
 
-    // Tìm kiếm cuộc trò chuyện 1-1 chính xác chứa cả 2 thành viên
-    let conversation = await Conversation.findOne({
+    // Tìm kiếm cuộc trò chuyện 1-1 chính xác chứa cả 2 thành viên (ưu tiên hội thoại đang hoạt động / có tin nhắn mới nhất)
+    const directCandidates = await Conversation.find({
       isGroup: false,
       participants: { $all: [u1, u2], $size: 2 },
     })
       .populate("participants", PARTICIPANT_PUBLIC_SELECT)
-      .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
+      .populate("lastMessage.sender", SENDER_PUBLIC_SELECT)
+      .sort({ "lastMessage.createdAt": -1, updatedAt: -1 });
+
+    let conversation =
+      directCandidates.find((c) => Boolean(c.lastMessage?.text && String(c.lastMessage.text).trim())) ||
+      directCandidates[0] ||
+      null;
 
     if (!conversation) {
       // Tìm dạng string fallback phòng trường hợp lưu dạng string
-      conversation = await Conversation.findOne({
+      const fallbackCandidates = await Conversation.find({
         isGroup: false,
         $and: [
           { participants: currentUserId },
@@ -256,7 +331,13 @@ exports.getOrCreateDirectConversation = async (req, res, next) => {
         ],
       })
         .populate("participants", PARTICIPANT_PUBLIC_SELECT)
-        .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
+        .populate("lastMessage.sender", SENDER_PUBLIC_SELECT)
+        .sort({ "lastMessage.createdAt": -1, updatedAt: -1 });
+
+      conversation =
+        fallbackCandidates.find((c) => Boolean(c.lastMessage?.text && String(c.lastMessage.text).trim())) ||
+        fallbackCandidates[0] ||
+        null;
     }
 
     if (!conversation) {

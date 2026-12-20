@@ -160,6 +160,10 @@ export default function BookShowcaseHome() {
 
   /* ── Chat state ────────────────────────────────────────────────────────── */
   const [conversations, setConversations] = useState([]);
+  const conversationsRef = useRef([]);
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
   const [friends, setFriends] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
@@ -652,6 +656,12 @@ export default function BookShowcaseHome() {
       }
     };
 
+    const handleSocketReconnect = () => {
+      syncSocketAuthAndRoom();
+      // Đồng bộ lại danh sách đoạn chat & số tin chưa đọc sau khi rớt mạng / server vừa khởi động lại
+      loadChatData();
+    };
+
     if (socket.connected) {
       syncSocketAuthAndRoom();
     }
@@ -723,9 +733,16 @@ export default function BookShowcaseHome() {
         }
       }
 
+      const existsInList = conversationsRef.current.some(
+        (c) => String(c._id) === String(conversationId)
+      );
+      if (!existsInList) {
+        loadChatData();
+        return;
+      }
       setConversations((prev) => {
         const idx = prev.findIndex((c) => String(c._id) === String(conversationId));
-        if (idx === -1) { loadChatData(); return prev; }
+        if (idx === -1) return prev;
         const updated = [...prev];
         const prevItem = updated[idx];
         const nextUnread = isViewingThisChat
@@ -741,6 +758,40 @@ export default function BookShowcaseHome() {
           updatedAt: isRecalled ? prevItem.updatedAt : new Date(),
         };
         if (isRecalled) return updated;
+        const [target] = updated.splice(idx, 1);
+        return [target, ...updated];
+      });
+    };
+    // Đồng bộ dự phòng: nếu chuông nhận notification:new loại MESSAGE mà đoạn chat chưa kịp cập nhật -> tự làm mới danh sách
+    const handleMessageNotifSync = (notif) => {
+      if (!notif || notif.type !== "MESSAGE") return;
+      const convIdMatch = notif.link?.match(/chat=([^&]+)/);
+      const targetConvId = convIdMatch ? String(convIdMatch[1]) : "";
+      if (!targetConvId || !conversationsRef.current.some((c) => String(c._id) === targetConvId)) {
+        loadChatData();
+        return;
+      }
+      const isViewingThisChat =
+        selectedBook === "chat" && String(activeChat?._id) === targetConvId;
+      setConversations((prev) => {
+        const idx = prev.findIndex((c) => String(c._id) === targetConvId);
+        if (idx === -1) return prev;
+        const updated = [...prev];
+        const prevItem = updated[idx];
+        const nextUnread = isViewingThisChat
+          ? 0
+          : Math.max(Number(prevItem.unreadCount || 0), Number(notif.unreadMessageCount || 1));
+        updated[idx] = {
+          ...prevItem,
+          lastMessage: {
+            ...(prevItem.lastMessage || {}),
+            text: notif.message || prevItem.lastMessage?.text || "",
+            sender: notif.sender || prevItem.lastMessage?.sender,
+            createdAt: notif.createdAt || new Date().toISOString(),
+          },
+          unreadCount: nextUnread,
+          updatedAt: new Date(),
+        };
         const [target] = updated.splice(idx, 1);
         return [target, ...updated];
       });
@@ -849,7 +900,8 @@ export default function BookShowcaseHome() {
       );
     };
 
-    socket.on("connect", syncSocketAuthAndRoom);
+    socket.on("connect", handleSocketReconnect);
+    socket.on("notification:new", handleMessageNotifSync);
     socket.on("friend:status-change", handleFriendStatus);
     socket.on("friend:accepted", handleFriendAccepted);
     socket.on("friend_accepted", handleFriendAccepted);
@@ -880,7 +932,8 @@ export default function BookShowcaseHome() {
       window.addEventListener("friend:removed", handleLocalFriendRemoved);
     }
     return () => {
-      socket.off("connect", syncSocketAuthAndRoom);
+      socket.off("connect", handleSocketReconnect);
+      socket.off("notification:new", handleMessageNotifSync);
       socket.off("friend:status-change", handleFriendStatus);
       socket.off("friend:accepted", handleFriendAccepted);
       socket.off("friend_accepted", handleFriendAccepted);
@@ -977,10 +1030,34 @@ export default function BookShowcaseHome() {
       setAttachedFile(null);
       setUploadError(null);
       if (res?.data?.message) {
+        const sentMsg = res.data.message;
         setChatMessages((prev) => {
-          const mId = res.data.message._id;
+          const mId = sentMsg._id;
           if (prev.some((m) => String(m._id) === String(mId))) return prev;
-          return [...prev, res.data.message];
+          return [...prev, sentMsg];
+        });
+        setConversations((prev) => {
+          const idx = prev.findIndex((c) => String(c._id) === String(activeChat._id));
+          if (idx === -1) return prev;
+          const updated = [...prev];
+          const previewText =
+            (sentMsg.text || payload.text || "").trim() ||
+            (sentMsg.fileUrl ? `📎 ${cleanFileName(sentMsg.fileName || payload.fileName || "Tập tin")}` : "");
+          updated[idx] = {
+            ...updated[idx],
+            lastMessage: {
+              text: previewText,
+              sender: sentMsg.sender || user,
+              type: sentMsg.type || "text",
+              fileUrl: sentMsg.fileUrl || "",
+              fileName: sentMsg.fileName || "",
+              createdAt: sentMsg.createdAt || new Date().toISOString(),
+            },
+            unreadCount: 0,
+            updatedAt: new Date(),
+          };
+          const [target] = updated.splice(idx, 1);
+          return [target, ...updated];
         });
       }
       setTimeout(() => scrollChatToBottom(true), 50);
@@ -1203,7 +1280,19 @@ export default function BookShowcaseHome() {
   const handleOpenDirectChat = async (friend) => {
     try {
       const res = await messagesApi.getOrCreateDirect(friend._id || friend.id);
-      if (res?.data?.conversation) setActiveChat(res.data.conversation);
+      const conv = res?.data?.conversation;
+      if (conv) {
+        setConversations((prev) => {
+          const exists = prev.some((c) => String(c._id) === String(conv._id));
+          if (exists) {
+            return prev.map((c) =>
+              String(c._id) === String(conv._id) ? { ...c, unreadCount: 0 } : c
+            );
+          }
+          return [{ ...conv, unreadCount: 0 }, ...prev];
+        });
+        setActiveChat({ ...conv, unreadCount: 0 });
+      }
     } catch { }
   };
 
