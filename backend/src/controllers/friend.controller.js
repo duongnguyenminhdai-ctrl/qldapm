@@ -27,10 +27,10 @@ const formatPublicFriend = (u) => ({
  */
 exports.sendFriendRequest = async (req, res, next) => {
   try {
-    const { email, recipientId, userId } = req.body;
+    const { email, recipientId, userId, targetUserId } = req.body;
     const currentUserId = req.user.id;
 
-    const targetId = recipientId || userId;
+    const targetId = recipientId || userId || targetUserId;
     let recipient = null;
 
     if (targetId) {

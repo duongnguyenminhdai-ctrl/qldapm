@@ -424,7 +424,7 @@ async function run() {
     const friendReqRes = await apiJson("/api/friends/request", {
       method: "POST",
       token: tokenA,
-      body: { targetUserId: String(userB._id) },
+      body: { recipientId: String(userB._id) },
     });
     assert.strictEqual(friendReqRes.status, 200);
     await pFriendReq;
@@ -552,7 +552,7 @@ async function run() {
     rtA.emit("chat:send-message", {
       roomCode,
       type: "audio",
-      audioUrl: "https://res.cloudinary.com/demo/video/upload/v1/virtual_study_room/room_voice.m4a",
+      audioUrl: `https://res.cloudinary.com/demo/video/upload/v1/virtual_study_room/u_${String(userA._id)}/room_voice.m4a`,
       duration: 6,
     });
     const roomVoiceMsg = await pRoomVoiceB;
@@ -588,7 +588,7 @@ async function run() {
     // Room Settings Update realtime
     const pSettingsB = waitForEvent(rtB, "room:settings-updated");
     const settingsRes = await apiJson(`/api/rooms/${roomCode}/settings`, {
-      method: "PUT",
+      method: "PATCH",
       token: tokenA,
       body: { title: "CI Updated Title", maxMembers: 15 },
     });
