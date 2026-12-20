@@ -19,6 +19,7 @@ const {
   cleanupRoomFiles,
   extractSafeCloudinaryPublicId,
   isOwnedCloudinaryAsset,
+  getCloudinaryAssetOwner,
 } = require("../utils/roomCleanup");
 const cloudinary = require("../config/cloudinary");
 const { createAndSendNotification, sendNotificationToMultiple } = require("../services/notification.service");
@@ -2350,6 +2351,9 @@ const initSocket = (io) => {
             isLocked: Boolean(currentRoom.isLocked),
             pinnedItem: roomState.pinnedItem,
           });
+          // Đồng bộ lại tin nhắn (bao gồm các tin nhắn/bình chọn vừa thu hồi khi thiết bị tạm ngủ) và thông báo phòng
+          socket.emit("chat:sync-messages", roomState.messages || []);
+          socket.emit("room:notifications-sync", roomState.notifications || []);
         }
       } catch (err) {
         console.error("[Socket] Lỗi xử lý room:request-members-sync:", err.message);
@@ -2725,7 +2729,7 @@ const initSocket = (io) => {
 
     /**
      * Sự kiện: chat:send-message
-     * payload: { roomCode, text, file }
+     * payload: { roomCode, text, file, type, audioUrl, duration, replyTo }
      */
     socket.on("chat:send-message", async (data) => {
       try {
@@ -2733,6 +2737,8 @@ const initSocket = (io) => {
         const callerId = await verifySocketAuth();
         if (!roomCode || !callerId || !isAuthorizedForRoom(roomCode)) return;
         const text = (data?.text || "").trim();
+        const rawAudioUrl = typeof data?.audioUrl === "string" ? data.audioUrl.trim() : "";
+        const duration = Math.max(0, Math.min(600, Math.round(Number(data?.duration) || 0)));
         const file = data?.file || (data?.fileUrl ? {
           fileUrl: data.fileUrl,
           fileName: data.fileName || "Tài liệu",
@@ -2743,11 +2749,21 @@ const initSocket = (io) => {
         if (file && file.fileUrl && !/^https?:\/\//i.test(String(file.fileUrl).trim())) {
           return;
         }
+        if (rawAudioUrl && !/^https?:\/\//i.test(rawAudioUrl)) {
+          return;
+        }
+        if (rawAudioUrl) {
+          const audioOwner = getCloudinaryAssetOwner(rawAudioUrl);
+          if (audioOwner && String(audioOwner) !== String(callerId)) {
+            return;
+          }
+        }
         if (file && file.fileName) {
           file.fileName = fixUtf8FileName(file.fileName);
         }
 
-        if (!text && !file) return;
+        const isVoice = Boolean(rawAudioUrl || data?.type === "audio");
+        if (!text && !file && !rawAudioUrl) return;
 
         const roomState = getOrCreateRoomState(roomCode);
         const user = socket.userData;
@@ -2767,7 +2783,10 @@ const initSocket = (io) => {
 
         const newMsg = {
           id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          type: isVoice ? "audio" : "text",
           text,
+          audioUrl: rawAudioUrl || "",
+          duration: isVoice ? Math.max(1, duration) : 0,
           file: file || null,
           replyTo,
           author: user?.name || "Người dùng",
@@ -2789,6 +2808,22 @@ const initSocket = (io) => {
         }
 
         io.to(roomCode).emit("chat:new-message", newMsg);
+
+        if (isVoice && rawAudioUrl) {
+          const voiceNotif = {
+            id: `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            messageId: newMsg.id,
+            type: "CHAT_MESSAGE",
+            senderId: String(user?.id || user?._id || socket.id),
+            senderName: user?.name || "Người dùng",
+            senderAvatar: user?.avatar || "",
+            title: `Tin nhắn thoại từ ${user?.name || "Thành viên"}`,
+            message: "🎤 Đã gửi một tin nhắn thoại",
+            createdAt: new Date().toISOString(),
+          };
+          addRoomNotification(roomCode, voiceNotif, io);
+          return;
+        }
 
         // Lưu metadata vào RoomFile nếu có đính kèm file
         if (file && file.fileUrl) {
@@ -2815,6 +2850,7 @@ const initSocket = (io) => {
               // Bắn thông báo realtime tới phòng học (chỉ tồn tại trong phiên phòng học)
               const fileNotif = {
                 id: `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                messageId: newMsg.id,
                 type: file.fileType === "image" ? "IMAGE_SHARED" : "FILE_SHARED",
                 senderId: String(senderUserId || socket.id),
                 senderName: user?.name || "Thành viên",
@@ -2835,6 +2871,7 @@ const initSocket = (io) => {
           // Tin nhắn văn bản thông thường
           const chatNotif = {
             id: `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            messageId: newMsg.id,
             type: "CHAT_MESSAGE",
             senderId: String(user?.id || user?._id || socket.id),
             senderName: user?.name || "Người dùng",
@@ -2906,42 +2943,47 @@ const initSocket = (io) => {
           }
 
           // BẢO MẬT: Chỉ xóa tệp Cloudinary thuộc quyền sở hữu của chính người gửi và không còn tham chiếu nơi khác
-          const mediaToDelete = [message.fileUrl, message.image, message.audioUrl].filter(Boolean);
-          for (const mediaUrl of mediaToDelete) {
-            try {
-              const fileInfo = extractSafeCloudinaryPublicId(mediaUrl, currentUserId);
-              if (fileInfo?.publicId && cloudinary?.uploader) {
-                const [otherMsgRef, avatarRef] = await Promise.all([
-                  Message.exists({
-                    _id: { $ne: message._id },
-                    $or: [{ fileUrl: mediaUrl }, { image: mediaUrl }, { audioUrl: mediaUrl }],
-                  }),
-                  User.exists({ avatar: mediaUrl }),
-                ]);
-                if (!otherMsgRef && !avatarRef) {
-                  await cloudinary.uploader.destroy(fileInfo.publicId, {
-                    resource_type: fileInfo.resourceType || "auto",
-                    invalidate: true,
-                  });
+          if (!message.isRevoked && !message.isRecalled) {
+            const mediaToDelete = [message.fileUrl, message.image, message.audioUrl].filter(Boolean);
+            for (const mediaUrl of mediaToDelete) {
+              try {
+                const fileInfo = extractSafeCloudinaryPublicId(mediaUrl, currentUserId);
+                if (fileInfo?.publicId && cloudinary?.uploader) {
+                  const [otherMsgRef, avatarRef] = await Promise.all([
+                    Message.exists({
+                      _id: { $ne: message._id },
+                      $or: [{ fileUrl: mediaUrl }, { image: mediaUrl }, { audioUrl: mediaUrl }],
+                    }),
+                    User.exists({ avatar: mediaUrl }),
+                  ]);
+                  if (!otherMsgRef && !avatarRef) {
+                    await cloudinary.uploader.destroy(fileInfo.publicId, {
+                      resource_type: fileInfo.resourceType || "auto",
+                      invalidate: true,
+                    });
+                  }
                 }
+              } catch (cErr) {
+                console.warn("[Socket recall] Lỗi xóa Cloudinary:", cErr.message);
               }
-            } catch (cErr) {
-              console.warn("[Socket recall] Lỗi xóa Cloudinary:", cErr.message);
             }
-          }
 
-          message.isRevoked = true;
-          message.revokedAt = new Date();
-          message.isRecalled = true;
-          message.recalledAt = new Date();
-          message.text = "";
-          message.image = "";
-          message.audioUrl = "";
-          message.fileUrl = "";
-          message.fileName = "";
-          message.fileType = "";
-          message.fileSize = 0;
-          await message.save();
+            const revokedAt = new Date();
+            message.isRevoked = true;
+            message.revokedAt = revokedAt;
+            message.isRecalled = true;
+            message.recalledAt = revokedAt;
+            message.text = "";
+            message.image = "";
+            message.audioUrl = "";
+            message.duration = 0;
+            message.fileUrl = "";
+            message.fileName = "";
+            message.fileType = "";
+            message.fileSize = 0;
+            message.reactions = [];
+            await message.save();
+          }
 
           const populatedMessage = await Message.findById(message._id).populate(
             "sender",
@@ -2949,17 +2991,19 @@ const initSocket = (io) => {
           );
 
           const conv = await Conversation.findById(convId);
+          let isLatestMessage = false;
           if (conv) {
             const latestMessage = await Message.findOne({
               conversationId: convId,
             }).sort({ createdAt: -1 });
 
             if (latestMessage) {
-              let lastText =
-                latestMessage.isRevoked || latestMessage.isRecalled
-                  ? "Tin nhắn đã bị thu hồi"
-                  : latestMessage.text;
-              if (!lastText && !latestMessage.isRevoked && !latestMessage.isRecalled) {
+              isLatestMessage = String(latestMessage._id) === String(message._id);
+              const isLatestRecalled = Boolean(latestMessage.isRevoked || latestMessage.isRecalled);
+              let lastText = isLatestRecalled
+                ? "Tin nhắn đã bị thu hồi"
+                : latestMessage.text;
+              if (!lastText && !isLatestRecalled) {
                 if (latestMessage.audioUrl) lastText = "🎤 [Tin nhắn thoại]";
                 else if (latestMessage.image) lastText = "[Hình ảnh]";
                 else if (latestMessage.fileUrl)
@@ -2972,28 +3016,54 @@ const initSocket = (io) => {
               };
               await conv.save();
             }
+
+            if (isLatestMessage) {
+              Notification.updateMany(
+                {
+                  type: "MESSAGE",
+                  sender: currentUserId,
+                  link: `/dashboard?chat=${convId}`,
+                },
+                { $set: { message: "Tin nhắn đã bị thu hồi" } }
+              ).catch(() => {});
+            }
           }
 
           const payload = {
-            messageId: message._id,
+            messageId: String(message._id),
             conversationId: convId,
+            isRevoked: true,
+            isRecalled: true,
+            revokedAt: message.revokedAt,
+            recalledAt: message.recalledAt,
+            recalledBy: String(currentUserId),
+            isLatestMessage,
+            lastMessage: conv?.lastMessage || null,
             message: populatedMessage,
           };
 
-          io.to(`conversation:${convId}`).emit("chat:message-revoked", payload);
-          io.to(`conversation:${convId}`).emit("chat:message-recalled", payload);
-          io.to(String(convId)).emit("chat:message-revoked", payload);
-          io.to(String(convId)).emit("chat:message-recalled", payload);
+          const convUpdatePayload = {
+            conversationId: convId,
+            lastMessage: conv?.lastMessage || null,
+            isRecalled: isLatestMessage,
+          };
+
+          for (const targetRoom of [`conversation:${convId}`, String(convId)]) {
+            io.to(targetRoom).emit("chat:message-revoked", payload);
+            io.to(targetRoom).emit("chat:message-recalled", payload);
+            io.to(targetRoom).emit("message:recalled", payload);
+            io.to(targetRoom).emit("message_recalled", payload);
+          }
 
           if (conv && Array.isArray(conv.participants)) {
             conv.participants.forEach((pId) => {
               const uidStr = String(pId?._id || pId);
               io.to(`user:${uidStr}`).emit("chat:message-revoked", payload);
               io.to(`user:${uidStr}`).emit("chat:message-recalled", payload);
-              io.to(`user:${uidStr}`).emit("chat:conversation-updated", {
-                conversationId: conv._id,
-                lastMessage: conv.lastMessage,
-              });
+              io.to(`user:${uidStr}`).emit("message:recalled", payload);
+              io.to(`user:${uidStr}`).emit("message_recalled", payload);
+              io.to(`user:${uidStr}`).emit("chat:conversation-updated", convUpdatePayload);
+              io.to(`user:${uidStr}`).emit("conversation:updated", convUpdatePayload);
             });
           }
 
@@ -3007,7 +3077,7 @@ const initSocket = (io) => {
         }
 
         const roomState = getOrCreateRoomState(roomCode);
-        const msg = roomState.messages.find((m) => m.id === messageId);
+        const msg = roomState.messages.find((m) => String(m.id) === String(messageId));
         if (!msg) {
           return cb({ success: false, message: "Không tìm thấy tin nhắn hoặc tin nhắn đã bị xóa." });
         }
@@ -3044,8 +3114,29 @@ const initSocket = (io) => {
 
         const fileData = msg.file || (msg.fileUrl ? { fileUrl: msg.fileUrl, fileName: msg.fileName } : null);
         const recalledFileUrl = fileData?.fileUrl || null;
+        const recalledAudioUrl = msg.audioUrl || null;
 
-        // 1. Nếu có tệp đính kèm / hình ảnh -> Chỉ xóa trên Cloudinary nếu tệp thuộc sở hữu chính người gửi file
+        // 1a. Nếu là tin nhắn thoại trong phòng -> Xóa file âm thanh Cloudinary thuộc sở hữu người gửi
+        if (recalledAudioUrl && senderUserId && cloudinary?.uploader) {
+          try {
+            const parsedAudio = extractSafeCloudinaryPublicId(recalledAudioUrl, senderUserId);
+            if (parsedAudio?.publicId) {
+              const otherMsgRef = await Message.exists({
+                $or: [{ audioUrl: recalledAudioUrl }, { fileUrl: recalledAudioUrl }],
+              });
+              if (!otherMsgRef) {
+                await cloudinary.uploader.destroy(parsedAudio.publicId, {
+                  resource_type: parsedAudio.resourceType || "video",
+                  invalidate: true,
+                });
+              }
+            }
+          } catch (audioErr) {
+            console.warn("[RecallMessage] Lỗi dọn voice Cloudinary:", audioErr.message);
+          }
+        }
+
+        // 1b. Nếu có tệp đính kèm / hình ảnh -> Chỉ xóa trên Cloudinary nếu tệp thuộc sở hữu chính người gửi file
         if (recalledFileUrl) {
           try {
             const filesToDelete = await RoomFile.find({
@@ -3073,7 +3164,9 @@ const initSocket = (io) => {
                   f.fileUrl ? User.exists({ avatar: f.fileUrl }) : Promise.resolve(null),
                 ]);
                 if (!otherRoomRef && !avatarRef) {
-                  const resType = resourceType || (f.fileType === "image" ? "image" : "raw");
+                  const resType =
+                    resourceType ||
+                    (f.fileType === "image" ? "image" : f.fileType === "audio" ? "video" : "raw");
                   await cloudinary.uploader.destroy(publicId, { resource_type: resType });
                   console.log(`[RecallMessage] Đã xóa Cloudinary: ${publicId} (${resType})`);
                 }
@@ -3101,12 +3194,40 @@ const initSocket = (io) => {
         const pollId = msg.poll?.id || (msg.type === "poll" ? msg.id : null);
 
         msg.isRecalled = true;
+        msg.isRevoked = true;
         msg.recalledAt = recalledAt;
         msg.recalledBy = recalledByName;
         msg.text = msg.type === "poll" || msg.poll ? "Bình chọn này đã được thu hồi" : "";
+        msg.audioUrl = "";
+        msg.duration = 0;
         msg.file = null;
         msg.fileUrl = null;
         msg.fileName = null;
+        msg.fileType = null;
+        msg.fileSize = 0;
+
+        // Cập nhật trích dẫn trả lời (replyTo) của các tin nhắn sau nếu đang trỏ tới tin nhắn vừa thu hồi
+        roomState.messages.forEach((otherMsg) => {
+          if (otherMsg?.replyTo && String(otherMsg.replyTo.messageId) === String(msg.id)) {
+            otherMsg.replyTo = {
+              ...otherMsg.replyTo,
+              contentPreview: "Tin nhắn đã bị thu hồi",
+              isRecalled: true,
+            };
+          }
+        });
+
+        // Tự động gỡ ghim nếu tin nhắn / tệp bị thu hồi đang được ghim trên đầu khung chat
+        let unpinned = false;
+        if (
+          roomState.pinnedItem &&
+          (String(roomState.pinnedItem.id) === String(msg.id) ||
+            (recalledFileUrl && roomState.pinnedItem.fileUrl === recalledFileUrl))
+        ) {
+          roomState.pinnedItem = null;
+          unpinned = true;
+          io.to(roomCode).emit("chat:item-unpinned", { roomCode, messageId: msg.id });
+        }
 
         if (msg.poll) {
           msg.poll.isRecalled = true;
@@ -3130,30 +3251,26 @@ const initSocket = (io) => {
         // 3. Broadcast sự kiện thu hồi realtime tới tất cả mọi người trong phòng
         const recallPayload = {
           roomCode,
-          messageId: msg.id,
-          pollId: pollId || undefined,
+          messageId: String(msg.id),
+          pollId: pollId ? String(pollId) : undefined,
           recalledBy: recalledByName,
           recalledAt,
           fileUrl: recalledFileUrl,
           isPoll: Boolean(pollId),
+          isRecalled: true,
+          isRevoked: true,
+          unpinned,
         };
 
         io.to(roomCode).emit("chat:message-recalled", recallPayload);
+        io.to(roomCode).emit("chat:message-revoked", recallPayload);
         io.to(roomCode).emit("message_recalled", recallPayload);
+        io.to(roomCode).emit("message:recalled", recallPayload);
         if (pollId) {
-          io.to(roomCode).emit("poll_recalled", {
-            pollId,
-            messageId: msg.id,
-            recalledBy: recalledByName,
-            recalledAt,
-          });
-          io.to(roomCode).emit("poll:recalled", {
-            pollId,
-            messageId: msg.id,
-            recalledBy: recalledByName,
-            recalledAt,
-          });
+          io.to(roomCode).emit("poll_recalled", recallPayload);
+          io.to(roomCode).emit("poll:recalled", recallPayload);
           io.to(roomCode).emit("poll:vote-updated", {
+            roomCode,
             pollId,
             isRecalled: true,
             options: [],
@@ -3161,6 +3278,7 @@ const initSocket = (io) => {
             poll: msg.poll,
           });
           io.to(roomCode).emit("poll_updated", {
+            roomCode,
             pollId,
             isRecalled: true,
             options: [],
@@ -3169,15 +3287,26 @@ const initSocket = (io) => {
           });
         }
 
-        // 4. Đồng thời loại bỏ thông báo tương ứng trong session notifications nếu có
+        // 4. Loại bỏ thông báo tương ứng trong session notifications & phát realtime tới chuông thông báo phòng
         if (roomState.notifications && roomState.notifications.length > 0) {
+          const beforeLen = roomState.notifications.length;
           roomState.notifications = roomState.notifications.filter((n) => {
+            if (n.messageId && String(n.messageId) === String(msg.id)) return false;
+            if (pollId && n.pollId && String(n.pollId) === String(pollId)) return false;
             if (recalledFileUrl && n.fileUrl === recalledFileUrl) return false;
             return true;
           });
+          if (roomState.notifications.length !== beforeLen) {
+            io.to(roomCode).emit("room:notification-removed", {
+              roomCode,
+              messageId: String(msg.id),
+              pollId: pollId ? String(pollId) : undefined,
+              fileUrl: recalledFileUrl || undefined,
+            });
+          }
         }
 
-        return cb({ success: true, message: "Đã thu hồi tin nhắn thành công." });
+        return cb({ success: true, message: "Đã thu hồi tin nhắn thành công.", payload: recallPayload });
       } catch (err) {
         console.error("[Socket] Lỗi chat:recall-message:", err.message);
         return cb({ success: false, message: "Không thể thu hồi tin nhắn: " + err.message });
@@ -4106,6 +4235,8 @@ const initSocket = (io) => {
         // Bắn room notification
         const pollNotif = {
           id: `rn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          messageId: pollId,
+          pollId,
           type: "CHAT_MESSAGE",
           senderId: String(user?.id || user?._id || socket.id),
           senderName: user?.name || "Người dùng",
@@ -4377,11 +4508,13 @@ const initSocket = (io) => {
         }
 
         const roomState = getOrCreateRoomState(roomCode);
-        let poll = pollId ? roomState.polls.get(pollId) : null;
+        const pollIdStr = pollId ? String(pollId) : "";
+        const messageIdStr = messageId ? String(messageId) : "";
+        let poll = pollIdStr ? roomState.polls.get(pollIdStr) : null;
         let msg = roomState.messages.find(
           (m) =>
-            (messageId && m.id === messageId) ||
-            (pollId && (m.id === pollId || m.poll?.id === pollId))
+            (messageIdStr && String(m.id) === messageIdStr) ||
+            (pollIdStr && (String(m.id) === pollIdStr || String(m.poll?.id || "") === pollIdStr))
         );
 
         if (!poll && msg?.poll) {
@@ -4441,6 +4574,7 @@ const initSocket = (io) => {
 
         if (msg) {
           msg.isRecalled = true;
+          msg.isRevoked = true;
           msg.recalledAt = recalledAt;
           msg.recalledBy = recalledByName;
           msg.text = "Bình chọn này đã được thu hồi";
@@ -4462,36 +4596,70 @@ const initSocket = (io) => {
           p.totalVotes = 0;
         }
 
+        // Gỡ ghim nếu poll vừa thu hồi đang được ghim
+        if (
+          roomState.pinnedItem &&
+          (String(roomState.pinnedItem.id) === String(effectiveMsgId) ||
+            String(roomState.pinnedItem.id) === String(effectivePollId))
+        ) {
+          roomState.pinnedItem = null;
+          io.to(roomCode).emit("chat:item-unpinned", { roomCode, messageId: String(effectiveMsgId) });
+        }
+
+        // Dọn thông báo tạo poll trong chuông phòng học
+        if (roomState.notifications && roomState.notifications.length > 0) {
+          const beforeLen = roomState.notifications.length;
+          roomState.notifications = roomState.notifications.filter((n) => {
+            if (n.messageId && (String(n.messageId) === String(effectiveMsgId) || String(n.messageId) === String(effectivePollId))) {
+              return false;
+            }
+            if (n.pollId && String(n.pollId) === String(effectivePollId)) return false;
+            return true;
+          });
+          if (roomState.notifications.length !== beforeLen) {
+            io.to(roomCode).emit("room:notification-removed", {
+              roomCode,
+              messageId: String(effectiveMsgId),
+              pollId: String(effectivePollId),
+            });
+          }
+        }
+
         const broadcastPayload = {
           roomCode,
-          pollId: effectivePollId,
-          messageId: effectiveMsgId,
+          pollId: String(effectivePollId),
+          messageId: String(effectiveMsgId),
           recalledBy: recalledByName,
           recalledAt,
           isPoll: true,
           isRecalled: true,
+          isRevoked: true,
         };
 
         io.to(roomCode).emit("chat:message-recalled", broadcastPayload);
+        io.to(roomCode).emit("chat:message-revoked", broadcastPayload);
         io.to(roomCode).emit("message_recalled", broadcastPayload);
+        io.to(roomCode).emit("message:recalled", broadcastPayload);
         io.to(roomCode).emit("poll_recalled", broadcastPayload);
         io.to(roomCode).emit("poll:recalled", broadcastPayload);
         io.to(roomCode).emit("poll:vote-updated", {
-          pollId: effectivePollId,
+          roomCode,
+          pollId: String(effectivePollId),
           isRecalled: true,
           options: [],
           totalVotes: 0,
           poll,
         });
         io.to(roomCode).emit("poll_updated", {
-          pollId: effectivePollId,
+          roomCode,
+          pollId: String(effectivePollId),
           isRecalled: true,
           options: [],
           totalVotes: 0,
           poll,
         });
 
-        return cb({ success: true, message: "Đã thu hồi bình chọn thành công." });
+        return cb({ success: true, message: "Đã thu hồi bình chọn thành công.", payload: broadcastPayload });
       } catch (err) {
         console.error("[Socket] Lỗi poll:recall:", err.message);
         return cb({ success: false, message: err.message });

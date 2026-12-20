@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck, Hourglass, ArrowLeft, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { connectSocket } from "@/lib/socket";
+import { getAuthToken } from "@/lib/api";
 
 /**
  * WaitingLobby - Màn hình phòng chờ xét duyệt (Google Meet style)
@@ -41,15 +42,13 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
 
     if (!socket || !userId || !roomCode) return;
 
-    // Xác thực danh tính trước
-    socket.emit("user:authenticate", { userId });
-
-    // Chỉ phát tín hiệu yêu cầu vào phòng chờ 1 lần duy nhất trong phiên chờ
-    if (!hasRequestedRef.current) {
-      hasRequestedRef.current = true;
+    const syncAuthAndRequest = () => {
+      const token = getAuthToken();
+      socket.emit("user:authenticate", { userId, token });
       socket.emit("room:request-join", {
         roomCode,
         roomId: roomCode,
+        token,
         user: {
           id: userId,
           _id: userId,
@@ -58,7 +57,16 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
           avatar: user?.avatar || "",
         },
       });
+    };
+
+    // Gửi yêu cầu ngay khi đang kết nối và tự đăng ký lại khi socket reconnect (mobile 4G)
+    if (!hasRequestedRef.current || socket.connected) {
+      hasRequestedRef.current = true;
+      if (socket.connected) {
+        syncAuthAndRequest();
+      }
     }
+    socket.on("connect", syncAuthAndRequest);
 
     // Lắng nghe khi được chủ phòng duyệt
     const handleApproved = ({ roomCode: approvedCode } = {}) => {
@@ -108,6 +116,7 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
     socket.on("room:check-rejection", handleCheckRejection);
 
     return () => {
+      socket.off("connect", syncAuthAndRequest);
       socket.off("room:join-approved", handleApproved);
       socket.off("room:check-approval", handleCheckApproval);
       socket.off("room:join-rejected", handleRejected);

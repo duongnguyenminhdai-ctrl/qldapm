@@ -385,6 +385,246 @@ async function run() {
     assert.strictEqual(leaveAck.success, true, "Host User A must leave room cleanly via socket");
     socketA.disconnect();
 
+    // 9. Full Multi-Client E2E Realtime Suite (Friends, DM + Voice + Reaction + Recall, Room Approval + Chat + Voice + Pin + Reply + Recall + Poll + Settings + Whiteboard + Pomodoro)
+    const waitForEvent = (sock, eventName, timeoutMs = 4000, predicate = null) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          sock.off(eventName, handler);
+          reject(new Error(`Timed out waiting for socket event "${eventName}"`));
+        }, timeoutMs);
+        const handler = (payload) => {
+          if (predicate && !predicate(payload)) return;
+          clearTimeout(timer);
+          sock.off(eventName, handler);
+          resolve(payload);
+        };
+        sock.on(eventName, handler);
+      });
+
+    // Re-login User B after restore so we have a live valid JWT
+    const reloginB = await apiJson("/api/auth/login", {
+      method: "POST",
+      body: { email: "ci-user-b@studyroom.test", password: userBPassword },
+    });
+    assert.strictEqual(reloginB.status, 200);
+    const freshTokenB = reloginB.data.data.token;
+
+    const rtA = io(BASE_URL, { auth: { token: tokenA }, transports: ["websocket"], reconnection: false });
+    const rtB = io(BASE_URL, { auth: { token: freshTokenB }, transports: ["websocket"], reconnection: false });
+    await Promise.all([
+      new Promise((res, rej) => { rtA.on("connect", res); rtA.on("connect_error", rej); setTimeout(() => rej(new Error("rtA timeout")), 5000); }),
+      new Promise((res, rej) => { rtB.on("connect", res); rtB.on("connect_error", rej); setTimeout(() => rej(new Error("rtB timeout")), 5000); }),
+    ]);
+    rtA.emit("user:authenticate", { userId: String(userA._id), token: tokenA });
+    rtB.emit("user:authenticate", { userId: String(userB._id), token: freshTokenB });
+    await new Promise((r) => setTimeout(r, 200));
+
+    // 9a. Friend Request + Accept realtime
+    const pFriendReq = waitForEvent(rtB, "friend:request-received");
+    const friendReqRes = await apiJson("/api/friends/request", {
+      method: "POST",
+      token: tokenA,
+      body: { targetUserId: String(userB._id) },
+    });
+    assert.strictEqual(friendReqRes.status, 200);
+    await pFriendReq;
+
+    const pFriendAccA = waitForEvent(rtA, "friend:accepted");
+    const pFriendStatusB = waitForEvent(rtB, "friend_status_updated");
+    const friendAccRes = await apiJson("/api/friends/accept", {
+      method: "POST",
+      token: freshTokenB,
+      body: { fromUserId: String(userA._id) },
+    });
+    assert.strictEqual(friendAccRes.status, 200);
+    await Promise.all([pFriendAccA, pFriendStatusB]);
+
+    // 9b. DM Conversation + Text + Voice + Reaction + Recall realtime
+    const pConvCreatedB = waitForEvent(rtB, "chat:conversation-created");
+    const directConvRes = await apiJson("/api/messages/direct", {
+      method: "POST",
+      token: tokenA,
+      body: { friendId: String(userB._id) },
+    });
+    assert.strictEqual(directConvRes.status, 200);
+    const convId = String(directConvRes.data.data.conversation._id);
+    await pConvCreatedB;
+    rtA.emit("conversation:join", { conversationId: convId });
+    rtB.emit("conversation:join", { conversationId: convId });
+    await new Promise((r) => setTimeout(r, 150));
+
+    const pDmMsgB = waitForEvent(rtB, "chat:message");
+    const pDmConvUpdB = waitForEvent(rtB, "conversation:updated");
+    const dmTextRes = await apiJson("/api/messages/send", {
+      method: "POST",
+      token: tokenA,
+      body: { conversationId: convId, text: "Hello realtime DM" },
+    });
+    assert.strictEqual(dmTextRes.status, 201);
+    const [dmMsgPayload] = await Promise.all([pDmMsgB, pDmConvUpdB]);
+    assert.strictEqual(dmMsgPayload.text, "Hello realtime DM");
+
+    const pVoiceB = waitForEvent(rtB, "new_voice_message");
+    const dmVoiceRes = await apiJson("/api/messages/send", {
+      method: "POST",
+      token: tokenA,
+      body: {
+        conversationId: convId,
+        type: "audio",
+        audioUrl: "https://res.cloudinary.com/demo/video/upload/v1/virtual_study_room/test_voice.webm",
+        duration: 4,
+      },
+    });
+    assert.strictEqual(dmVoiceRes.status, 201);
+    const voiceMsgId = String(dmVoiceRes.data.data.message._id);
+    const voicePayload = await pVoiceB;
+    assert.strictEqual(voicePayload.type, "audio");
+    assert.strictEqual(voicePayload.duration, 4);
+
+    const pReactA = waitForEvent(rtA, "message:reaction");
+    const reactRes = await apiJson(`/api/messages/${voiceMsgId}/react`, {
+      method: "POST",
+      token: freshTokenB,
+      body: { emoji: "🔥" },
+    });
+    assert.strictEqual(reactRes.status, 200);
+    const reactPayload = await pReactA;
+    assert.strictEqual(String(reactPayload.messageId), voiceMsgId);
+
+    const pRevokedB = waitForEvent(rtB, "chat:message-revoked");
+    const pRecalledAliasB = waitForEvent(rtB, "message:recalled");
+    const pConvRevokedB = waitForEvent(rtB, "chat:conversation-updated");
+    const revokeRes = await apiJson(`/api/messages/${voiceMsgId}/revoke`, {
+      method: "PATCH",
+      token: tokenA,
+    });
+    assert.strictEqual(revokeRes.status, 200);
+    const [revokedP, recalledAliasP, convRevokedP] = await Promise.all([pRevokedB, pRecalledAliasB, pConvRevokedB]);
+    assert.strictEqual(String(revokedP.messageId), voiceMsgId);
+    assert.strictEqual(String(recalledAliasP.messageId), voiceMsgId);
+    assert.strictEqual(revokedP.isRecalled, true);
+    assert.strictEqual(revokedP.message.audioUrl, "");
+    assert.strictEqual(convRevokedP.lastMessage.text, "Tin nhắn đã bị thu hồi");
+
+    // 9c. Room Approval Lobby + Chat + Pin + Reply + Recall + Room Voice + Poll + Settings + Whiteboard + Pomodoro
+    const joinHostAck = await new Promise((resolve) => rtA.emit("join-room", { roomCode }, resolve));
+    assert.strictEqual(joinHostAck.success, true);
+
+    const pJoinReqHost = waitForEvent(rtA, "room:join-requested");
+    rtB.emit("room:request-join", { roomCode, token: freshTokenB });
+    await pJoinReqHost;
+
+    const pApprovedB = waitForEvent(rtB, "room:join-approved");
+    rtA.emit("room:handle-join-request", { roomCode, targetUserId: String(userB._id), action: "APPROVE" });
+    await pApprovedB;
+
+    const joinMemberAck = await new Promise((resolve) => rtB.emit("join-room", { roomCode }, resolve));
+    assert.strictEqual(joinMemberAck.success, true);
+
+    // Text message + Reply + Pin + Recall (must unpin & mask replyTo & emit notification-removed)
+    const pRoomMsgB = waitForEvent(rtB, "chat:new-message", 4000, (m) => m.text === "Pin me then recall");
+    rtA.emit("chat:send-message", { roomCode, text: "Pin me then recall" });
+    const roomMsg = await pRoomMsgB;
+
+    const pPinnedB = waitForEvent(rtB, "chat:item-pinned");
+    rtA.emit("chat:pin-item", { roomCode, item: { id: roomMsg.id, type: "message", text: roomMsg.text, senderName: "CI User A" } });
+    await pPinnedB;
+
+    const pReplyA = waitForEvent(rtA, "chat:new-message", 4000, (m) => m.text === "Replying to pinned");
+    rtB.emit("chat:send-message", {
+      roomCode,
+      text: "Replying to pinned",
+      replyTo: { messageId: roomMsg.id, senderName: "CI User A", contentPreview: roomMsg.text },
+    });
+    await pReplyA;
+
+    const pRoomRecalledB = waitForEvent(rtB, "chat:message-recalled", 4000, (p) => String(p.messageId) === String(roomMsg.id));
+    const pUnpinnedB = waitForEvent(rtB, "chat:item-unpinned");
+    const pNotifRemovedB = waitForEvent(rtB, "room:notification-removed");
+    const recallRoomAck = await new Promise((resolve) =>
+      rtA.emit("chat:recall-message", { roomCode, messageId: roomMsg.id }, resolve)
+    );
+    assert.strictEqual(recallRoomAck.success, true);
+    await Promise.all([pRoomRecalledB, pUnpinnedB, pNotifRemovedB]);
+
+    // Room Voice message + Recall realtime
+    const pRoomVoiceB = waitForEvent(rtB, "chat:new-message", 4000, (m) => m.type === "audio");
+    rtA.emit("chat:send-message", {
+      roomCode,
+      type: "audio",
+      audioUrl: "https://res.cloudinary.com/demo/video/upload/v1/virtual_study_room/room_voice.m4a",
+      duration: 6,
+    });
+    const roomVoiceMsg = await pRoomVoiceB;
+    assert.strictEqual(roomVoiceMsg.type, "audio");
+    assert.strictEqual(roomVoiceMsg.duration, 6);
+
+    const pRoomVoiceRecalledB = waitForEvent(rtB, "chat:message-recalled", 4000, (p) => String(p.messageId) === String(roomVoiceMsg.id));
+    const recallVoiceAck = await new Promise((resolve) =>
+      rtA.emit("chat:recall-message", { roomCode, messageId: roomVoiceMsg.id }, resolve)
+    );
+    assert.strictEqual(recallVoiceAck.success, true);
+    await pRoomVoiceRecalledB;
+
+    // Room Quick Poll Create + Vote + Recall realtime
+    const pPollCreatedB = waitForEvent(rtB, "chat:new-message", 4000, (m) => m.type === "poll");
+    const pollAck = await new Promise((resolve) =>
+      rtA.emit("chat:create-poll", { roomCode, question: "Học tiếp hay nghỉ?", options: ["Học tiếp", "Nghỉ 5p"] }, resolve)
+    );
+    assert.strictEqual(pollAck.success, true);
+    const pollMsg = await pPollCreatedB;
+
+    const pPollVoteA = waitForEvent(rtA, "poll:vote-updated");
+    rtB.emit("poll:vote", { roomCode, pollId: pollMsg.poll.id, optionIndex: 0 });
+    await pPollVoteA;
+
+    const pPollRecalledB = waitForEvent(rtB, "poll:recalled");
+    const pollRecallAck = await new Promise((resolve) =>
+      rtA.emit("chat:recall-poll", { roomCode, messageId: pollMsg.id, pollId: pollMsg.poll.id }, resolve)
+    );
+    assert.strictEqual(pollRecallAck.success, true);
+    await pPollRecalledB;
+
+    // Room Settings Update realtime
+    const pSettingsB = waitForEvent(rtB, "room:settings-updated");
+    const settingsRes = await apiJson(`/api/rooms/${roomCode}/settings`, {
+      method: "PUT",
+      token: tokenA,
+      body: { title: "CI Updated Title", maxMembers: 15 },
+    });
+    assert.strictEqual(settingsRes.status, 200);
+    const settingsPayload = await pSettingsB;
+    assert.strictEqual(settingsPayload.title, "CI Updated Title");
+
+    // Whiteboard & Pomodoro realtime
+    const pDrawB = waitForEvent(rtB, "draw-line");
+    rtA.emit("draw-line", {
+      roomCode,
+      prevPoint: { x: 0.1, y: 0.1 },
+      currentPoint: { x: 0.4, y: 0.4 },
+      color: "#FFFFFF",
+      width: 2,
+    });
+    await pDrawB;
+
+    const pPomoB = waitForEvent(rtB, "pomodoro:sync", 4000, (p) => p.isRunning === true);
+    rtA.emit("pomodoro:start", { roomCode, duration: 1500 });
+    await pPomoB;
+    rtA.emit("pomodoro:pause", { roomCode });
+
+    // Unfriend realtime
+    const pUnfriendB = waitForEvent(rtB, "friend:removed");
+    const unfriendRes = await apiJson(`/api/friends/${userB._id}`, {
+      method: "DELETE",
+      token: tokenA,
+    });
+    assert.strictEqual(unfriendRes.status, 200);
+    await pUnfriendB;
+
+    rtA.disconnect();
+    rtB.disconnect();
+    console.log("[Integration] Section 9 full multi-client E2E realtime suite passed!");
+
     console.log("[Integration] All HTTP, MongoDB, and Socket.io integration tests passed.");
   } catch (err) {
     console.error("[Integration] FAILED:", err);

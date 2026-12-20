@@ -46,19 +46,22 @@ export default function AudioPlayer({ audioUrl, duration: initialDuration, isMin
     };
   }, []);
 
-  // Update duration if prop changes
+  // Reset trạng thái nếu URL âm thanh thay đổi
   useEffect(() => {
-    if (initialDuration && !duration) {
-      setDuration(initialDuration);
-    }
-  }, [initialDuration, duration]);
+    setHasError(false);
+    setIsReady(false);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(initialDuration || 0);
+  }, [audioUrl, initialDuration]);
 
   // Audio event listeners
   const onLoadedMetadata = () => {
     if (audioRef.current) {
       const d = audioRef.current.duration;
-      if (d && !isNaN(d) && isFinite(d)) {
-        setDuration(Math.round(d));
+      // Một số tệp WebM ghi từ Chrome báo duration = Infinity -> giữ nguyên initialDuration
+      if (d && !isNaN(d) && isFinite(d) && d > 0) {
+        setDuration(Math.max(1, Math.round(d)));
       }
       setIsReady(true);
       setHasError(false);

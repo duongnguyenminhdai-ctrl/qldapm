@@ -18,7 +18,7 @@ import {
   Gift,
 } from "lucide-react";
 import { connectSocket } from "@/lib/socket";
-import { friendsApi } from "@/lib/api";
+import { friendsApi, getAuthToken } from "@/lib/api";
 import { ICON_STROKE } from "@/lib/constants";
 
 /**
@@ -211,8 +211,13 @@ export function RoomNotificationBell({
     const socket = connectSocket();
     if (!socket) return;
 
-    if (currentUserId) {
-      socket.emit("user:authenticate", { userId: currentUserId });
+    const syncAuth = () => {
+      if (currentUserId) {
+        socket.emit("user:authenticate", { userId: currentUserId, token: getAuthToken() });
+      }
+    };
+    if (socket.connected) {
+      syncAuth();
     }
 
     // Lắng nghe đồng bộ thông báo phòng học khi mới vào
@@ -287,7 +292,7 @@ export function RoomNotificationBell({
 
     // Lắng nghe sự kiện đối phương chấp nhận kết bạn
     const handleFriendAccepted = (data) => {
-      if (!data) return;
+      if (!data || data.silent) return;
       const friendObj = data.friend || {};
       const fId = String(data.friendId || friendObj._id || friendObj.id || data.senderId || "");
       if (!fId || fId === String(currentUserId)) return;
@@ -340,16 +345,66 @@ export function RoomNotificationBell({
       addNotification(notifItem);
     };
 
+    // Khi tin nhắn / tệp / bình chọn trong phòng bị thu hồi -> gỡ thông báo tương ứng khỏi chuông realtime
+    const handleNotificationRemoved = (payload = {}) => {
+      if (payload?.conversationId && !payload?.roomCode) return;
+      if (
+        payload?.roomCode &&
+        roomCode &&
+        String(payload.roomCode).trim().toUpperCase() !== String(roomCode).trim().toUpperCase()
+      ) {
+        return;
+      }
+      const targetMsgId = payload?.messageId ? String(payload.messageId) : "";
+      const targetPollId = payload?.pollId ? String(payload.pollId) : "";
+      const targetFileUrl = payload?.fileUrl || "";
+      if (!targetMsgId && !targetPollId && !targetFileUrl) return;
+
+      const removedKeys = new Set();
+      setNotifications((prev) =>
+        prev.filter((n) => {
+          const matchMsg = targetMsgId && n.messageId && String(n.messageId) === targetMsgId;
+          const matchPoll = targetPollId && n.pollId && String(n.pollId) === targetPollId;
+          const matchFile = targetFileUrl && n.fileUrl && n.fileUrl === targetFileUrl;
+          if (matchMsg || matchPoll || matchFile) {
+            if (n.id) removedKeys.add(n.id);
+            if (n._id) removedKeys.add(n._id);
+            return false;
+          }
+          return true;
+        })
+      );
+      if (removedKeys.size > 0) {
+        setUnreadIds((prev) => {
+          const next = new Set(prev);
+          removedKeys.forEach((k) => next.delete(k));
+          return next;
+        });
+      }
+    };
+
+    socket.on("connect", syncAuth);
     socket.on("room:notifications-sync", handleSync);
     socket.on("room:notification-new", handleNewRoomNotif);
+    socket.on("room:notification-removed", handleNotificationRemoved);
+    socket.on("chat:message-recalled", handleNotificationRemoved);
+    socket.on("message_recalled", handleNotificationRemoved);
+    socket.on("poll_recalled", handleNotificationRemoved);
+    socket.on("poll:recalled", handleNotificationRemoved);
     socket.on("receive_friend_request", handleReceiveFriendRequest);
     socket.on("friend:accepted", handleFriendAccepted);
     socket.on("room:host-closed", handleRoomClosed);
     socket.on("card:reward-available", handleCardRewardAvailable);
 
     return () => {
+      socket.off("connect", syncAuth);
       socket.off("room:notifications-sync", handleSync);
       socket.off("room:notification-new", handleNewRoomNotif);
+      socket.off("room:notification-removed", handleNotificationRemoved);
+      socket.off("chat:message-recalled", handleNotificationRemoved);
+      socket.off("message_recalled", handleNotificationRemoved);
+      socket.off("poll_recalled", handleNotificationRemoved);
+      socket.off("poll:recalled", handleNotificationRemoved);
       socket.off("receive_friend_request", handleReceiveFriendRequest);
       socket.off("friend:accepted", handleFriendAccepted);
       socket.off("room:host-closed", handleRoomClosed);

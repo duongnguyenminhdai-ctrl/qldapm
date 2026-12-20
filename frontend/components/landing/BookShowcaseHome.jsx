@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  roomsApi, friendsApi, getStoredUser, setStoredUser, clearAuthSession,
+  roomsApi, friendsApi, getStoredUser, setStoredUser, clearAuthSession, getAuthToken,
   authApi, notificationsApi, messagesApi, titlesApi, uploadApi, setAuthSession, paymentApi,
 } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
@@ -266,7 +266,7 @@ export default function BookShowcaseHome() {
       setUser(stored);
       if (stored) {
         const socket = connectSocket();
-        if (socket) socket.emit("user:authenticate", { userId: stored.id || stored._id });
+        if (socket) socket.emit("user:authenticate", { userId: stored.id || stored._id, token: getAuthToken() });
         authApi
           .me()
           .then((res) => {
@@ -411,12 +411,49 @@ export default function BookShowcaseHome() {
       if (stored) setUser(stored);
     };
 
+    const handleSocketProUpdated = async (data = {}) => {
+      if (data?.proExpiresAt || data?.vipExpiresAt || data?.isPro !== undefined) {
+        const newExp = data.vipExpiresAt || data.proExpiresAt;
+        const nextIsPro = data.isPro !== undefined ? Boolean(data.isPro) : true;
+        setUser((prev) => {
+          if (!prev) return prev;
+          const nextU = {
+            ...prev,
+            isPro: nextIsPro,
+            isVip: nextIsPro,
+            ...(newExp ? { proExpiresAt: newExp, vipExpiresAt: newExp } : {}),
+          };
+          setStoredUser(nextU);
+          return nextU;
+        });
+      }
+      try {
+        const res = await authApi.me();
+        if (res?.data?.user) {
+          setUser(res.data.user);
+          setStoredUser(res.data.user);
+        }
+      } catch (_) {}
+    };
+
+    const handleSocketUserUpdated = async () => {
+      try {
+        const res = await authApi.me();
+        if (res?.data?.user) {
+          setUser(res.data.user);
+          setStoredUser(res.data.user);
+        }
+      } catch (_) {}
+    };
+
     window.addEventListener("vsr:card-drawn", handleCardDrawnEvent);
 
     if (socket) {
       socket.on("user:title-updated", handleSocketTitle);
       socket.on("card:updated", handleCardUpdated);
       socket.on("card:reward-available", handleCardUpdated);
+      socket.on("user:pro-updated", handleSocketProUpdated);
+      socket.on("user:updated", handleSocketUserUpdated);
     }
 
     return () => {
@@ -427,6 +464,8 @@ export default function BookShowcaseHome() {
         socket.off("user:title-updated", handleSocketTitle);
         socket.off("card:updated", handleCardUpdated);
         socket.off("card:reward-available", handleCardUpdated);
+        socket.off("user:pro-updated", handleSocketProUpdated);
+        socket.off("user:updated", handleSocketUserUpdated);
       }
     };
   }, []);
@@ -488,6 +527,7 @@ export default function BookShowcaseHome() {
       }
     };
     socket.on("dashboard:room-created", onRoomCreated);
+    socket.on("dashboard:room-updated", onRoomListUpdated);
     socket.on("dashboard:room-deleted", onRoomDeleted);
     socket.on("room:deleted", onRoomDeleted);
     socket.on("room:closed", onRoomDeleted);
@@ -495,6 +535,7 @@ export default function BookShowcaseHome() {
     socket.on("room:members-sync", onMembersSync);
     return () => {
       socket.off("dashboard:room-created", onRoomCreated);
+      socket.off("dashboard:room-updated", onRoomListUpdated);
       socket.off("dashboard:room-deleted", onRoomDeleted);
       socket.off("room:deleted", onRoomDeleted);
       socket.off("room:closed", onRoomDeleted);
@@ -542,31 +583,95 @@ export default function BookShowcaseHome() {
   useEffect(() => {
     const socket = connectSocket();
     if (!socket || !user) return;
+    const authUserId = user?._id || user?.id;
+
+    const syncSocketAuthAndRoom = () => {
+      if (authUserId) {
+        socket.emit("user:authenticate", { userId: authUserId, token: getAuthToken() });
+      }
+      if (activeChat?._id && !activeChat.isAi) {
+        socket.emit("conversation:join", { conversationId: activeChat._id });
+      }
+    };
+
+    if (socket.connected) {
+      syncSocketAuthAndRoom();
+    }
+
     const handleFriendStatus = ({ userId, isOnline, lastSeen }) => {
-      setFriends((prev) => prev.map((f) => String(f._id) === String(userId) ? { ...f, isOnline, lastSeen } : f));
+      setFriends((prev) => {
+        const next = prev.map((f) => String(f._id) === String(userId) ? { ...f, isOnline, lastSeen } : f);
+        setOnlineFriends(next.filter((f) => f.isOnline));
+        return next;
+      });
       setConversations((prev) => prev.map((conv) => ({
         ...conv,
         participants: conv.participants.map((p) => String(p._id) === String(userId) ? { ...p, isOnline, lastSeen } : p),
       })));
     };
-    const handleConvUpdated = ({ conversationId, lastMessage }) => {
+    const handleFriendAccepted = (payload = {}) => {
+      const friend = payload?.friend;
+      if (friend) {
+        const fId = String(friend._id || friend.id || "");
+        if (fId) {
+          setFriends((prev) => {
+            if (prev.some((f) => String(f._id || f.id) === fId)) return prev;
+            const next = [friend, ...prev];
+            setOnlineFriends(next.filter((f) => f.isOnline));
+            return next;
+          });
+        }
+      }
+      loadChatData();
+    };
+    const handleFriendRemoved = ({ friendId } = {}) => {
+      if (!friendId) return;
+      const targetId = String(friendId);
+      setFriends((prev) => {
+        const next = prev.filter((f) => String(f._id || f.id) !== targetId);
+        setOnlineFriends(next.filter((f) => f.isOnline));
+        return next;
+      });
+      loadChatData();
+    };
+    const handleFriendRelationshipUpdated = ({ friendId, isFriend, friend } = {}) => {
+      if (isFriend === false && friendId) {
+        handleFriendRemoved({ friendId });
+      } else if (isFriend === true) {
+        handleFriendAccepted({ friend, friendId });
+      }
+    };
+    const handleLocalFriendAccepted = (e) => handleFriendAccepted(e?.detail || {});
+    const handleLocalFriendRemoved = (e) => {
+      const friendId = e?.detail?.friendId;
+      if (friendId) handleFriendRemoved({ friendId });
+    };
+    const handleConvUpdated = ({ conversationId, lastMessage, isRecalled } = {}) => {
+      if (!conversationId) return;
       setConversations((prev) => {
         const idx = prev.findIndex((c) => String(c._id) === String(conversationId));
         if (idx === -1) { loadChatData(); return prev; }
         const updated = [...prev];
-        updated[idx] = { ...updated[idx], lastMessage, updatedAt: new Date() };
+        updated[idx] = {
+          ...updated[idx],
+          lastMessage: lastMessage || updated[idx].lastMessage,
+          updatedAt: isRecalled ? updated[idx].updatedAt : new Date(),
+        };
+        if (isRecalled) return updated;
         const [target] = updated.splice(idx, 1);
         return [target, ...updated];
       });
     };
     const handleNewConv = (conv) => {
+      if (!conv) return;
       setConversations((prev) => {
         const id = conv._id || conv.id;
         if (prev.some((c) => String(c._id || c.id) === String(id))) return prev;
         return [conv, ...prev];
       });
     };
-    const handleConvDeleted = ({ conversationId }) => {
+    const handleConvDeleted = ({ conversationId } = {}) => {
+      if (!conversationId) return;
       setConversations((prev) => prev.filter((c) => String(c._id) !== String(conversationId)));
       if (String(activeChat?._id) === String(conversationId)) {
         setActiveChat(null);
@@ -574,17 +679,72 @@ export default function BookShowcaseHome() {
       }
     };
     const handleNewMsg = (msg) => {
+      if (!msg) return;
       if (String(msg.conversationId) === String(activeChat?._id)) {
         setChatMessages((prev) => {
-          if (prev.some((m) => String(m._id) === String(msg._id))) return prev;
+          const msgId = msg._id || msg.id;
+          if (prev.some((m) => String(m._id || m.id) === String(msgId))) return prev;
           return [...prev, msg];
         });
         setTimeout(() => scrollChatToBottom(true), 50);
       }
     };
-    const handleMsgRecalled = ({ messageId, conversationId }) => {
-      if (String(conversationId) === String(activeChat?._id)) {
-        setChatMessages((prev) => prev.map((m) => String(m._id) === String(messageId) ? { ...m, isRecalled: true, content: "" } : m));
+    const handleMsgRecalled = (payload = {}) => {
+      const targetMsgId = String(
+        payload?.messageId ||
+        payload?.id ||
+        payload?.message?._id ||
+        payload?.message?.id ||
+        payload?._id ||
+        ""
+      );
+      const targetConvId = String(
+        payload?.conversationId || payload?.message?.conversationId || ""
+      );
+      if (!targetMsgId) return;
+
+      if (!targetConvId || targetConvId === String(activeChat?._id || "")) {
+        const updatedFields = payload?.message || {};
+        setChatMessages((prev) =>
+          prev.map((m) =>
+            String(m._id || m.id) === targetMsgId
+              ? {
+                  ...m,
+                  ...updatedFields,
+                  isRecalled: true,
+                  isRevoked: true,
+                  recalledAt: payload?.recalledAt || updatedFields?.recalledAt || new Date().toISOString(),
+                  content: "",
+                  text: "",
+                  image: "",
+                  audioUrl: "",
+                  duration: 0,
+                  fileUrl: "",
+                  fileName: "",
+                  fileType: "",
+                  fileSize: 0,
+                  reactions: [],
+                }
+              : m
+          )
+        );
+      }
+
+      if (targetConvId && (payload?.lastMessage || payload?.isLatestMessage)) {
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (String(c._id) !== targetConvId) return c;
+            return {
+              ...c,
+              lastMessage: payload?.lastMessage || {
+                ...(c.lastMessage || {}),
+                text: "Tin nhắn đã bị thu hồi",
+                isRecalled: true,
+                isRevoked: true,
+              },
+            };
+          })
+        );
       }
     };
     const handleReactionUpdated = (payload) => {
@@ -598,49 +758,98 @@ export default function BookShowcaseHome() {
       );
     };
 
+    socket.on("connect", syncSocketAuthAndRoom);
     socket.on("friend:status-change", handleFriendStatus);
+    socket.on("friend:accepted", handleFriendAccepted);
+    socket.on("friend_accepted", handleFriendAccepted);
+    socket.on("friend:removed", handleFriendRemoved);
+    socket.on("friend_removed", handleFriendRemoved);
+    socket.on("friend_status_updated", handleFriendRelationshipUpdated);
+    socket.on("friend:status-updated", handleFriendRelationshipUpdated);
+    socket.on("chat:conversation-updated", handleConvUpdated);
     socket.on("conversation:updated", handleConvUpdated);
+    socket.on("chat:conversation-created", handleNewConv);
     socket.on("conversation:new", handleNewConv);
     socket.on("chat:conversation-deleted", handleConvDeleted);
     socket.on("conversation:deleted", handleConvDeleted);
     socket.on("message:new", handleNewMsg);
     socket.on("chat:message", handleNewMsg);
     socket.on("new_voice_message", handleNewMsg);
+    socket.on("chat:message-revoked", handleMsgRecalled);
+    socket.on("chat:message-recalled", handleMsgRecalled);
     socket.on("message:recalled", handleMsgRecalled);
+    socket.on("message_recalled", handleMsgRecalled);
     socket.on("message_reaction_updated", handleReactionUpdated);
     socket.on("chat:message-reaction-updated", handleReactionUpdated);
     socket.on("message:reaction", handleReactionUpdated);
+    if (typeof window !== "undefined") {
+      window.addEventListener("vsr:friend-accepted", handleLocalFriendAccepted);
+      window.addEventListener("vsr:friend-removed", handleLocalFriendRemoved);
+      window.addEventListener("friend:removed", handleLocalFriendRemoved);
+    }
     return () => {
+      socket.off("connect", syncSocketAuthAndRoom);
       socket.off("friend:status-change", handleFriendStatus);
+      socket.off("friend:accepted", handleFriendAccepted);
+      socket.off("friend_accepted", handleFriendAccepted);
+      socket.off("friend:removed", handleFriendRemoved);
+      socket.off("friend_removed", handleFriendRemoved);
+      socket.off("friend_status_updated", handleFriendRelationshipUpdated);
+      socket.off("friend:status-updated", handleFriendRelationshipUpdated);
+      socket.off("chat:conversation-updated", handleConvUpdated);
       socket.off("conversation:updated", handleConvUpdated);
+      socket.off("chat:conversation-created", handleNewConv);
       socket.off("conversation:new", handleNewConv);
       socket.off("chat:conversation-deleted", handleConvDeleted);
       socket.off("conversation:deleted", handleConvDeleted);
       socket.off("message:new", handleNewMsg);
       socket.off("chat:message", handleNewMsg);
       socket.off("new_voice_message", handleNewMsg);
+      socket.off("chat:message-revoked", handleMsgRecalled);
+      socket.off("chat:message-recalled", handleMsgRecalled);
       socket.off("message:recalled", handleMsgRecalled);
+      socket.off("message_recalled", handleMsgRecalled);
       socket.off("message_reaction_updated", handleReactionUpdated);
       socket.off("chat:message-reaction-updated", handleReactionUpdated);
       socket.off("message:reaction", handleReactionUpdated);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("vsr:friend-accepted", handleLocalFriendAccepted);
+        window.removeEventListener("vsr:friend-removed", handleLocalFriendRemoved);
+        window.removeEventListener("friend:removed", handleLocalFriendRemoved);
+      }
     };
   }, [user, activeChat, loadChatData, scrollChatToBottom]);
 
   /* ── Chat: Load messages for active conversation ───────────────────────── */
   useEffect(() => {
     if (!activeChat?._id || activeChat.isAi) return;
+    const convId = activeChat._id;
     let sub = true;
     setChatMsgLoading(true);
-    messagesApi.getMessages(activeChat._id).then((res) => {
+    messagesApi.getMessages(convId).then((res) => {
       if (sub) { setChatMessages(res?.data?.messages || []); setTimeout(() => scrollChatToBottom(false), 50); }
     }).catch(() => { }).finally(() => { if (sub) setChatMsgLoading(false); });
     const socket = connectSocket();
+    const joinActiveConv = () => {
+      if (!socket) return;
+      const authUserId = user?._id || user?.id;
+      if (authUserId) {
+        socket.emit("user:authenticate", { userId: authUserId, token: getAuthToken() });
+      }
+      socket.emit("conversation:join", { conversationId: convId });
+    };
     if (socket) {
-      socket.emit("user:authenticate", { userId: user?._id || user?.id });
-      socket.emit("conversation:join", { conversationId: activeChat._id });
+      if (socket.connected) joinActiveConv();
+      socket.on("connect", joinActiveConv);
     }
-    return () => { sub = false; };
-  }, [activeChat?._id, scrollChatToBottom]);
+    return () => {
+      sub = false;
+      if (socket) {
+        socket.off("connect", joinActiveConv);
+        socket.emit("conversation:leave", { conversationId: convId });
+      }
+    };
+  }, [activeChat?._id, activeChat?.isAi, user?._id, user?.id, scrollChatToBottom]);
 
   /* ═══════════════════════════════════════════════════════════════════════
      HANDLERS
@@ -689,8 +898,12 @@ export default function BookShowcaseHome() {
   const handleSendVoiceMessage = async ({ file, duration }) => {
     if (!activeChat?._id || !file) return;
     try {
-      const res = await uploadApi.upload(file);
-      const audioUrl = res?.data?.url || res?.data?.fileUrl || res?.url;
+      const res = await uploadApi.uploadFile(file);
+      const audioUrl =
+        res?.fileUrl ||
+        res?.url ||
+        res?.data?.fileUrl ||
+        res?.data?.url;
       if (!audioUrl) throw new Error("Không nhận được đường dẫn sau khi tải lên tệp âm thanh.");
 
       const payload = {
@@ -704,17 +917,35 @@ export default function BookShowcaseHome() {
 
       const sendRes = await messagesApi.sendMessage(payload);
       if (sendRes?.data?.message) {
+        const sentMsg = sendRes.data.message;
         setChatMessages((prev) => {
-          const mId = sendRes.data.message._id;
+          const mId = sentMsg._id;
           if (prev.some((m) => String(m._id) === String(mId))) return prev;
-          return [...prev, sendRes.data.message];
+          return [...prev, sentMsg];
+        });
+        setConversations((prev) => {
+          const idx = prev.findIndex((c) => String(c._id) === String(activeChat._id));
+          if (idx === -1) return prev;
+          const updated = [...prev];
+          updated[idx] = {
+            ...updated[idx],
+            lastMessage: {
+              text: "🎤 [Tin nhắn thoại]",
+              sender: sentMsg.sender,
+              createdAt: sentMsg.createdAt || new Date().toISOString(),
+            },
+            updatedAt: new Date(),
+          };
+          const [target] = updated.splice(idx, 1);
+          return [target, ...updated];
         });
         setTimeout(() => scrollChatToBottom(true), 50);
       }
-      setIsRecordingVoice(false);
     } catch (err) {
       console.error("Lỗi gửi tin nhắn thoại:", err);
       confirm.alert(err.message || "Gửi tin nhắn thoại thất bại.");
+    } finally {
+      setIsRecordingVoice(false);
     }
   };
 
@@ -796,12 +1027,80 @@ export default function BookShowcaseHome() {
 
   /* ── Chat: Recall message ──────────────────────────────────────────────── */
   const handleRecallMessage = async () => {
-    if (!recallTargetMsg) return;
+    const targetId = recallTargetMsg?._id || recallTargetMsg?.id;
+    if (!targetId) return;
+    const prevMsgSnapshot = recallTargetMsg;
+    const targetConvId = String(recallTargetMsg?.conversationId || activeChat?._id || "");
+    const wasLatest =
+      chatMessages.length > 0 &&
+      String(chatMessages[chatMessages.length - 1]?._id || chatMessages[chatMessages.length - 1]?.id) === String(targetId);
+
     setIsRecalling(true);
+    // Cập nhật lạc quan lập tức để giao diện phản hồi ngay
+    setChatMessages((prev) =>
+      prev.map((m) =>
+        String(m._id || m.id) === String(targetId)
+          ? {
+              ...m,
+              isRecalled: true,
+              isRevoked: true,
+              recalledAt: new Date().toISOString(),
+              content: "",
+              text: "",
+              image: "",
+              audioUrl: "",
+              duration: 0,
+              fileUrl: "",
+              fileName: "",
+              fileType: "",
+              fileSize: 0,
+              reactions: [],
+            }
+          : m
+      )
+    );
+    if (wasLatest && targetConvId) {
+      setConversations((prev) =>
+        prev.map((c) =>
+          String(c._id) === targetConvId
+            ? {
+                ...c,
+                lastMessage: {
+                  ...(c.lastMessage || {}),
+                  text: "Tin nhắn đã bị thu hồi",
+                  isRecalled: true,
+                  isRevoked: true,
+                },
+              }
+            : c
+        )
+      );
+    }
+
     try {
-      await messagesApi.recallMessage(recallTargetMsg._id);
-      setChatMessages((prev) => prev.map((m) => String(m._id) === String(recallTargetMsg._id) ? { ...m, isRecalled: true, content: "" } : m));
-    } catch { } finally { setIsRecalling(false); setRecallTargetMsg(null); }
+      const res = await messagesApi.recallMessage(targetId);
+      if (res?.data?.lastMessage && targetConvId) {
+        setConversations((prev) =>
+          prev.map((c) =>
+            String(c._id) === targetConvId
+              ? { ...c, lastMessage: res.data.lastMessage }
+              : c
+          )
+        );
+      }
+    } catch (err) {
+      // Hoàn tác nếu server từ chối
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          String(m._id || m.id) === String(targetId) ? prevMsgSnapshot : m
+        )
+      );
+      loadChatData();
+      confirm.alert(err?.message || "Không thể thu hồi tin nhắn. Vui lòng thử lại.");
+    } finally {
+      setIsRecalling(false);
+      setRecallTargetMsg(null);
+    }
   };
 
   /* ── Chat: Open direct chat ────────────────────────────────────────────── */
@@ -1655,10 +1954,14 @@ export default function BookShowcaseHome() {
                                 <div className="bs-chat-item-info min-w-0 flex-1">
                                   <span className="bs-chat-item-name truncate">{name}</span>
                                   <span className="bs-chat-item-preview truncate">
-                                    {lastMsg?.isRecalled
-                                      ? "Tin nhắn đã thu hồi"
-                                      : lastMsg?.content?.slice(0, 40) ||
-                                        (lastMsg?.fileUrl ? `📎 ${cleanFileName(lastMsg?.fileName || "File")}` : "")}
+                                    {lastMsg?.isRecalled || lastMsg?.isRevoked || lastMsg?.text === "Tin nhắn đã bị thu hồi"
+                                      ? <span className="italic opacity-80">Tin nhắn đã bị thu hồi</span>
+                                      : (lastMsg?.text || lastMsg?.content)?.slice(0, 40) ||
+                                        (lastMsg?.audioUrl || lastMsg?.type === "audio"
+                                          ? "🎤 [Tin nhắn thoại]"
+                                          : lastMsg?.fileUrl
+                                          ? `📎 ${cleanFileName(lastMsg?.fileName || "File")}`
+                                          : "")}
                                   </span>
                                 </div>
                               </button>
@@ -1793,7 +2096,8 @@ export default function BookShowcaseHome() {
                         ) : (
                           chatMessages.map((msg) => {
                             const isMine = String(msg.sender?._id || msg.sender) === String(user?._id || user?.id);
-                            const isAudio = msg.type === "audio" || Boolean(msg.audioUrl) || msg.fileType?.startsWith("audio/");
+                            const isRecalled = Boolean(msg.isRecalled || msg.isRevoked);
+                            const isAudio = !isRecalled && (msg.type === "audio" || Boolean(msg.audioUrl) || msg.fileType?.startsWith("audio/"));
                             const textContent = msg.content || msg.text;
 
                             return (
@@ -1802,8 +2106,8 @@ export default function BookShowcaseHome() {
                                 className={cn("bs-msg-row group", isMine ? "bs-msg-row-mine" : "bs-msg-row-other")}
                               >
                                 <div className={cn("bs-msg", isMine ? "bs-msg-mine" : "bs-msg-other")}>
-                                  {msg.isRecalled ? (
-                                    <span className="bs-msg-recalled">Tin nhắn đã thu hồi</span>
+                                  {isRecalled ? (
+                                    <span className="bs-msg-recalled">Tin nhắn đã bị thu hồi</span>
                                   ) : (
                                     <>
                                       {isAudio ? (
@@ -1841,7 +2145,7 @@ export default function BookShowcaseHome() {
                                       )}
 
                                       {/* Action buttons (Recall + Reaction trigger) */}
-                                      {!msg.isRecalled && (
+                                      {!isRecalled && (
                                         <div className="flex items-center gap-0.5 shrink-0">
                                           {isMine && (
                                             <button
@@ -1858,7 +2162,7 @@ export default function BookShowcaseHome() {
                                             currentUserId={user?._id || user?.id}
                                             onReact={(emoji) => handleReactMessage(msg._id, emoji)}
                                             isMine={isMine}
-                                            canReact={!msg.isRecalled}
+                                            canReact={!isRecalled}
                                           />
                                         </div>
                                       )}
@@ -1867,7 +2171,7 @@ export default function BookShowcaseHome() {
                                 </div>
 
                                 {/* Reaction Badge */}
-                                {!msg.isRecalled && msg.reactions && msg.reactions.length > 0 && (
+                                {!isRecalled && msg.reactions && msg.reactions.length > 0 && (
                                   <div className={cn("mt-0.5", isMine ? "mr-1 self-end" : "ml-1 self-start")}>
                                     <ReactionBadge
                                       reactions={msg.reactions}

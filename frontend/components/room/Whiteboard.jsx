@@ -314,18 +314,21 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
   useEffect(() => {
     if (!socket || !open) return;
 
-    // Lấy trạng thái đầy đủ khi mở bảng vẽ
-    socket.emit("whiteboard:get-state", { roomCode }, (res) => {
-      if (res) {
-        if (Array.isArray(res.drawings)) {
-          drawingsRef.current = res.drawings;
-          redrawAllStrokes();
+    // Lấy trạng thái đầy đủ khi mở bảng vẽ và tự đồng bộ lại sau reconnect
+    const requestBoardState = () => {
+      socket.emit("whiteboard:get-state", { roomCode }, (res) => {
+        if (res) {
+          if (Array.isArray(res.drawings)) {
+            drawingsRef.current = res.drawings;
+            redrawAllStrokes();
+          }
+          if (Array.isArray(res.images)) {
+            setImages(res.images);
+          }
         }
-        if (Array.isArray(res.images)) {
-          setImages(res.images);
-        }
-      }
-    });
+      });
+    };
+    requestBoardState();
 
     // Lắng nghe nét vẽ thời gian thực
     const onDrawLine = (data) => {
@@ -408,6 +411,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
       }
     };
 
+    socket.on("connect", requestBoardState);
     socket.on("draw-line", onDrawLine);
     socket.on("board:add-image", onAddImage);
     socket.on("board:update-image", onUpdateImage);
@@ -417,6 +421,7 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
     socket.on("board:sync-images", onSyncImages);
 
     return () => {
+      socket.off("connect", requestBoardState);
       socket.off("draw-line", onDrawLine);
       socket.off("board:add-image", onAddImage);
       socket.off("board:update-image", onUpdateImage);

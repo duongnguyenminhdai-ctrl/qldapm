@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Conversation = require("../models/Conversation");
 const Message = require("../models/Message");
 const User = require("../models/User");
+const Notification = require("../models/Notification");
 const { getIo } = require("../config/socketInstance");
 const { createAndSendNotification } = require("../services/notification.service");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
@@ -172,6 +173,7 @@ exports.createGroup = async (req, res, next) => {
     if (io) {
       allParticipants.forEach((pId) => {
         io.to(`user:${pId}`).emit("chat:conversation-created", populated);
+        io.to(`user:${pId}`).emit("conversation:new", populated);
       });
     }
 
@@ -264,6 +266,14 @@ exports.getOrCreateDirectConversation = async (req, res, next) => {
       conversation = await Conversation.findById(newConv._id)
         .populate("participants", PARTICIPANT_PUBLIC_SELECT)
         .populate("lastMessage.sender", SENDER_PUBLIC_SELECT);
+
+      const io = getIo();
+      if (io && conversation) {
+        [currentUserId, targetIdStr].forEach((pId) => {
+          io.to(`user:${pId}`).emit("chat:conversation-created", conversation);
+          io.to(`user:${pId}`).emit("conversation:new", conversation);
+        });
+      }
     }
 
     return res.status(200).json({
@@ -456,22 +466,29 @@ exports.sendMessage = async (req, res, next) => {
     // Phát socket realtime tới room conversationId và tới từng participant (nếu chưa join room)
     const io = getIo();
     if (io) {
-      io.to(`conversation:${conversationId}`).emit("chat:message", populatedMessage);
+      const convIdStr = String(conversationId);
+      io.to(`conversation:${convIdStr}`).emit("chat:message", populatedMessage);
+      io.to(`conversation:${convIdStr}`).emit("message:new", populatedMessage);
 
       // Nếu là voice message, phát sự kiện new_voice_message chuẩn xác theo yêu cầu
       if (messageType === "audio") {
-        io.to(`conversation:${conversationId}`).emit("new_voice_message", populatedMessage);
+        io.to(`conversation:${convIdStr}`).emit("new_voice_message", populatedMessage);
       }
 
-      // Thông báo cập nhật danh sách hội thoại tới tất cả participants
+      // Thông báo cập nhật danh sách hội thoại & đẩy tin nhắn trực tiếp tới tất cả participants
       conversation.participants.forEach((pId) => {
-        io.to(`user:${pId}`).emit("chat:conversation-updated", {
-          conversationId,
+        const uidStr = String(pId?._id || pId);
+        io.to(`user:${uidStr}`).emit("chat:message", populatedMessage);
+        io.to(`user:${uidStr}`).emit("message:new", populatedMessage);
+        const convUpdatePayload = {
+          conversationId: convIdStr,
           lastMessage: conversation.lastMessage,
           message: populatedMessage,
-        });
+        };
+        io.to(`user:${uidStr}`).emit("chat:conversation-updated", convUpdatePayload);
+        io.to(`user:${uidStr}`).emit("conversation:updated", convUpdatePayload);
         if (messageType === "audio") {
-          io.to(`user:${pId}`).emit("new_voice_message", populatedMessage);
+          io.to(`user:${uidStr}`).emit("new_voice_message", populatedMessage);
         }
       });
     }
@@ -480,7 +497,9 @@ exports.sendMessage = async (req, res, next) => {
     const senderName = populatedMessage?.sender?.name || "Bạn bè";
     let messageSnippet = trimmedText;
     if (!messageSnippet) {
-      if (
+      if (messageType === "audio" || trimmedAudioUrl) {
+        messageSnippet = "🎤 Đã gửi một tin nhắn thoại";
+      } else if (
         trimmedImage ||
         fileType === "image" ||
         fileName?.match(/\.(jpg|jpeg|png|gif|webp)$/i)
@@ -581,18 +600,21 @@ exports.revokeMessage = async (req, res, next) => {
       }
     }
 
-    // Đánh dấu đã thu hồi và xóa sạch nội dung/tệp đính kèm (kể cả audioUrl)
+    // Đánh dấu đã thu hồi và xóa sạch nội dung/tệp đính kèm/cảm xúc (kể cả audioUrl)
+    const revokedAt = new Date();
     message.isRevoked = true;
-    message.revokedAt = new Date();
+    message.revokedAt = revokedAt;
     message.isRecalled = true;
-    message.recalledAt = new Date();
+    message.recalledAt = revokedAt;
     message.text = "";
     message.image = "";
     message.audioUrl = "";
+    message.duration = 0;
     message.fileUrl = "";
     message.fileName = "";
     message.fileType = "";
     message.fileSize = 0;
+    message.reactions = [];
     await message.save();
 
     const populatedMessage = await Message.findById(message._id).populate(
@@ -602,16 +624,19 @@ exports.revokeMessage = async (req, res, next) => {
 
     // Cập nhật conversation lastMessage nếu tin nhắn này là tin mới nhất
     const conversation = await Conversation.findById(message.conversationId);
+    let isLatestMessage = false;
     if (conversation) {
       const latestMessage = await Message.findOne({
         conversationId: message.conversationId,
       }).sort({ createdAt: -1 });
 
       if (latestMessage) {
-        let lastText = latestMessage.isRevoked
+        isLatestMessage = String(latestMessage._id) === String(message._id);
+        const isLatestRecalled = Boolean(latestMessage.isRevoked || latestMessage.isRecalled);
+        let lastText = isLatestRecalled
           ? "Tin nhắn đã bị thu hồi"
           : latestMessage.text;
-        if (!lastText && !latestMessage.isRevoked) {
+        if (!lastText && !isLatestRecalled) {
           if (latestMessage.audioUrl) lastText = "🎤 [Tin nhắn thoại]";
           else if (latestMessage.image) lastText = "[Hình ảnh]";
           else if (latestMessage.fileUrl)
@@ -625,42 +650,57 @@ exports.revokeMessage = async (req, res, next) => {
         await conversation.save();
       }
 
-      // Phát realtime qua socket tới phòng conversation và các cá nhân
+      if (isLatestMessage) {
+        Notification.updateMany(
+          {
+            type: "MESSAGE",
+            sender: currentUserId,
+            link: `/dashboard?chat=${String(message.conversationId)}`,
+          },
+          { $set: { message: "Tin nhắn đã bị thu hồi" } }
+        ).catch(() => {});
+      }
+
+      // Phát realtime qua socket tới phòng conversation và tất cả thành viên (kể cả thiết bị/tab khác)
       const io = getIo();
       if (io) {
+        const convIdStr = String(message.conversationId);
         const payload = {
-          messageId: message._id,
-          conversationId: message.conversationId,
+          messageId: String(message._id),
+          conversationId: convIdStr,
+          isRevoked: true,
+          isRecalled: true,
+          revokedAt: message.revokedAt,
+          recalledAt: message.recalledAt,
+          recalledBy: String(currentUserId),
+          isLatestMessage,
+          lastMessage: conversation.lastMessage,
           message: populatedMessage,
         };
 
-        // Phát realtime tới các room của conversation
-        io.to(`conversation:${message.conversationId}`).emit(
-          "chat:message-revoked",
-          payload
-        );
-        io.to(`conversation:${message.conversationId}`).emit(
-          "chat:message-recalled",
-          payload
-        );
-        io.to(String(message.conversationId)).emit(
-          "chat:message-revoked",
-          payload
-        );
-        io.to(String(message.conversationId)).emit(
-          "chat:message-recalled",
-          payload
-        );
+        const convUpdatePayload = {
+          conversationId: convIdStr,
+          lastMessage: conversation.lastMessage,
+          isRecalled: isLatestMessage,
+        };
+
+        // Phát realtime tới các room của conversation (tương thích mọi listener trên Book III, MiniChatBox, Popover)
+        for (const targetRoom of [`conversation:${convIdStr}`, convIdStr]) {
+          io.to(targetRoom).emit("chat:message-revoked", payload);
+          io.to(targetRoom).emit("chat:message-recalled", payload);
+          io.to(targetRoom).emit("message:recalled", payload);
+          io.to(targetRoom).emit("message_recalled", payload);
+        }
 
         if (Array.isArray(conversation.participants)) {
           conversation.participants.forEach((pId) => {
             const uidStr = String(pId?._id || pId);
             io.to(`user:${uidStr}`).emit("chat:message-revoked", payload);
             io.to(`user:${uidStr}`).emit("chat:message-recalled", payload);
-            io.to(`user:${uidStr}`).emit("chat:conversation-updated", {
-              conversationId: conversation._id,
-              lastMessage: conversation.lastMessage,
-            });
+            io.to(`user:${uidStr}`).emit("message:recalled", payload);
+            io.to(`user:${uidStr}`).emit("message_recalled", payload);
+            io.to(`user:${uidStr}`).emit("chat:conversation-updated", convUpdatePayload);
+            io.to(`user:${uidStr}`).emit("conversation:updated", convUpdatePayload);
           });
         }
       }
@@ -671,6 +711,8 @@ exports.revokeMessage = async (req, res, next) => {
       message: "Đã thu hồi tin nhắn thành công.",
       data: {
         message: populatedMessage,
+        isLatestMessage,
+        lastMessage: conversation?.lastMessage || null,
       },
     });
   } catch (error) {
@@ -770,12 +812,17 @@ exports.reactToMessage = async (req, res, next) => {
         "chat:message-reaction-updated",
         payload
       );
+      io.to(`conversation:${message.conversationId}`).emit(
+        "message:reaction",
+        payload
+      );
 
       const conversation = await Conversation.findById(message.conversationId).select("participants");
       if (conversation?.participants) {
         conversation.participants.forEach((pId) => {
           io.to(`user:${pId}`).emit("message_reaction_updated", payload);
           io.to(`user:${pId}`).emit("chat:message-reaction-updated", payload);
+          io.to(`user:${pId}`).emit("message:reaction", payload);
         });
       }
     }

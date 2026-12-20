@@ -21,61 +21,7 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
   const timerIntervalRef = useRef(null);
   const streamRef = useRef(null);
   const startTimeRef = useRef(0);
-
-  // Bắt đầu ghi âm
-  const startRecording = useCallback(async () => {
-    try {
-      setPermissionError(null);
-      audioChunksRef.current = [];
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("Trình duyệt không hỗ trợ ghi âm trực tiếp.");
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      // Xác định MIME type tối ưu được hỗ trợ
-      let mimeType = "audio/webm;codecs=opus";
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        if (MediaRecorder.isTypeSupported("audio/webm")) {
-          mimeType = "audio/webm";
-        } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
-          mimeType = "audio/mp4";
-        } else if (MediaRecorder.isTypeSupported("audio/ogg")) {
-          mimeType = "audio/ogg";
-        } else {
-          mimeType = ""; // Browser default
-        }
-      }
-
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      recorder.start(100); // 100ms chunks for smooth recording
-      startTimeRef.current = Date.now();
-      setIsRecording(true);
-      setSeconds(0);
-
-      timerIntervalRef.current = setInterval(() => {
-        setSeconds((prev) => prev + 1);
-      }, 1000);
-    } catch (err) {
-      console.error("[VoiceRecorder] Lỗi truy cập Microphone:", err);
-      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-        setPermissionError("Quyền truy cập Micro bị từ chối. Vui lòng cho phép quyền trong trình duyệt.");
-      } else {
-        setPermissionError(err.message || "Không thể khởi động ghi âm.");
-      }
-      setIsRecording(false);
-    }
-  }, []);
+  const isMountedRef = useRef(true);
 
   // Cleanup tracks
   const stopStream = useCallback(() => {
@@ -89,12 +35,75 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
     }
   }, []);
 
+  // Bắt đầu ghi âm
+  const startRecording = useCallback(async () => {
+    try {
+      setPermissionError(null);
+      audioChunksRef.current = [];
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Trình duyệt không hỗ trợ ghi âm trực tiếp.");
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Nếu component đã unmount trong lúc chờ quyền micro (VD: React StrictMode) -> giải phóng stream ngay
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+
+      // Xác định MIME type tối ưu được hỗ trợ (ưu tiên webm/opus trên Chromium, mp4 trên Safari/iOS)
+      let mimeType = "";
+      if (typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function") {
+        const candidates = [
+          "audio/webm;codecs=opus",
+          "audio/webm",
+          "audio/mp4",
+          "audio/ogg;codecs=opus",
+          "audio/ogg",
+        ];
+        mimeType = candidates.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+      }
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.start(150); // 150ms chunks for smooth recording
+      startTimeRef.current = Date.now();
+      setIsRecording(true);
+      setSeconds(0);
+
+      timerIntervalRef.current = setInterval(() => {
+        setSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err) {
+      if (!isMountedRef.current) return;
+      console.error("[VoiceRecorder] Lỗi truy cập Microphone:", err);
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        setPermissionError("Quyền truy cập Micro bị từ chối. Vui lòng cho phép quyền trong trình duyệt.");
+      } else {
+        setPermissionError(err.message || "Không thể khởi động ghi âm.");
+      }
+      setIsRecording(false);
+    }
+  }, []);
+
   useEffect(() => {
+    isMountedRef.current = true;
     startRecording();
     return () => {
+      isMountedRef.current = false;
       stopStream();
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
         try {
+          mediaRecorderRef.current.onstop = null;
           mediaRecorderRef.current.stop();
         } catch (_) {}
       }
@@ -106,6 +115,7 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
     stopStream();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       try {
+        mediaRecorderRef.current.onstop = null;
         mediaRecorderRef.current.stop();
       } catch (_) {}
     }
@@ -120,21 +130,34 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
     setIsUploading(true);
 
     const recorder = mediaRecorderRef.current;
-    const finalDuration = Math.max(1, seconds);
+    const elapsedSec = startTimeRef.current
+      ? Math.round((Date.now() - startTimeRef.current) / 1000)
+      : seconds;
+    const finalDuration = Math.max(1, elapsedSec, seconds);
 
     recorder.onstop = async () => {
       stopStream();
       try {
-        const mimeType = recorder.mimeType || "audio/webm";
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+        const rawMime = recorder.mimeType || "audio/webm";
+        const baseMime = rawMime.split(";")[0].trim() || "audio/webm";
+        const audioBlob = new Blob(audioChunksRef.current, { type: baseMime });
         if (audioBlob.size === 0) {
           handleCancel();
           return;
         }
 
-        const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogg" : "webm";
+        // Dùng đuôi .m4a cho audio/mp4 (tương thích hoàn toàn Safari/iOS, Chrome và Cloudinary)
+        const ext = baseMime.includes("mp4")
+          ? "m4a"
+          : baseMime.includes("ogg")
+          ? "ogg"
+          : baseMime.includes("mpeg") || baseMime.includes("mp3")
+          ? "mp3"
+          : baseMime.includes("wav")
+          ? "wav"
+          : "webm";
         const audioFile = new File([audioBlob], `voice_${Date.now()}.${ext}`, {
-          type: mimeType,
+          type: baseMime,
         });
 
         if (onSend) {
@@ -142,19 +165,30 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
             file: audioFile,
             blob: audioBlob,
             duration: finalDuration,
-            mimeType,
+            mimeType: baseMime,
           });
         }
       } catch (err) {
         console.error("[VoiceRecorder] Lỗi gửi tin nhắn thoại:", err);
       } finally {
-        setIsUploading(false);
-        setIsRecording(false);
+        if (isMountedRef.current) {
+          setIsUploading(false);
+          setIsRecording(false);
+        }
       }
     };
 
     if (recorder.state !== "inactive") {
+      try {
+        if (typeof recorder.requestData === "function" && recorder.state === "recording") {
+          recorder.requestData();
+        }
+      } catch (_) {}
       recorder.stop();
+    } else {
+      stopStream();
+      setIsUploading(false);
+      setIsRecording(false);
     }
   };
 
@@ -227,7 +261,7 @@ export default function VoiceRecorder({ onSend, onCancel, className }) {
         <button
           type="button"
           onClick={handleFinishAndSend}
-          disabled={isUploading || seconds === 0}
+          disabled={isUploading || !isRecording}
           className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-medium text-[#F7F4EC] bg-[#9C7440] hover:bg-[#855D2B] dark:text-stone-900 dark:bg-amber-500 dark:hover:bg-amber-400 shadow-md transition active:scale-95 cursor-pointer disabled:opacity-50"
           title="Gửi tin nhắn thoại"
         >

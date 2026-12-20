@@ -214,5 +214,57 @@ for (const rel of modulesToLoad) {
   require(path.join(backendRoot, rel));
 }
 
+// 8. Realtime Socket.io Event Contract Gate (Backend <-> Frontend)
+const repoRoot = path.resolve(backendRoot, "..");
+const frontendRoot = path.join(repoRoot, "frontend");
+if (fs.existsSync(frontendRoot)) {
+  const collectCodeFiles = (dir, out = []) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (["node_modules", ".next", ".git", "graphify-out"].includes(entry.name)) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectCodeFiles(fullPath, out);
+      else if (/\.(js|jsx|ts|tsx)$/.test(entry.name)) out.push(fullPath);
+    }
+    return out;
+  };
+  const scanEvents = (root) => {
+    const emits = new Set();
+    const ons = new Set();
+    const bareOffs = [];
+    const noTokenAuth = [];
+    for (const file of collectCodeFiles(root)) {
+      const rel = path.relative(repoRoot, file).replace(/\\/g, "/");
+      const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        for (const m of line.matchAll(/\.emit\(\s*["'`]([^"'`]+)["'`]/g)) {
+          emits.add(m[1]);
+          if (m[1] === "user:authenticate" && !line.includes("token")) {
+            noTokenAuth.push(`${rel}:${idx + 1}`);
+          }
+        }
+        for (const m of line.matchAll(/socket\.on\(\s*["'`]([^"'`]+)["'`]/g)) {
+          ons.add(m[1]);
+        }
+        for (const m of line.matchAll(/socket\.off\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) {
+          bareOffs.push(`${m[1]}@${rel}:${idx + 1}`);
+        }
+      });
+    }
+    return { emits, ons, bareOffs, noTokenAuth };
+  };
+
+  const beEv = scanEvents(path.join(backendRoot, "src"));
+  const feEv = scanEvents(frontendRoot);
+  const builtin = new Set(["connect", "disconnect", "connect_error", "reconnect", "error"]);
+  const orphanFeOn = [...feEv.ons].filter((e) => !builtin.has(e) && !beEv.emits.has(e));
+  const orphanFeEmit = [...feEv.emits].filter((e) => !beEv.ons.has(e));
+
+  assert.deepStrictEqual(orphanFeOn, [], `Frontend socket.on() without backend emit: ${orphanFeOn.join(", ")}`);
+  assert.deepStrictEqual(orphanFeEmit, [], `Frontend socket.emit() without backend handler: ${orphanFeEmit.join(", ")}`);
+  assert.deepStrictEqual(feEv.bareOffs, [], `Bare socket.off(event) without handler ref: ${feEv.bareOffs.join(", ")}`);
+  assert.deepStrictEqual(feEv.noTokenAuth, [], `user:authenticate emitted without token: ${feEv.noTokenAuth.join(", ")}`);
+  console.log("[Smoke] Realtime Socket.io contract gate passed (0 mismatches, 0 bare socket.off).");
+}
+
 console.log("[Smoke] All backend smoke assertions passed.");
 process.exit(0);

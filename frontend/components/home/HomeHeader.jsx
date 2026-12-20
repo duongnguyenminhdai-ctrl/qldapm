@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
   getStoredUser,
+  getAuthToken,
   setStoredUser,
   clearAuthSession,
   authApi,
@@ -60,7 +61,7 @@ export function HomeHeader() {
       if (stored) {
         const socket = connectSocket();
         if (socket) {
-          socket.emit("user:authenticate", { userId: stored.id || stored._id });
+          socket.emit("user:authenticate", { userId: stored.id || stored._id, token: getAuthToken() });
         }
         // Đồng bộ dữ liệu mới nhất từ server
         authApi

@@ -106,11 +106,13 @@ export function AdminRoomsTab() {
     };
 
     socket.on("dashboard:room-created", handleRealtimeUpdate);
+    socket.on("dashboard:room-updated", handleRealtimeUpdate);
     socket.on("dashboard:room-deleted", handleRealtimeUpdate);
     socket.on("room_list_updated", handleRealtimeUpdate);
     socket.on("room:closed", handleRealtimeUpdate);
     socket.on("room:deleted", handleRealtimeUpdate);
     socket.on("room:members-sync", handleRealtimeUpdate);
+    socket.on("room:participants-updated", handleRealtimeUpdate);
     socket.on("room_terminated", handleRealtimeUpdate);
 
     // Polling dự phòng mỗi 5 giây
@@ -120,11 +122,13 @@ export function AdminRoomsTab() {
 
     return () => {
       socket.off("dashboard:room-created", handleRealtimeUpdate);
+      socket.off("dashboard:room-updated", handleRealtimeUpdate);
       socket.off("dashboard:room-deleted", handleRealtimeUpdate);
       socket.off("room_list_updated", handleRealtimeUpdate);
       socket.off("room:closed", handleRealtimeUpdate);
       socket.off("room:deleted", handleRealtimeUpdate);
       socket.off("room:members-sync", handleRealtimeUpdate);
+      socket.off("room:participants-updated", handleRealtimeUpdate);
       socket.off("room_terminated", handleRealtimeUpdate);
       clearInterval(interval);
     };

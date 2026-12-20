@@ -124,9 +124,16 @@ export function NotificationBell({ user }) {
     const socket = connectSocket();
     if (!socket) return;
 
-    if (user?.id || user?._id) {
-      socket.emit("user:authenticate", { userId: user.id || user._id });
+    const authUserId = user?.id || user?._id;
+    const syncAuth = () => {
+      if (authUserId) {
+        socket.emit("user:authenticate", { userId: authUserId, token: getAuthToken() });
+      }
+    };
+    if (socket.connected) {
+      syncAuth();
     }
+    socket.on("connect", syncAuth);
 
     // Nhận thông báo in-app mới (gộp tin nhắn theo người gửi tránh spam)
     const handleNewNotification = (notif) => {
@@ -239,9 +246,26 @@ export function NotificationBell({ user }) {
       });
     };
 
+    // Khi tin nhắn mới nhất của một hội thoại bị thu hồi -> cập nhật nội dung thông báo MESSAGE tương ứng
+    const handleMessageRecalledNotif = (payload = {}) => {
+      const convId = String(payload?.conversationId || payload?.message?.conversationId || "");
+      if (!convId || !payload?.isLatestMessage) return;
+      const targetLink = `/dashboard?chat=${convId}`;
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.type === "MESSAGE" && n.link === targetLink
+            ? { ...n, message: "Tin nhắn đã bị thu hồi" }
+            : n
+        )
+      );
+    };
+
     socket.on("notification:new", handleNewNotification);
     socket.on("receive_friend_request", handleNewFriendRequest);
     socket.on("friend:request-received", handleNewFriendRequest);
+    socket.on("chat:message-revoked", handleMessageRecalledNotif);
+    socket.on("chat:message-recalled", handleMessageRecalledNotif);
+    socket.on("message:recalled", handleMessageRecalledNotif);
 
     // Lắng nghe sự kiện đánh dấu đã đọc từ Toast
     const handleExternalRead = (e) => {
@@ -258,9 +282,13 @@ export function NotificationBell({ user }) {
     window.addEventListener("vsr:notification-read", handleExternalRead);
 
     return () => {
+      socket.off("connect", syncAuth);
       socket.off("notification:new", handleNewNotification);
       socket.off("receive_friend_request", handleNewFriendRequest);
       socket.off("friend:request-received", handleNewFriendRequest);
+      socket.off("chat:message-revoked", handleMessageRecalledNotif);
+      socket.off("chat:message-recalled", handleMessageRecalledNotif);
+      socket.off("message:recalled", handleMessageRecalledNotif);
       window.removeEventListener("vsr:notification-read", handleExternalRead);
     };
   }, [user, triggerBounce]);

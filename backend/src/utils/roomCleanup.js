@@ -141,7 +141,9 @@ async function cleanupRoomFiles(roomCode) {
         }
 
         if (cloudinary?.uploader) {
-          const resType = resourceType || (file.fileType === "image" ? "image" : "raw");
+          const resType =
+            resourceType ||
+            (file.fileType === "image" ? "image" : file.fileType === "audio" ? "video" : "raw");
           await cloudinary.uploader.destroy(publicId, { resource_type: resType });
           console.log(`[RoomCleanup] Đã xóa Cloudinary: ${publicId} (${resType})`);
         }

@@ -58,6 +58,7 @@ const uploadFile = async (req, res) => {
       success: true,
       message: "Tải file lên thành công.",
       data: {
+        url: result.fileUrl,
         fileUrl: result.fileUrl,
         fileName: result.fileName,
         fileType: result.fileType,

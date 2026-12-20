@@ -991,7 +991,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
       const uId = currentUser?.id || currentUser?._id;
       if (uId) {
-        socket.emit("user:authenticate", { userId: uId });
+        socket.emit("user:authenticate", { userId: uId, token: getAuthToken() });
       }
 
       const allowMultiDevice = Boolean(options?.allowMultiDevice);
@@ -1030,6 +1030,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             }
             if (res.pinnedItem !== undefined) {
               setPinnedItem(res.pinnedItem);
+            }
+            if (Array.isArray(res.messages)) {
+              setMessages(res.messages);
             }
           }
         }
@@ -1104,17 +1107,18 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     }, 60000);
 
     // Đồng bộ danh sách người đang chờ duyệt (dành cho Chủ phòng)
-    socket.on("room:pending-updated", ({ roomCode: pCode, pendingList }) => {
+    const handlePendingUpdated = ({ roomCode: pCode, pendingList } = {}) => {
       if (
         !pCode ||
         String(pCode).trim().toUpperCase() === String(roomCode).trim().toUpperCase()
       ) {
         setPendingMembers(pendingList || []);
       }
-    });
+    };
+    socket.on("room:pending-updated", handlePendingUpdated);
 
     // Thông báo có người yêu cầu vào phòng học (âm báo nhẹ + nút duyệt nhanh)
-    socket.on("room:join-requested", ({ roomCode: jCode, pendingUser, pendingList }) => {
+    const handleJoinRequested = ({ roomCode: jCode, pendingUser, pendingList } = {}) => {
       if (
         !jCode ||
         String(jCode).trim().toUpperCase() === String(roomCode).trim().toUpperCase()
@@ -1148,25 +1152,24 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           },
         });
       }
-    });
+    };
+    socket.on("room:join-requested", handleJoinRequested);
 
     // Sự kiện đồng bộ toàn bộ danh sách thành viên từ server
-    socket.on(
-      "room:members-sync",
-      ({ roomCode: syncRoomCode, participants, hostId: syncHostId, titleVisibility, raisedHands, focusStatuses, isLocked: syncLocked, pinnedItem: syncPinned }) => {
-        // Chỉ xử lý nếu khớp mã phòng hiện tại (hoặc không truyền syncRoomCode để tương thích)
-        if (
-          syncRoomCode &&
-          roomCode &&
-          String(syncRoomCode).trim().toUpperCase() !== String(roomCode).trim().toUpperCase()
-        ) {
-          return;
-        }
-        if (syncLocked !== undefined) setIsLocked(Boolean(syncLocked));
-        if (syncPinned !== undefined) setPinnedItem(syncPinned);
-        handleSync(participants, syncHostId, titleVisibility, raisedHands, focusStatuses);
+    const handleMembersSync = ({ roomCode: syncRoomCode, participants, hostId: syncHostId, titleVisibility, raisedHands, focusStatuses, isLocked: syncLocked, pinnedItem: syncPinned } = {}) => {
+      // Chỉ xử lý nếu khớp mã phòng hiện tại (hoặc không truyền syncRoomCode để tương thích)
+      if (
+        syncRoomCode &&
+        roomCode &&
+        String(syncRoomCode).trim().toUpperCase() !== String(roomCode).trim().toUpperCase()
+      ) {
+        return;
       }
-    );
+      if (syncLocked !== undefined) setIsLocked(Boolean(syncLocked));
+      if (syncPinned !== undefined) setPinnedItem(syncPinned);
+      handleSync(participants, syncHostId, titleVisibility, raisedHands, focusStatuses);
+    };
+    socket.on("room:members-sync", handleMembersSync);
 
     // Đồng bộ lại danh sách thành viên khi tab/cửa sổ được focus lại, điện thoại bật sáng màn hình hoặc có mạng lại
     const handleWindowFocus = () => {
@@ -1187,8 +1190,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // Cập nhật trạng thái giơ tay phát biểu realtime
-    socket.off("room:hand-updated");
-    socket.on("room:hand-updated", ({ userId, userName, isHandRaised: nextHandState }) => {
+    const handleHandUpdated = ({ userId, userName, isHandRaised: nextHandState } = {}) => {
       const uIdStr = String(userId || "");
       const selfId = String(currentUserId || "");
 
@@ -1220,24 +1222,25 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${userName || "Một thành viên"} đã giơ tay phát biểu.`,
         });
       }
-    });
+    };
+    socket.on("room:hand-updated", handleHandUpdated);
 
     // Nhận cảm xúc nổi realtime từ các thành viên trong phòng
-    socket.off("room:receive-reaction");
-    socket.on("room:receive-reaction", ({ emoji, senderName, senderSocketId }) => {
+    const handleReceiveReaction = ({ emoji, senderName, senderSocketId } = {}) => {
       // Bỏ qua nếu tin phản ứng đến từ chính mình (đã kích hoạt local "Bạn")
       if (senderSocketId && socket.id && senderSocketId === socket.id) return;
       triggerReaction({ emoji, senderName });
-    });
+    };
+    socket.on("room:receive-reaction", handleReceiveReaction);
 
     // Lắng nghe trạng thái có người đang theo dõi chép lời trong phòng
-    socket.off("room:transcription-status-changed");
-    socket.on("room:transcription-status-changed", ({ hasActiveListener }) => {
+    const handleTranscriptionStatusChanged = ({ hasActiveListener } = {}) => {
       setRoomHasActiveTranscription(Boolean(hasActiveListener));
-    });
+    };
+    socket.on("room:transcription-status-changed", handleTranscriptionStatusChanged);
 
     // Cập nhật trạng thái hiển thị danh hiệu realtime
-    socket.on("room:user-title-visibility", ({ userId, isVisible }) => {
+    const handleTitleVisibilityUpdated = ({ userId, isVisible } = {}) => {
       setMembers((prev) =>
         prev.map((m) =>
           String(m.id) === String(userId)
@@ -1245,10 +1248,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             : m
         )
       );
-    });
+    };
+    socket.on("room:user-title-visibility", handleTitleVisibilityUpdated);
 
     // Cập nhật danh hiệu người dùng realtime
-    socket.on("user:title-updated", ({ userId, equippedTitle, title }) => {
+    const handleUserTitleUpdated = ({ userId, equippedTitle, title } = {}) => {
       setMembers((prev) =>
         prev.map((m) =>
           String(m.id) === String(userId)
@@ -1256,10 +1260,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             : m
         )
       );
-    });
+    };
+    socket.on("user:title-updated", handleUserTitleUpdated);
 
     // Thành viên mới tham gia
-    socket.on("room:user-joined", (user) => {
+    const handleUserJoined = (user) => {
       if (!user) return;
       const incomingId = String(user.id || user._id || "");
       if (!incomingId) return;
@@ -1290,10 +1295,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         // Dùng dedupeMembers thay vì kiểm tra thủ công để bắt mọi trường hợp trùng ID
         return dedupeMembers([...prev, newMember]);
       });
-    });
+    };
+    socket.on("room:user-joined", handleUserJoined);
 
     // Thành viên rời phòng
-    socket.on("room:user-left", ({ userId, socketId, name }) => {
+    const handleUserLeft = ({ userId, socketId, name } = {}) => {
       if (!userId && !socketId) return;
       const selfId = String(currentUserId || "");
       // Tuyệt đối không xóa chính mình khỏi danh sách hiển thị
@@ -1321,39 +1327,44 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${name} đã rời cuộc học.`,
         });
       }
-    });
+    };
+    socket.on("room:user-left", handleUserLeft);
 
     // Cảnh báo người dùng là người duy nhất trong phòng (10 phút)
-    socket.on("room:alone-warning", ({ message, remainingSeconds, expiresAt }) => {
+    const handleAloneWarning = ({ remainingSeconds, expiresAt } = {}) => {
       const sec = typeof remainingSeconds === "number" ? remainingSeconds : 600;
       setAloneCountdown({
         remainingSeconds: sec,
         expiresAt: expiresAt || Date.now() + sec * 1000,
       });
-    });
+    };
+    socket.on("room:alone-warning", handleAloneWarning);
 
     // Khi có thêm người tham gia phòng -> Hủy đếm ngược 10 phút một mình
-    socket.on("room:alone-cancelled", () => {
+    const handleAloneCancelled = () => {
       setAloneCountdown(null);
-    });
+    };
+    socket.on("room:alone-cancelled", handleAloneCancelled);
 
     // Host rời cuộc gọi tạm thời
-    socket.on("room:host-left-temporary", ({ message }) => {
+    const handleHostLeftTemp = ({ message } = {}) => {
       addToast({
         type: "warning",
         title: "Chủ phòng đã rời cuộc gọi",
         body: message || "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",
       });
-    });
+    };
+    socket.on("room:host-left-temporary", handleHostLeftTemp);
 
     // Host quay trở lại cuộc gọi
-    socket.on("room:host-returned", ({ message }) => {
+    const handleHostReturned = ({ message } = {}) => {
       addToast({
         type: "join",
         title: "Chủ phòng đã quay lại",
         body: message || "Chủ phòng đã quay trở lại cuộc gọi.",
       });
-    });
+    };
+    socket.on("room:host-returned", handleHostReturned);
 
 
     // Sự kiện phòng kết thúc / bị giải tán (Google Meet style)
@@ -1399,7 +1410,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     socket.on("room:host-closed", handleRoomTerminated);
 
     // Thành viên bị mời rời phòng (kick)
-    socket.on("room:user-kicked", ({ targetUserId, targetName, hostName, reason }) => {
+    const handleUserKicked = ({ targetUserId, targetName, hostName, reason } = {}) => {
       const selfId = String(currentUserId || "");
       if (selfId && String(targetUserId) === selfId) {
         addToast({
@@ -1418,10 +1429,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${targetName} đã được chủ phòng mời rời khỏi phòng.`,
         });
       }
-    });
+    };
+    socket.on("room:user-kicked", handleUserKicked);
 
     // Thành viên bị cấm vào phòng (ban)
-    socket.on("room:user-banned", ({ targetUserId, targetName, hostName, reason }) => {
+    const handleUserBanned = ({ targetUserId, targetName, hostName, reason } = {}) => {
       const selfId = String(currentUserId || "");
       if (selfId && String(targetUserId) === selfId) {
         addToast({
@@ -1440,19 +1452,26 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${targetName} đã bị cấm tham gia phòng học này.`,
         });
       }
-    });
+    };
+    socket.on("room:user-banned", handleUserBanned);
 
     // Lắng nghe tin nhắn chat realtime
-    socket.on("chat:new-message", (msg) => {
-      setMessages((prev) => [...prev, msg]);
+    const handleNewChatMessage = (msg) => {
+      if (!msg) return;
+      setMessages((prev) => {
+        if (msg.id && prev.some((m) => String(m.id) === String(msg.id))) return prev;
+        return [...prev, msg];
+      });
       // Toast chỉ khi panel đang đóng và không phải tin nhắn của mình
       if (!panelOpenRef.current && !msg.system) {
         const senderId = msg.sender?.id || msg.sender?._id;
         const selfId = String(currentUserId || "");
         if (!selfId || String(senderId) !== selfId) {
           const bodyText =
-            msg.text ||
-            (msg.file?.fileName ? `Đã chia sẻ: ${msg.file.fileName}` : "Tin nhắn mới");
+            msg.type === "audio" || msg.audioUrl
+              ? "🎤 Đã gửi một tin nhắn thoại"
+              : msg.text ||
+                (msg.file?.fileName ? `Đã chia sẻ: ${msg.file.fileName}` : "Tin nhắn mới");
           addToast({
             type: "message",
             title: msg.sender?.name || "Tin nhắn mới",
@@ -1460,24 +1479,27 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           });
         }
       }
-    });
+    };
+    socket.on("chat:new-message", handleNewChatMessage);
 
     // Lắng nghe đồng bộ lịch sử tin nhắn khi join / reconnect
-    socket.on("chat:sync-messages", (synced) => {
+    const handleSyncMessages = (synced) => {
       if (Array.isArray(synced)) {
         setMessages(synced);
       }
-    });
+    };
+    socket.on("chat:sync-messages", handleSyncMessages);
 
     // Lắng nghe đồng bộ danh sách tài liệu phòng học
-    socket.on("room:sync-files", (files) => {
+    const handleSyncFiles = (files) => {
       if (Array.isArray(files)) {
         setRoomFiles(files);
       }
-    });
+    };
+    socket.on("room:sync-files", handleSyncFiles);
 
     // Lắng nghe tài liệu mới được chia sẻ realtime
-    socket.on("room:file-shared", (newFile) => {
+    const handleFileShared = (newFile) => {
       if (newFile) {
         setRoomFiles((prev) => {
           const exists = prev.some(
@@ -1500,61 +1522,169 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           }
         }
       }
-    });
+    };
+    socket.on("room:file-shared", handleFileShared);
 
     // Lắng nghe tài liệu bị xóa realtime (ví dụ khi thu hồi tin nhắn)
-    socket.on("room:file-deleted", ({ fileUrl }) => {
-      if (fileUrl) {
-        setRoomFiles((prev) => prev.filter((f) => f.fileUrl !== fileUrl));
-      }
-    });
+    const handleFileDeleted = ({ fileUrl, messageId } = {}) => {
+      if (!fileUrl && !messageId) return;
+      setRoomFiles((prev) =>
+        prev.filter((f) => {
+          if (fileUrl && f.fileUrl === fileUrl) return false;
+          if (messageId && f.messageId && String(f.messageId) === String(messageId)) return false;
+          return true;
+        })
+      );
+    };
+    socket.on("room:file-deleted", handleFileDeleted);
 
     // Lắng nghe tin nhắn / bình chọn bị thu hồi realtime
-    const handleMessageRecalled = ({ messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll }) => {
+    const handleMessageRecalled = (payload = {}) => {
+      // Bỏ qua sự kiện thu hồi của tin nhắn cá nhân (DM) hoặc phòng học khác
+      if (payload?.conversationId && !payload?.roomCode) return;
+      if (
+        payload?.roomCode &&
+        roomCode &&
+        String(payload.roomCode).trim().toUpperCase() !== String(roomCode).trim().toUpperCase()
+      ) {
+        return;
+      }
+
+      const targetMsgId = payload?.messageId ? String(payload.messageId) : "";
+      const targetPollId = payload?.pollId ? String(payload.pollId) : "";
+      const { recalledBy, recalledAt, fileUrl, isPoll } = payload;
+      if (!targetMsgId && !targetPollId) return;
+
       setMessages((prev) =>
         prev.map((m) => {
+          const mId = String(m.id || m._id || "");
+          const mPollId = String(m.poll?.id || "");
           const isTarget =
-            m.id === messageId ||
-            (pollId && (m.id === pollId || m.poll?.id === pollId)) ||
-            (messageId && m.poll?.id === messageId);
+            (targetMsgId && (mId === targetMsgId || mPollId === targetMsgId)) ||
+            (targetPollId && (mId === targetPollId || mPollId === targetPollId));
+
           if (isTarget) {
             return {
               ...m,
               isRecalled: true,
+              isRevoked: true,
               recalledBy,
               recalledAt,
               text: isPoll || m.type === "poll" || m.poll ? "Bình chọn này đã được thu hồi" : "",
+              audioUrl: "",
+              duration: 0,
               file: null,
               fileUrl: null,
               fileName: null,
-              poll: m.poll ? { ...m.poll, isRecalled: true } : null,
+              fileType: null,
+              fileSize: 0,
+              poll: m.poll
+                ? { ...m.poll, isRecalled: true, recalledBy, recalledAt, options: [], totalVotes: 0 }
+                : null,
             };
           }
+
+          // Nếu tin nhắn này trích dẫn (replyTo) tin nhắn vừa bị thu hồi -> ẩn nội dung trích dẫn ngay lập tức
+          const replyTargetId = m.replyTo?.messageId ? String(m.replyTo.messageId) : "";
+          if (
+            replyTargetId &&
+            ((targetMsgId && replyTargetId === targetMsgId) ||
+              (targetPollId && replyTargetId === targetPollId))
+          ) {
+            return {
+              ...m,
+              replyTo: {
+                ...m.replyTo,
+                contentPreview: "Tin nhắn đã bị thu hồi",
+                isRecalled: true,
+              },
+            };
+          }
+
           return m;
         })
       );
-      if (fileUrl) {
-        setRoomFiles((prev) => prev.filter((f) => f.fileUrl !== fileUrl));
+
+      // Gỡ ghim nếu tin nhắn / tài liệu vừa thu hồi đang được ghim
+      setPinnedItem((prevPinned) => {
+        if (!prevPinned) return prevPinned;
+        const pId = String(prevPinned.id || "");
+        if (
+          (targetMsgId && pId === targetMsgId) ||
+          (targetPollId && pId === targetPollId) ||
+          (fileUrl && prevPinned.fileUrl === fileUrl)
+        ) {
+          return null;
+        }
+        return prevPinned;
+      });
+
+      if (fileUrl || targetMsgId) {
+        setRoomFiles((prev) =>
+          prev.filter((f) => {
+            if (fileUrl && f.fileUrl === fileUrl) return false;
+            if (targetMsgId && f.messageId && String(f.messageId) === targetMsgId) return false;
+            return true;
+          })
+        );
       }
     };
 
     socket.on("chat:message-recalled", handleMessageRecalled);
+    socket.on("chat:message-revoked", handleMessageRecalled);
     socket.on("message_recalled", handleMessageRecalled);
+    socket.on("message:recalled", handleMessageRecalled);
     socket.on("poll_recalled", handleMessageRecalled);
     socket.on("poll:recalled", handleMessageRecalled);
 
     // Lắng nghe đồng bộ Pomodoro authoritative từ server
-    socket.on("pomodoro:sync", (data) => {
+    const handlePomodoroSync = (data) => {
       if (data) {
         setPomodoro(data);
         if (data.duration) {
           setFocusMinutes([Math.round(data.duration / 60)]);
         }
       }
-    });
+    };
+    socket.on("pomodoro:sync", handlePomodoroSync);
+
+    // Lắng nghe hoàn thành phiên Pomodoro realtime
+    const handlePomodoroCompleted = () => {
+      playJoinRequestChime();
+      addToast({
+        type: "success",
+        title: "Hoàn thành phiên Pomodoro!",
+        body: "Phiên tập trung đã kết thúc. Hãy nghỉ ngơi vài phút trước khi bắt đầu phiên tiếp theo.",
+      });
+    };
+    socket.on("pomodoro:completed", handlePomodoroCompleted);
+
+    // Lắng nghe cập nhật cài đặt phòng học realtime từ Chủ phòng
+    const handleRoomSettingsUpdated = ({ roomCode: sCode, maxMembers, accessType, title, description } = {}) => {
+      if (sCode && roomCode && String(sCode).trim().toUpperCase() !== String(roomCode).trim().toUpperCase()) {
+        return;
+      }
+      setRoom((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...(maxMembers !== undefined ? { maxMembers } : {}),
+              ...(accessType ? { accessType } : {}),
+              ...(title ? { title } : {}),
+              ...(description !== undefined ? { description } : {}),
+            }
+          : prev
+      );
+      addToast({
+        type: "info",
+        title: "Cài đặt phòng đã cập nhật",
+        body: title ? `Phòng học vừa được cập nhật thành "${title}".` : "Chủ phòng vừa thay đổi cài đặt phòng học.",
+      });
+    };
+    socket.on("room:settings-updated", handleRoomSettingsUpdated);
 
     // Lắng nghe trạng thái khóa phòng realtime
-    socket.on("room:lock-updated", ({ isLocked: nextLocked }) => {
+    const handleLockUpdated = ({ isLocked: nextLocked } = {}) => {
       setIsLocked(Boolean(nextLocked));
       addToast({
         type: nextLocked ? "warning" : "info",
@@ -1563,10 +1693,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           ? "Chủ phòng đã khóa phòng học. Thành viên bên ngoài tạm thời không thể vào."
           : "Chủ phòng đã mở khóa phòng học.",
       });
-    });
+    };
+    socket.on("room:lock-updated", handleLockUpdated);
 
     // Lắng nghe lệnh tắt mic từ xa cho chính mình
-    socket.on("room:user-force-muted", async ({ targetUserId, hostName }) => {
+    const handleUserForceMuted = async ({ targetUserId, hostName } = {}) => {
       const selfId = String(currentUserId || "");
       if (selfId && String(targetUserId) === selfId) {
         if (forceMuteActionRef.current) {
@@ -1581,10 +1712,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${hostName || "Chủ phòng"} đã tắt mic của bạn.`,
         });
       }
-    });
+    };
+    socket.on("room:user-force-muted", handleUserForceMuted);
 
     // Lắng nghe lệnh tắt mic toàn bộ thành viên
-    socket.on("room:all-force-muted", async ({ hostName, hostId: hId }) => {
+    const handleAllForceMuted = async ({ hostName, hostId: hId } = {}) => {
       const selfId = String(currentUserId || "");
       const isCurrentUserHost = Boolean(hId && selfId && String(hId) === selfId);
       if (!isCurrentUserHost) {
@@ -1600,10 +1732,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           body: `${hostName || "Chủ phòng"} đã tắt mic của tất cả thành viên.`,
         });
       }
-    });
+    };
+    socket.on("room:all-force-muted", handleAllForceMuted);
 
     // Lắng nghe chuyển giao quyền Chủ phòng
-    socket.on("room:host-transferred", ({ previousHostId, newHostId, newHostName, previousHostName }) => {
+    const handleHostTransferred = ({ newHostId, newHostName } = {}) => {
       setRoom((prev) => (prev ? { ...prev, hostId: newHostId } : prev));
       setMembers((prev) =>
         prev.map((m) => ({
@@ -1620,10 +1753,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           ? "Bạn đã được chỉ định làm Chủ phòng học. Toàn bộ quyền điều phối đã được kích hoạt!"
           : `${newHostName || "Thành viên"} đã trở thành Chủ phòng học mới.`,
       });
-    });
+    };
+    socket.on("room:host-transferred", handleHostTransferred);
 
     // Lắng nghe cập nhật trạng thái tập trung
-    socket.on("room:focus-status-updated", ({ userId, status }) => {
+    const handleFocusStatusUpdated = ({ userId, status } = {}) => {
       setMembers((prev) =>
         prev.map((m) =>
           String(m.id) === String(userId)
@@ -1634,34 +1768,47 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       if (String(userId) === String(currentUserId)) {
         setMyFocusStatus(status);
       }
-    });
+    };
+    socket.on("room:focus-status-updated", handleFocusStatusUpdated);
 
     // Lắng nghe ghim tin nhắn / tài liệu
-    socket.on("chat:item-pinned", ({ pinnedItem: item, pinnedBy }) => {
+    const handleItemPinned = ({ pinnedItem: item, pinnedBy } = {}) => {
       setPinnedItem(item);
       addToast({
         type: "info",
         title: "Tin nhắn được ghim",
-        body: `${pinnedBy || "Một thành viên"} đã ghim một tin nhắn trong phòng chat.`,
+        body: `${pinnedBy || item?.pinnedBy || "Một thành viên"} đã ghim một tin nhắn trong phòng chat.`,
       });
-    });
+    };
+    socket.on("chat:item-pinned", handleItemPinned);
 
     // Lắng nghe bỏ ghim
-    socket.on("chat:item-unpinned", () => {
+    const handleItemUnpinned = () => {
       setPinnedItem(null);
-    });
+    };
+    socket.on("chat:item-unpinned", handleItemUnpinned);
 
     // Lắng nghe cập nhật bình chọn nhanh (Quick Poll)
-    const handlePollUpdate = ({ pollId, poll, options, totalVotes, isClosed }) => {
+    const handlePollUpdate = ({ pollId, poll, options, totalVotes, isClosed, isRecalled } = {}) => {
+      const targetPollId = pollId ? String(pollId) : "";
+      if (!targetPollId) return;
+      const recalledFlag = Boolean(isRecalled || poll?.isRecalled);
       setMessages((prev) =>
         prev.map((m) => {
-          if ((m.type === "poll" || m.poll) && (m.id === pollId || m.poll?.id === pollId)) {
-            const updatedPoll = poll || (m.poll ? { ...m.poll } : {});
+          if (
+            (m.type === "poll" || m.poll) &&
+            (String(m.id) === targetPollId || String(m.poll?.id || "") === targetPollId)
+          ) {
+            const updatedPoll = poll ? { ...poll } : (m.poll ? { ...m.poll } : {});
             if (options) updatedPoll.options = options;
             if (totalVotes !== undefined) updatedPoll.totalVotes = totalVotes;
             if (isClosed !== undefined) updatedPoll.isClosed = isClosed;
+            if (recalledFlag) updatedPoll.isRecalled = true;
             return {
               ...m,
+              isRecalled: recalledFlag ? true : m.isRecalled,
+              isRevoked: recalledFlag ? true : m.isRevoked,
+              text: recalledFlag ? "Bình chọn này đã được thu hồi" : m.text,
               poll: updatedPoll,
             };
           }
@@ -1675,44 +1822,48 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     socket.on("poll:locked", handlePollUpdate);
 
     return () => {
-      socket.off("room:members-sync");
-      socket.off("room:user-joined");
-      socket.off("room:user-left");
-      socket.off("room:host-closed");
-      socket.off("room:host-left-temporary");
-      socket.off("room:host-returned");
-      socket.off("room:user-kicked");
-      socket.off("room:user-banned");
-      socket.off("room:lock-updated");
-      socket.off("room:user-force-muted");
-      socket.off("room:all-force-muted");
-      socket.off("room:host-transferred");
-      socket.off("room:focus-status-updated");
-      socket.off("chat:item-pinned");
-      socket.off("chat:item-unpinned");
+      socket.off("room:members-sync", handleMembersSync);
+      socket.off("room:user-joined", handleUserJoined);
+      socket.off("room:user-left", handleUserLeft);
+      socket.off("room:host-closed", handleRoomTerminated);
+      socket.off("room:host-left-temporary", handleHostLeftTemp);
+      socket.off("room:host-returned", handleHostReturned);
+      socket.off("room:user-kicked", handleUserKicked);
+      socket.off("room:user-banned", handleUserBanned);
+      socket.off("room:lock-updated", handleLockUpdated);
+      socket.off("room:settings-updated", handleRoomSettingsUpdated);
+      socket.off("room:user-force-muted", handleUserForceMuted);
+      socket.off("room:all-force-muted", handleAllForceMuted);
+      socket.off("room:host-transferred", handleHostTransferred);
+      socket.off("room:focus-status-updated", handleFocusStatusUpdated);
+      socket.off("chat:item-pinned", handleItemPinned);
+      socket.off("chat:item-unpinned", handleItemUnpinned);
       socket.off("poll:vote-updated", handlePollUpdate);
       socket.off("poll_updated", handlePollUpdate);
       socket.off("poll:locked", handlePollUpdate);
-      socket.off("chat:new-message");
-      socket.off("chat:sync-messages");
+      socket.off("chat:new-message", handleNewChatMessage);
+      socket.off("chat:sync-messages", handleSyncMessages);
       socket.off("chat:message-recalled", handleMessageRecalled);
+      socket.off("chat:message-revoked", handleMessageRecalled);
       socket.off("message_recalled", handleMessageRecalled);
+      socket.off("message:recalled", handleMessageRecalled);
       socket.off("poll_recalled", handleMessageRecalled);
       socket.off("poll:recalled", handleMessageRecalled);
-      socket.off("room:sync-files");
-      socket.off("room:file-shared");
-      socket.off("room:file-deleted");
-      socket.off("room:hand-updated");
-      socket.off("room:receive-reaction");
-      socket.off("room:transcription-status-changed");
-      socket.off("pomodoro:sync");
+      socket.off("room:sync-files", handleSyncFiles);
+      socket.off("room:file-shared", handleFileShared);
+      socket.off("room:file-deleted", handleFileDeleted);
+      socket.off("room:hand-updated", handleHandUpdated);
+      socket.off("room:receive-reaction", handleReceiveReaction);
+      socket.off("room:transcription-status-changed", handleTranscriptionStatusChanged);
+      socket.off("pomodoro:sync", handlePomodoroSync);
+      socket.off("pomodoro:completed", handlePomodoroCompleted);
       socket.off("connect", emitJoin);
-      socket.off("room:user-title-visibility");
-      socket.off("user:title-updated");
-      socket.off("room:pending-updated");
-      socket.off("room:join-requested");
-      socket.off("room:alone-warning");
-      socket.off("room:alone-cancelled");
+      socket.off("room:user-title-visibility", handleTitleVisibilityUpdated);
+      socket.off("user:title-updated", handleUserTitleUpdated);
+      socket.off("room:pending-updated", handlePendingUpdated);
+      socket.off("room:join-requested", handleJoinRequested);
+      socket.off("room:alone-warning", handleAloneWarning);
+      socket.off("room:alone-cancelled", handleAloneCancelled);
       socket.off("room_terminated", handleRoomTerminated);
       socket.off("room:terminated", handleRoomTerminated);
       socket.off("room:device-conflict", handleDeviceConflict);
@@ -1727,50 +1878,106 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomCode, currentUserId]);
 
-  // Handlers gửi chat và điều khiển Pomodoro qua Socket.io
+  // Handlers gửi chat (văn bản, tệp, tin nhắn thoại) và điều khiển Pomodoro qua Socket.io
   const handleSendMessage = useCallback(
-    (text, file = null, replyTo = null) => {
-      const socket = socketRef.current;
+    (text, file = null, replyTo = null, voice = null) => {
+      const socket = socketRef.current || connectSocket();
       if (socket && socket.connected) {
         socket.emit("chat:send-message", {
-          roomCode,
+          roomCode: String(roomCode || "").trim().toUpperCase(),
           text: text || "",
           file: file || null,
           replyTo: replyTo || null,
+          ...(voice?.audioUrl
+            ? {
+                type: "audio",
+                audioUrl: voice.audioUrl,
+                duration: Math.max(1, Math.round(voice.duration || 1)),
+              }
+            : {}),
+        });
+      } else {
+        addToast({
+          type: "error",
+          title: "Chưa kết nối máy chủ",
+          body: "Đang kết nối lại phòng học, vui lòng thử gửi lại sau giây lát.",
         });
       }
     },
-    [roomCode]
+    [roomCode, addToast]
   );
 
   // Thu hồi tin nhắn theo thời gian thực (Messenger unsend)
   const handleRecallMessage = useCallback(
     (messageId) => {
-      const socket = socketRef.current;
-      if (socket && socket.connected) {
-        socket.emit(
-          "chat:recall-message",
-          {
-            roomCode,
-            messageId,
-          },
-          (res) => {
-            if (res?.success) {
-              addToast({
-                type: "success",
-                title: "Thu hồi tin nhắn",
-                body: "Tin nhắn đã được thu hồi với mọi người.",
-              });
-            } else if (res?.message) {
-              addToast({
-                type: "error",
-                title: "Không thể thu hồi",
-                body: res.message,
-              });
-            }
-          }
-        );
+      const socket = socketRef.current || connectSocket();
+      if (!socket || !socket.connected) {
+        addToast({
+          type: "error",
+          title: "Chưa kết nối máy chủ",
+          body: "Đang kết nối lại phòng học, vui lòng thử thu hồi lại sau giây lát.",
+        });
+        return;
       }
+      socket.emit(
+        "chat:recall-message",
+        {
+          roomCode: String(roomCode || "").trim().toUpperCase(),
+          messageId,
+        },
+        (res) => {
+          if (res?.success) {
+            const targetIdStr = String(messageId);
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (String(m.id || m._id) === targetIdStr) {
+                  return {
+                    ...m,
+                    isRecalled: true,
+                    isRevoked: true,
+                    recalledBy: res?.payload?.recalledBy || m.recalledBy,
+                    recalledAt: res?.payload?.recalledAt || new Date().toISOString(),
+                    text: m.type === "poll" || m.poll ? "Bình chọn này đã được thu hồi" : "",
+                    audioUrl: "",
+                    duration: 0,
+                    file: null,
+                    fileUrl: null,
+                    fileName: null,
+                    fileType: null,
+                    fileSize: 0,
+                    poll: m.poll ? { ...m.poll, isRecalled: true, options: [], totalVotes: 0 } : null,
+                  };
+                }
+                if (m.replyTo?.messageId && String(m.replyTo.messageId) === targetIdStr) {
+                  return {
+                    ...m,
+                    replyTo: {
+                      ...m.replyTo,
+                      contentPreview: "Tin nhắn đã bị thu hồi",
+                      isRecalled: true,
+                    },
+                  };
+                }
+                return m;
+              })
+            );
+            setPinnedItem((prevPinned) =>
+              prevPinned && String(prevPinned.id) === targetIdStr ? null : prevPinned
+            );
+            addToast({
+              type: "success",
+              title: "Thu hồi tin nhắn",
+              body: "Tin nhắn đã được thu hồi với mọi người.",
+            });
+          } else if (res?.message) {
+            addToast({
+              type: "error",
+              title: "Không thể thu hồi",
+              body: res.message,
+            });
+          }
+        }
+      );
     },
     [roomCode, addToast]
   );
@@ -1910,32 +2117,59 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   // Thu hồi bình chọn (Recall Poll)
   const handleRecallPoll = useCallback(
     (messageId, pollId) => {
-      const socket = socketRef.current;
-      if (socket && socket.connected) {
-        socket.emit(
-          "chat:recall-poll",
-          {
-            roomCode,
-            messageId,
-            pollId,
-          },
-          (res) => {
-            if (res?.success) {
-              addToast({
-                type: "success",
-                title: "Thu hồi bình chọn",
-                body: "Cuộc bình chọn đã được thu hồi với mọi người trong phòng.",
-              });
-            } else if (res?.message) {
-              addToast({
-                type: "error",
-                title: "Không thể thu hồi",
-                body: res.message,
-              });
-            }
-          }
-        );
+      const socket = socketRef.current || connectSocket();
+      if (!socket || !socket.connected) {
+        addToast({
+          type: "error",
+          title: "Chưa kết nối máy chủ",
+          body: "Đang kết nối lại phòng học, vui lòng thử thu hồi lại sau giây lát.",
+        });
+        return;
       }
+      socket.emit(
+        "chat:recall-poll",
+        {
+          roomCode: String(roomCode || "").trim().toUpperCase(),
+          messageId,
+          pollId,
+        },
+        (res) => {
+          if (res?.success) {
+            const msgIdStr = messageId ? String(messageId) : "";
+            const pollIdStr = pollId ? String(pollId) : "";
+            setMessages((prev) =>
+              prev.map((m) => {
+                const mId = String(m.id || m._id || "");
+                const mPollId = String(m.poll?.id || "");
+                if (
+                  (msgIdStr && (mId === msgIdStr || mPollId === msgIdStr)) ||
+                  (pollIdStr && (mId === pollIdStr || mPollId === pollIdStr))
+                ) {
+                  return {
+                    ...m,
+                    isRecalled: true,
+                    isRevoked: true,
+                    text: "Bình chọn này đã được thu hồi",
+                    poll: m.poll ? { ...m.poll, isRecalled: true, options: [], totalVotes: 0 } : null,
+                  };
+                }
+                return m;
+              })
+            );
+            addToast({
+              type: "success",
+              title: "Thu hồi bình chọn",
+              body: "Cuộc bình chọn đã được thu hồi với mọi người trong phòng.",
+            });
+          } else if (res?.message) {
+            addToast({
+              type: "error",
+              title: "Không thể thu hồi",
+              body: res.message,
+            });
+          }
+        }
+      );
     },
     [roomCode, addToast]
   );

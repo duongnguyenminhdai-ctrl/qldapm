@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { messagesApi, uploadApi, friendsApi } from "@/lib/api";
+import { messagesApi, uploadApi, friendsApi, getAuthToken } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
 import { ICON_STROKE } from "@/lib/constants";
 import FileItemCard from "@/components/files/FileItemCard";
@@ -150,7 +150,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
       const joinRoomAndAuth = () => {
         const uId = currentUser?._id || currentUser?.id;
         if (uId) {
-          socket.emit("user:authenticate", { userId: uId });
+          socket.emit("user:authenticate", { userId: uId, token: getAuthToken() });
         }
         if (conversationId) {
           socket.emit("conversation:join", { conversationId });
@@ -174,6 +174,9 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
       };
 
       const handleMessageRevoked = (payload) => {
+        if (payload?.conversationId && String(payload.conversationId) !== String(conversationId)) {
+          return;
+        }
         const targetId = String(
           payload?.messageId ||
           payload?.id ||
@@ -197,11 +200,15 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                 recalledAt: payload?.recalledAt || updated?.recalledAt || new Date(),
                 recalledBy: payload?.recalledBy || updated?.recalledBy || null,
                 text: "",
+                content: "",
                 image: "",
+                audioUrl: "",
+                duration: 0,
                 fileUrl: "",
                 fileName: "",
                 fileType: "",
                 fileSize: 0,
+                reactions: [],
               };
             }
             return m;
@@ -227,6 +234,8 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
       socket.on("new_voice_message", handleIncomingMessage);
       socket.on("chat:message-revoked", handleMessageRevoked);
       socket.on("chat:message-recalled", handleMessageRevoked);
+      socket.on("message:recalled", handleMessageRevoked);
+      socket.on("message_recalled", handleMessageRevoked);
       socket.on("message_reaction_updated", handleReactionUpdated);
       socket.on("chat:message-reaction-updated", handleReactionUpdated);
       socket.on("message:reaction", handleReactionUpdated);
@@ -240,6 +249,8 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
         socket.off("new_voice_message", handleIncomingMessage);
         socket.off("chat:message-revoked", handleMessageRevoked);
         socket.off("chat:message-recalled", handleMessageRevoked);
+        socket.off("message:recalled", handleMessageRevoked);
+        socket.off("message_recalled", handleMessageRevoked);
         socket.off("message_reaction_updated", handleReactionUpdated);
         socket.off("chat:message-reaction-updated", handleReactionUpdated);
         socket.off("message:reaction", handleReactionUpdated);
@@ -366,9 +377,9 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
       const data = await uploadApi.uploadFile(file);
       const audioUrl =
         data?.fileUrl ||
-        (data?.data?.fileUrl
-          ? data.data.fileUrl
-          : data?.data?.url || data?.url);
+        data?.url ||
+        data?.data?.fileUrl ||
+        data?.data?.url;
       if (!audioUrl) throw new Error("Không nhận được URL âm thanh sau khi tải lên.");
 
       const payload = {
@@ -387,10 +398,11 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
         });
         setTimeout(scrollToBottom, 50);
       }
-      setIsRecordingVoice(false);
     } catch (err) {
       console.error("Lỗi gửi tin nhắn thoại:", err);
       confirm.alert(err.message || "Gửi tin nhắn thoại thất bại.");
+    } finally {
+      setIsRecordingVoice(false);
     }
   };
 
@@ -450,6 +462,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
   const handleConfirmRecall = async () => {
     const targetId = recallTargetMsg?._id || recallTargetMsg?.id;
     if (!targetId) return;
+    const prevMsgSnapshot = recallTargetMsg;
 
     setIsRecalling(true);
 
@@ -463,34 +476,34 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
               isRecalled: true,
               recalledAt: new Date(),
               text: "",
+              content: "",
               image: "",
+              audioUrl: "",
+              duration: 0,
               fileUrl: "",
               fileName: "",
               fileType: "",
               fileSize: 0,
+              reactions: [],
             }
           : m
       )
     );
 
     try {
-      // 1. Gọi REST API thu hồi và dọn dẹp file Cloudinary
+      // Gọi REST API thu hồi, dọn dẹp Cloudinary và broadcast socket realtime tới toàn bộ thành viên
       await messagesApi.revokeMessage(targetId);
-
-      // 2. Đồng thời phát socket realtime trực tiếp để đảm bảo đối phương nhận ngay
-      const socket = connectSocket();
-      if (socket && socket.connected) {
-        socket.emit("chat:recall-message", {
-          conversationId,
-          messageId: targetId,
-        });
-      }
-
       setRecallTargetMsg(null);
     } catch (err) {
       console.error("Lỗi thu hồi tin nhắn:", err);
-      // Đóng modal, người dùng vẫn thấy giao diện đã thu hồi
+      // Hoàn tác nếu server từ chối
+      setMessages((prev) =>
+        prev.map((m) =>
+          String(m._id || m.id) === String(targetId) ? prevMsgSnapshot : m
+        )
+      );
       setRecallTargetMsg(null);
+      confirm.alert(err?.message || "Không thể thu hồi tin nhắn. Vui lòng thử lại.");
     } finally {
       setIsRecalling(false);
     }
@@ -718,7 +731,7 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
                             type="button"
                             onClick={() => setRecallTargetMsg(msg)}
                             title="Thu hồi tin nhắn"
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full text-[#7A6E63] hover:text-rose-700 hover:bg-[#E5DEC9] dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-zinc-800/80 focus:opacity-100 shrink-0 cursor-pointer"
+                            className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1 rounded-full text-[#7A6E63] hover:text-rose-700 hover:bg-[#E5DEC9] dark:text-zinc-500 dark:hover:text-rose-400 dark:hover:bg-zinc-800/80 focus:opacity-100 shrink-0 cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>

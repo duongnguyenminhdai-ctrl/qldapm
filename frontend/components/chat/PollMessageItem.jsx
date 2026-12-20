@@ -61,11 +61,11 @@ export default function PollMessageItem({
     return (
       <div
         className={cn(
-          "w-full max-w-md rounded-2xl border border-dashed border-stone-800/80 bg-[#161311]/60 px-4 py-3 text-stone-500 shadow-sm flex items-center justify-center gap-2 text-xs italic select-none",
+          "w-full max-w-md rounded-2xl border border-dashed border-[#CFC3AE] bg-[#EAE4D7]/70 px-4 py-3 text-[#6B5E53] dark:border-stone-800/80 dark:bg-[#161311]/60 dark:text-stone-500 shadow-sm flex items-center justify-center gap-2 text-xs italic select-none",
           className
         )}
       >
-        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-stone-600" />
+        <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[#6B5E53] dark:text-stone-600" />
         <span>Bình chọn này đã được thu hồi</span>
       </div>
     );

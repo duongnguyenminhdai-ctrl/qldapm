@@ -218,6 +218,7 @@ exports.sendFriendRequest = async (req, res, next) => {
       };
       // Chỉ phát 1 sự kiện lời mời kết bạn và 1 sự kiện thông báo tới đúng user nhận
       io.to(`user:${recipient._id}`).emit("receive_friend_request", payload);
+      io.to(`user:${recipient._id}`).emit("friend:request-received", payload);
       io.to(`user:${recipient._id}`).emit("notification:new", payload);
     }
 
@@ -386,19 +387,30 @@ exports.acceptFriendRequest = async (req, res, next) => {
       };
 
       // 1. Cập nhật danh sách bạn bè cho User A
-      io.to(`user:${fromUserId}`).emit("friend:accepted", {
+      const payloadForA = {
         friend: friendDataForA,
-        friendId: currentUser._id,
-      });
+        friendId: String(currentUser._id),
+        isFriend: true,
+      };
+      io.to(`user:${fromUserId}`).emit("friend:accepted", payloadForA);
+      io.to(`user:${fromUserId}`).emit("friend_accepted", payloadForA);
+      io.to(`user:${fromUserId}`).emit("friend_status_updated", payloadForA);
+      io.to(`user:${fromUserId}`).emit("friend:status-updated", payloadForA);
 
       // 2. Gửi thông báo cho User A (1 lần duy nhất)
       io.to(`user:${fromUserId}`).emit("notification:new", acceptNotifForA);
 
-      // 3. Cập nhật trạng thái bạn bè cho User B (chỉ status, không gửi notification toast cho người vừa bấm)
-      io.to(`user:${currentUserId}`).emit("friend_status_updated", {
-        friendId: fromUser._id,
+      // 3. Cập nhật trạng thái bạn bè cho các tab/thiết bị của User B (không gửi notification toast cho người vừa bấm)
+      const friendDataForB = formatPublicFriend(fromUser);
+      const payloadForB = {
+        friend: friendDataForB,
+        friendId: String(fromUser._id),
         isFriend: true,
-      });
+        silent: true,
+      };
+      io.to(`user:${currentUserId}`).emit("friend_status_updated", payloadForB);
+      io.to(`user:${currentUserId}`).emit("friend:status-updated", payloadForB);
+      io.to(`user:${currentUserId}`).emit("friend:accepted", payloadForB);
     }
 
     return res.status(200).json({

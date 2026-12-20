@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { messagesApi, friendsApi } from "@/lib/api";
+import { messagesApi, friendsApi, getAuthToken } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
 import { ICON_STROKE } from "@/lib/constants";
 
@@ -61,13 +61,20 @@ export function MessagesPopover({ user, onSelectConversation }) {
     loadData();
   }, [user]);
 
-  // Lắng nghe socket realtime cập nhật status bạn bè và tin nhắn mới
+  // Lắng nghe socket realtime cập nhật status bạn bè và tin nhắn mới / thu hồi
   useEffect(() => {
     const socket = connectSocket();
     if (!socket) return;
 
-    if (user) {
-      socket.emit("user:authenticate", { userId: user.id || user._id });
+    const authUserId = user?.id || user?._id;
+    const syncAuth = () => {
+      if (authUserId) {
+        socket.emit("user:authenticate", { userId: authUserId, token: getAuthToken() });
+      }
+    };
+
+    if (socket.connected) {
+      syncAuth();
     }
 
     // Trạng thái online/offline của bạn bè thay đổi
@@ -88,8 +95,9 @@ export function MessagesPopover({ user, onSelectConversation }) {
       );
     };
 
-    // Có tin nhắn mới trong hội thoại bất kỳ
-    const handleConversationUpdated = ({ conversationId, lastMessage }) => {
+    // Có tin nhắn mới hoặc tin nhắn thu hồi trong hội thoại bất kỳ
+    const handleConversationUpdated = ({ conversationId, lastMessage, isRecalled } = {}) => {
+      if (!conversationId) return;
       setConversations((prev) => {
         const foundIndex = prev.findIndex((c) => String(c._id) === String(conversationId));
         if (foundIndex === -1) {
@@ -100,12 +108,27 @@ export function MessagesPopover({ user, onSelectConversation }) {
         const updated = [...prev];
         updated[foundIndex] = {
           ...updated[foundIndex],
-          lastMessage,
-          updatedAt: new Date(),
+          lastMessage: lastMessage || updated[foundIndex].lastMessage,
+          updatedAt: isRecalled ? updated[foundIndex].updatedAt : new Date(),
         };
-        // Đẩy lên đầu
+        if (isRecalled) return updated;
+        // Đẩy lên đầu khi có tin mới
         const [target] = updated.splice(foundIndex, 1);
         return [target, ...updated];
+      });
+    };
+
+    const handleMessageRecalled = (payload = {}) => {
+      const targetConvId = String(payload?.conversationId || payload?.message?.conversationId || "");
+      if (!targetConvId || (!payload?.lastMessage && !payload?.isLatestMessage)) return;
+      handleConversationUpdated({
+        conversationId: targetConvId,
+        lastMessage: payload?.lastMessage || {
+          text: "Tin nhắn đã bị thu hồi",
+          isRecalled: true,
+          isRevoked: true,
+        },
+        isRecalled: true,
       });
     };
 
@@ -137,22 +160,29 @@ export function MessagesPopover({ user, onSelectConversation }) {
       loadData();
     };
 
+    const handleFriendStatusUpdated = ({ friendId, isFriend } = {}) => {
+      if (isFriend === false && friendId) handleFriendRemoved({ friendId });
+    };
+
     const handleConversationDeleted = ({ conversationId } = {}) => {
       if (!conversationId) return;
       setConversations((prev) => prev.filter((c) => String(c._id) !== String(conversationId)));
     };
 
+    socket.on("connect", syncAuth);
     socket.on("friend:status-change", handleFriendStatus);
     socket.on("chat:conversation-updated", handleConversationUpdated);
+    socket.on("conversation:updated", handleConversationUpdated);
+    socket.on("chat:message-revoked", handleMessageRecalled);
+    socket.on("chat:message-recalled", handleMessageRecalled);
+    socket.on("message:recalled", handleMessageRecalled);
     socket.on("chat:conversation-created", handleNewConversation);
     socket.on("chat:conversation-deleted", handleConversationDeleted);
     socket.on("conversation:deleted", handleConversationDeleted);
     socket.on("friend:accepted", handleFriendAccepted);
     socket.on("friend_removed", handleFriendRemoved);
     socket.on("friend:removed", handleFriendRemoved);
-    socket.on("friend_status_updated", ({ friendId, isFriend } = {}) => {
-      if (isFriend === false && friendId) handleFriendRemoved({ friendId });
-    });
+    socket.on("friend_status_updated", handleFriendStatusUpdated);
 
     // Lắng nghe sự kiện kết bạn / hủy kết bạn nội bộ trên cùng tab
     const handleLocalFriendAccepted = (e) => {
@@ -179,22 +209,27 @@ export function MessagesPopover({ user, onSelectConversation }) {
     }
 
     return () => {
+      socket.off("connect", syncAuth);
       socket.off("friend:status-change", handleFriendStatus);
       socket.off("chat:conversation-updated", handleConversationUpdated);
+      socket.off("conversation:updated", handleConversationUpdated);
+      socket.off("chat:message-revoked", handleMessageRecalled);
+      socket.off("chat:message-recalled", handleMessageRecalled);
+      socket.off("message:recalled", handleMessageRecalled);
       socket.off("chat:conversation-created", handleNewConversation);
       socket.off("chat:conversation-deleted", handleConversationDeleted);
       socket.off("conversation:deleted", handleConversationDeleted);
       socket.off("friend:accepted", handleFriendAccepted);
       socket.off("friend_removed", handleFriendRemoved);
       socket.off("friend:removed", handleFriendRemoved);
-      socket.off("friend_status_updated");
+      socket.off("friend_status_updated", handleFriendStatusUpdated);
       if (typeof window !== "undefined") {
         window.removeEventListener("vsr:friend-accepted", handleLocalFriendAccepted);
         window.removeEventListener("friend:removed", handleLocalFriendRemoved);
         window.removeEventListener("vsr:friend-removed", handleLocalFriendRemoved);
       }
     };
-  }, []);
+  }, [user]);
 
   // Đóng popover khi click ngoài
   useEffect(() => {
@@ -414,7 +449,14 @@ export function MessagesPopover({ user, onSelectConversation }) {
 
                 const title = isGroup ? conv.name || "Nhóm trò chuyện" : partner?.name || "Bạn bè";
                 const isOnline = !isGroup ? partner?.isOnline : false;
-                const lastMsg = conv.lastMessage?.text || "Chưa có tin nhắn nào";
+                const isLastMsgRecalled = Boolean(
+                  conv.lastMessage?.isRecalled ||
+                  conv.lastMessage?.isRevoked ||
+                  conv.lastMessage?.text === "Tin nhắn đã bị thu hồi"
+                );
+                const lastMsg = isLastMsgRecalled
+                  ? "Tin nhắn đã bị thu hồi"
+                  : (conv.lastMessage?.text || conv.lastMessage?.content || "Chưa có tin nhắn nào");
                 const timeStr = formatTime(conv.lastMessage?.createdAt || conv.updatedAt);
 
                 return (
@@ -455,7 +497,11 @@ export function MessagesPopover({ user, onSelectConversation }) {
                           {timeStr}
                         </span>
                       </div>
-                      <p className="truncate text-[11px] text-[#5D5147] dark:text-[#a89b8d] mt-0.5">
+                      <p
+                        className={`truncate text-[11px] text-[#5D5147] dark:text-[#a89b8d] mt-0.5 ${
+                          isLastMsgRecalled ? "italic opacity-80" : ""
+                        }`}
+                      >
                         {lastMsg}
                       </p>
                     </div>

@@ -246,12 +246,15 @@ export function ChessStage({
   useEffect(() => {
     if (!socket || !roomCode) return;
 
-    socket.emit("chess:get_state", { roomCode }, (res) => {
-      if (res?.success && res?.chessState) {
-        applyState(res.chessState);
-      }
-    });
-    socket.emit("chess_state", { roomCode });
+    const requestChessState = () => {
+      socket.emit("chess:get_state", { roomCode }, (res) => {
+        if (res?.success && res?.chessState) {
+          applyState(res.chessState);
+        }
+      });
+      socket.emit("chess_state", { roomCode });
+    };
+    requestChessState();
 
     const handleStateUpdate = (state) => {
       if (state) applyState(state);
@@ -404,6 +407,7 @@ export function ChessStage({
       setClosingCountdown(closingSeconds);
     };
 
+    socket.on("connect", requestChessState);
     socket.on("chess_state", handleStateUpdate);
     socket.on("chess:state_update", handleStateUpdate);
     socket.on("chess_roll_start", handleRollStart);
@@ -422,6 +426,7 @@ export function ChessStage({
     socket.on("chess:closing_countdown", handleClosingCountdown);
 
     return () => {
+      socket.off("connect", requestChessState);
       socket.off("chess_state", handleStateUpdate);
       socket.off("chess:state_update", handleStateUpdate);
       socket.off("chess_roll_start", handleRollStart);

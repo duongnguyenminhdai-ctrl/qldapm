@@ -38,6 +38,21 @@ const ALLOWED_EXTENSIONS = [
   ".mp3",
   ".wav",
   ".ogg",
+  ".oga",
+  ".opus",
+  ".m4a",
+  ".mp4",
+  ".aac",
+  ".flac",
+];
+
+const AUDIO_EXTENSIONS = [
+  ".webm",
+  ".mp3",
+  ".wav",
+  ".ogg",
+  ".oga",
+  ".opus",
   ".m4a",
   ".aac",
   ".flac",
@@ -48,6 +63,10 @@ const fileFilter = (req, file, cb) => {
   const mime = String(file.mimetype || "").toLowerCase();
   if (ext === ".svg" || mime === "image/svg+xml" || mime.includes("svg")) {
     return cb(new Error("Định dạng SVG không được phép tải lên vì lý do bảo mật."), false);
+  }
+  // Cho phép mọi file âm thanh chuẩn (kể cả audio/mp4 từ Safari/iOS hoặc audio/webm;codecs=opus)
+  if (mime.startsWith("audio/")) {
+    return cb(null, true);
   }
   if (ALLOWED_EXTENSIONS.includes(ext)) {
     cb(null, true);
@@ -129,7 +148,8 @@ const uploadBufferToCloudinary = (buffer, originalname, mimetype, ownerUserId = 
     const isImage = mime.startsWith("image/") && hasValidImageMagicBytes(buffer);
     const isAudio =
       mime.startsWith("audio/") ||
-      [".webm", ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac"].includes(ext);
+      AUDIO_EXTENSIONS.includes(ext) ||
+      (ext === ".mp4" && (mime.startsWith("audio/") || safeOriginalName.toLowerCase().startsWith("voice_")));
 
     // Làm sạch tên file không dấu/ký tự đặc biệt cho public_id
     const baseName = path

@@ -1017,6 +1017,7 @@ const updateRoomSettings = async (req, res, next) => {
       });
       if (!updated.isPrivate) {
         io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+        io.emit("dashboard:room-updated", { roomCode: normalizedCode });
       }
     }
 

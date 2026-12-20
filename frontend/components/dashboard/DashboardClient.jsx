@@ -11,6 +11,7 @@ import { JoinRoomForm } from "@/components/dashboard/JoinRoomForm";
 import {
   roomsApi,
   getStoredUser,
+  getAuthToken,
   clearAuthSession,
   notificationsApi,
   messagesApi,
@@ -85,7 +86,7 @@ export function DashboardClient() {
     if (stored) {
       const socket = connectSocket();
       if (socket) {
-        socket.emit("user:authenticate", { userId: stored.id || stored._id });
+        socket.emit("user:authenticate", { userId: stored.id || stored._id, token: getAuthToken() });
       }
 
       // Chỉ kiểm tra streak tối đa 1 lần mỗi chu kỳ 24h (mốc 6h sáng)
@@ -307,6 +308,7 @@ export function DashboardClient() {
     };
 
     socket.on("dashboard:room-created", onRoomCreated);
+    socket.on("dashboard:room-updated", onRoomListUpdated);
     socket.on("dashboard:room-deleted", onRoomDeleted);
     socket.on("room:deleted", onRoomDeleted);
     socket.on("room:closed", onRoomDeleted);
@@ -315,6 +317,7 @@ export function DashboardClient() {
 
     return () => {
       socket.off("dashboard:room-created", onRoomCreated);
+      socket.off("dashboard:room-updated", onRoomListUpdated);
       socket.off("dashboard:room-deleted", onRoomDeleted);
       socket.off("room:deleted", onRoomDeleted);
       socket.off("room:closed", onRoomDeleted);

@@ -306,25 +306,29 @@ export default function ProfileClient() {
     window.addEventListener("vsr:card-drawn", handleCardDrawn);
 
     const socket = connectSocket();
-    if (socket) {
-      socket.on("card:updated", handleCardDrawn);
-      socket.on("card:reward-available", handleCardDrawn);
-      socket.on("user:updated", handleCardDrawn);
-      socket.on("user:pro-updated", async (data) => {
-        if (data?.proExpiresAt || data?.vipExpiresAt) {
-          const newExp = data.vipExpiresAt || data.proExpiresAt;
-          setUser((prev) => {
-            const nextU = { ...prev, isPro: true, isVip: true, proExpiresAt: newExp, vipExpiresAt: newExp };
-            setStoredUser(nextU);
-            return nextU;
-          });
-        }
+    const handleProUpdated = async (data) => {
+      if (data?.proExpiresAt || data?.vipExpiresAt) {
+        const newExp = data.vipExpiresAt || data.proExpiresAt;
+        setUser((prev) => {
+          const nextU = { ...prev, isPro: true, isVip: true, proExpiresAt: newExp, vipExpiresAt: newExp };
+          setStoredUser(nextU);
+          return nextU;
+        });
+      }
+      try {
         const res = await authApi.me();
         if (res?.data?.user) {
           setUser(res.data.user);
           setStoredUser(res.data.user);
         }
-      });
+      } catch (_) {}
+    };
+
+    if (socket) {
+      socket.on("card:updated", handleCardDrawn);
+      socket.on("card:reward-available", handleCardDrawn);
+      socket.on("user:updated", handleCardDrawn);
+      socket.on("user:pro-updated", handleProUpdated);
     }
 
     return () => {
@@ -333,7 +337,7 @@ export default function ProfileClient() {
         socket.off("card:updated", handleCardDrawn);
         socket.off("card:reward-available", handleCardDrawn);
         socket.off("user:updated", handleCardDrawn);
-        socket.off("user:pro-updated");
+        socket.off("user:pro-updated", handleProUpdated);
       }
     };
   }, [loadCards]);

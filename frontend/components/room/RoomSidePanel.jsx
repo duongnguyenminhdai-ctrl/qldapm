@@ -22,6 +22,7 @@ import {
   UserPlus,
   UserMinus,
   Clock,
+  Mic,
   MicOff,
   Pin,
   PinOff,
@@ -63,6 +64,7 @@ import {
 import { PomodoroWidget } from "@/components/room/PomodoroWidget";
 import { FocusStatusBadge } from "@/components/room/FocusStatusWidget";
 import { CreatePollModal, PollMessageCard } from "@/components/room/PollComponents";
+import { VoiceRecorder, AudioPlayer } from "@/components/chat";
 
 function initialsFrom(name = "") {
   return name
@@ -162,9 +164,7 @@ export function RoomSidePanel({
       }
     };
 
-    socket.on("friend_removed", handleFriendRemoved);
-    socket.on("friend:removed", handleFriendRemoved);
-    socket.on("friend_status_updated", ({ friendId, isFriend } = {}) => {
+    const handleFriendStatusUpdated = ({ friendId, isFriend } = {}) => {
       if (isFriend === false && friendId) handleFriendRemoved({ friendId });
       else if (isFriend === true && friendId) {
         setFriendsSet((prev) => new Set([...prev, String(friendId)]));
@@ -174,7 +174,12 @@ export function RoomSidePanel({
           return next;
         });
       }
-    });
+    };
+
+    socket.on("friend_removed", handleFriendRemoved);
+    socket.on("friend:removed", handleFriendRemoved);
+    socket.on("friend_status_updated", handleFriendStatusUpdated);
+    socket.on("friend:status-updated", handleFriendStatusUpdated);
     socket.on("friend:accepted", handleFriendAccepted);
     socket.on("friend_accepted", handleFriendAccepted);
 
@@ -195,7 +200,8 @@ export function RoomSidePanel({
     return () => {
       socket.off("friend_removed", handleFriendRemoved);
       socket.off("friend:removed", handleFriendRemoved);
-      socket.off("friend_status_updated");
+      socket.off("friend_status_updated", handleFriendStatusUpdated);
+      socket.off("friend:status-updated", handleFriendStatusUpdated);
       socket.off("friend:accepted", handleFriendAccepted);
       socket.off("friend_accepted", handleFriendAccepted);
       if (typeof window !== "undefined") {
@@ -329,6 +335,7 @@ export function RoomSidePanel({
   const [recallTargetMsg, setRecallTargetMsg] = useState(null); // Tin nhắn được chọn để thu hồi
   const [replyingTo, setReplyingTo] = useState(null); // { messageId, senderName, contentPreview }
   const [pollModalOpen, setPollModalOpen] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [transferHostTarget, setTransferHostTarget] = useState(null);
   const messagesEndRef = useRef(null);
 
@@ -403,11 +410,17 @@ export function RoomSidePanel({
   // Đồng bộ tức thì khi có tài liệu thêm mới hoặc bị xóa/thu hồi từ socket ngoài
   useEffect(() => {
     if (roomFiles) {
+      let removedCount = 0;
       setFilesList((prev) => {
         // Luôn loại bỏ các tệp không còn tồn tại trong roomFiles
         const valid = prev.filter((f) =>
-          roomFiles.some((rf) => rf.fileUrl === f.fileUrl)
+          roomFiles.some(
+            (rf) =>
+              (rf.fileUrl && f.fileUrl && rf.fileUrl === f.fileUrl) ||
+              (rf._id && f._id && String(rf._id) === String(f._id))
+          )
         );
+        removedCount = Math.max(0, prev.length - valid.length);
         return valid;
       });
 
@@ -424,9 +437,27 @@ export function RoomSidePanel({
           totalItems: roomFiles.length,
           totalPages: Math.max(1, Math.ceil(roomFiles.length / prev.limit)),
         }));
+      } else if (removedCount > 0) {
+        setFilesPagination((prev) => {
+          const nextTotal = Math.max(0, (prev.totalItems || 0) - removedCount);
+          return {
+            ...prev,
+            totalItems: nextTotal,
+            totalPages: Math.max(1, Math.ceil(nextTotal / prev.limit)),
+          };
+        });
       }
     }
   }, [roomFiles, tab, debouncedFileSearch, fileTypeFilter, fileSort, filePage]);
+
+  // Tự động hủy trích dẫn trả lời nếu tin nhắn gốc vừa bị thu hồi realtime
+  useEffect(() => {
+    if (!replyingTo?.messageId) return;
+    const target = messages.find((m) => String(m.id || m._id) === String(replyingTo.messageId));
+    if (target && (target.isRecalled || target.isRevoked)) {
+      setReplyingTo(null);
+    }
+  }, [messages, replyingTo]);
 
   // Tự động cuộn xuống tin nhắn mới nhất
   useEffect(() => {
@@ -503,6 +534,38 @@ export function RoomSidePanel({
     setChatStagedFile(null);
     setChatFileUploading(null);
     setReplyingTo(null);
+  };
+
+  // Xử lý gửi tin nhắn thoại trong phòng học (Voice Message)
+  const handleSendVoiceMessage = async ({ file, duration }) => {
+    if (!file) return;
+    try {
+      const res = await uploadApi.uploadFile(file);
+      const audioUrl =
+        res?.fileUrl ||
+        res?.url ||
+        res?.data?.fileUrl ||
+        res?.data?.url;
+      if (!audioUrl) {
+        throw new Error("Không nhận được đường dẫn sau khi tải lên tệp âm thanh.");
+      }
+      if (onSendMessage) {
+        onSendMessage("", null, replyingTo, {
+          audioUrl,
+          duration: Math.max(1, Math.round(duration || 1)),
+        });
+      }
+      setReplyingTo(null);
+    } catch (err) {
+      console.error("[RoomChat] Lỗi gửi tin nhắn thoại:", err);
+      onAddToast?.({
+        type: "error",
+        title: "Không thể gửi tin nhắn thoại",
+        body: err?.message || "Tải lên tệp âm thanh thất bại. Vui lòng thử lại.",
+      });
+    } finally {
+      setIsRecordingVoice(false);
+    }
   };
 
   // Xử lý tải lên trực tiếp trong tab Tài liệu
@@ -1358,11 +1421,12 @@ export function RoomSidePanel({
                     const isMe =
                       (currentUserId && String(senderId) === String(currentUserId)) ||
                       msg.isYou;
-                    const canRecall = !msg.isRecalled && (isMe || isHost);
+                    const isMsgRecalled = Boolean(msg.isRecalled || msg.isRevoked);
+                    const canRecall = !isMsgRecalled && (isMe || isHost);
                     const canPin = Boolean(isHost || isMe);
 
                     // Giao diện tinh tế chuẩn Messenger khi tin nhắn đã bị thu hồi
-                    if (msg.isRecalled) {
+                    if (isMsgRecalled) {
                       if (isMe) {
                         return (
                           <div key={msg.id || idx} id={`msg-${msg.id}`} className="flex flex-col items-end gap-1">
@@ -1419,6 +1483,13 @@ export function RoomSidePanel({
                             fileSize: msg.fileSize,
                           }
                         : null);
+                    const isAudioMsg = Boolean(
+                      msg.type === "audio" ||
+                      msg.audioUrl ||
+                      fileData?.fileType === "audio" ||
+                      fileData?.fileType?.startsWith?.("audio/")
+                    );
+                    const resolvedAudioUrl = msg.audioUrl || (isAudioMsg ? fileData?.fileUrl : "");
 
                     if (isMe) {
                       return (
@@ -1441,8 +1512,13 @@ export function RoomSidePanel({
                               <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3] shrink-0">
                                 {msg.replyTo.senderName}:
                               </span>
-                              <span className="truncate text-[#5D5147] dark:text-[#a89b8d]">
-                                {msg.replyTo.contentPreview}
+                              <span
+                                className={cn(
+                                  "truncate text-[#5D5147] dark:text-[#a89b8d]",
+                                  msg.replyTo.isRecalled && "italic opacity-75"
+                                )}
+                              >
+                                {msg.replyTo.isRecalled ? "Tin nhắn đã bị thu hồi" : msg.replyTo.contentPreview}
                               </span>
                             </div>
                           )}
@@ -1455,7 +1531,9 @@ export function RoomSidePanel({
                                 setReplyingTo({
                                   messageId: msg.id,
                                   senderName: "Bạn",
-                                  contentPreview: msg.text || (fileData ? fileData.fileName : "Tệp đính kèm"),
+                                  contentPreview: isAudioMsg
+                                    ? "🎤 Tin nhắn thoại"
+                                    : msg.text || (fileData ? fileData.fileName : "Tệp đính kèm"),
                                 })
                               }
                               title="Trả lời tin nhắn"
@@ -1471,10 +1549,10 @@ export function RoomSidePanel({
                                 onClick={() =>
                                   onPinItem({
                                     id: msg.id,
-                                    type: fileData ? "file" : "message",
-                                    text: msg.text,
+                                    type: fileData && !isAudioMsg ? "file" : "message",
+                                    text: isAudioMsg ? "🎤 Tin nhắn thoại" : msg.text,
                                     fileName: fileData?.fileName,
-                                    fileUrl: fileData?.fileUrl,
+                                    fileUrl: fileData?.fileUrl || resolvedAudioUrl,
                                     senderName: "Bạn",
                                   })
                                 }
@@ -1491,7 +1569,7 @@ export function RoomSidePanel({
                                 type="button"
                                 onClick={() => setRecallTargetMsg(msg)}
                                 title="Thu hồi với mọi người"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <RotateCcw className="h-3 w-3" />
                               </button>
@@ -1504,14 +1582,24 @@ export function RoomSidePanel({
                             </span>
                           </div>
 
-                          {fileData && (
+                          {isAudioMsg && resolvedAudioUrl ? (
                             <div className="max-w-[85%]">
-                              <FileItemCard
-                                file={fileData}
-                                onImageClick={(url) => setLightboxUrl(url)}
-                                isSenderMe={true}
+                              <AudioPlayer
+                                audioUrl={resolvedAudioUrl}
+                                duration={msg.duration}
+                                isMine={true}
                               />
                             </div>
+                          ) : (
+                            fileData && (
+                              <div className="max-w-[85%]">
+                                <FileItemCard
+                                  file={fileData}
+                                  onImageClick={(url) => setLightboxUrl(url)}
+                                  isSenderMe={true}
+                                />
+                              </div>
+                            )
                           )}
 
                           {msg.text ? (
@@ -1551,8 +1639,13 @@ export function RoomSidePanel({
                               <span className="font-semibold text-[#2E2620] dark:text-[#f5ede3] shrink-0">
                                 {msg.replyTo.senderName}:
                               </span>
-                              <span className="truncate text-[#5D5147] dark:text-[#a89b8d]">
-                                {msg.replyTo.contentPreview}
+                              <span
+                                className={cn(
+                                  "truncate text-[#5D5147] dark:text-[#a89b8d]",
+                                  msg.replyTo.isRecalled && "italic opacity-75"
+                                )}
+                              >
+                                {msg.replyTo.isRecalled ? "Tin nhắn đã bị thu hồi" : msg.replyTo.contentPreview}
                               </span>
                             </div>
                           )}
@@ -1572,7 +1665,9 @@ export function RoomSidePanel({
                                 setReplyingTo({
                                   messageId: msg.id,
                                   senderName,
-                                  contentPreview: msg.text || (fileData ? fileData.fileName : "Tệp đính kèm"),
+                                  contentPreview: isAudioMsg
+                                    ? "🎤 Tin nhắn thoại"
+                                    : msg.text || (fileData ? fileData.fileName : "Tệp đính kèm"),
                                 })
                               }
                               title="Trả lời tin nhắn này"
@@ -1588,10 +1683,10 @@ export function RoomSidePanel({
                                 onClick={() =>
                                   onPinItem({
                                     id: msg.id,
-                                    type: fileData ? "file" : "message",
-                                    text: msg.text,
+                                    type: fileData && !isAudioMsg ? "file" : "message",
+                                    text: isAudioMsg ? "🎤 Tin nhắn thoại" : msg.text,
                                     fileName: fileData?.fileName,
-                                    fileUrl: fileData?.fileUrl,
+                                    fileUrl: fileData?.fileUrl || resolvedAudioUrl,
                                     senderName,
                                   })
                                 }
@@ -1608,21 +1703,31 @@ export function RoomSidePanel({
                                 type="button"
                                 onClick={() => setRecallTargetMsg(msg)}
                                 title="Chủ phòng: Thu hồi tin nhắn này"
-                                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
+                                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1 rounded-md text-[#6B5E53] hover:text-rose-700 hover:bg-[#E3DCCD] dark:text-[#75695e] dark:hover:text-rose-400 dark:hover:bg-[#26201c] focus:opacity-100"
                               >
                                 <RotateCcw className="h-3 w-3" />
                               </button>
                             )}
                           </div>
 
-                          {fileData && (
-                            <div className="w-full">
-                              <FileItemCard
-                                file={fileData}
-                                onImageClick={(url) => setLightboxUrl(url)}
-                                isSenderMe={false}
+                          {isAudioMsg && resolvedAudioUrl ? (
+                            <div className="max-w-full">
+                              <AudioPlayer
+                                audioUrl={resolvedAudioUrl}
+                                duration={msg.duration}
+                                isMine={false}
                               />
                             </div>
+                          ) : (
+                            fileData && (
+                              <div className="w-full">
+                                <FileItemCard
+                                  file={fileData}
+                                  onImageClick={(url) => setLightboxUrl(url)}
+                                  isSenderMe={false}
+                                />
+                              </div>
+                            )
                           )}
 
                           {msg.text ? (
@@ -1680,61 +1785,80 @@ export function RoomSidePanel({
                   />
                 )}
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="file"
-                    ref={chatFileInputRef}
-                    onChange={handleChatFileSelect}
-                    className="hidden"
-                    accept="image/*,.pdf,.doc,.docx,.txt,.zip,.rar,.tar,.gz,.json,.js,.jsx,.ts,.tsx,.py,.c,.cpp"
+                {isRecordingVoice ? (
+                  <VoiceRecorder
+                    onSend={handleSendVoiceMessage}
+                    onCancel={() => setIsRecordingVoice(false)}
+                    className="w-full"
                   />
-                  <button
-                    type="button"
-                    onClick={() => chatFileInputRef.current?.click()}
-                    title="Đính kèm tệp (ảnh, tài liệu tối đa 15MB)"
-                    disabled={chatFileUploading?.uploading}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition disabled:opacity-50"
-                  >
-                    <Paperclip className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="file"
+                      ref={chatFileInputRef}
+                      onChange={handleChatFileSelect}
+                      className="hidden"
+                      accept="image/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.rar,.tar,.gz,.json,.js,.jsx,.ts,.tsx,.py,.c,.cpp"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => chatFileInputRef.current?.click()}
+                      title="Đính kèm tệp (ảnh, âm thanh, tài liệu tối đa 15MB)"
+                      disabled={chatFileUploading?.uploading}
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition disabled:opacity-50"
+                    >
+                      <Paperclip className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
 
-                  {/* Nút Tạo bình chọn nhanh (Quick Poll) */}
-                  <button
-                    type="button"
-                    onClick={() => setPollModalOpen(true)}
-                    title="Tạo bình chọn nhanh (Quick Poll)"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition"
-                  >
-                    <BarChart2 className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
+                    {/* Nút Ghi âm tin nhắn thoại */}
+                    <button
+                      type="button"
+                      onClick={() => setIsRecordingVoice(true)}
+                      title="Ghi âm tin nhắn thoại"
+                      disabled={chatFileUploading?.uploading}
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition disabled:opacity-50"
+                    >
+                      <Mic className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
 
-                  <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder={
-                      chatStagedFile
-                        ? "Thêm ghi chú cho tệp đính kèm..."
-                        : replyingTo
-                        ? `Nhập câu trả lời cho ${replyingTo.senderName}...`
-                        : "Nhập tin nhắn..."
-                    }
-                    maxLength={500}
-                    className="h-10 flex-1 rounded-lg border border-[#CFC3AE] bg-[#F7F4EC] px-3 text-sm text-[#2E2620] placeholder:text-[#6B5E53] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
-                    aria-label="Tin nhắn"
-                  />
-                  <Button
-                    type="submit"
-                    size="icon"
-                    disabled={
-                      (!draft.trim() && !chatStagedFile) || chatFileUploading?.uploading
-                    }
-                    aria-label="Gửi tin nhắn"
-                    id="btn-send-message"
-                  >
-                    <Send className="h-4 w-4" strokeWidth={ICON_STROKE} />
-                  </Button>
-                </div>
+                    {/* Nút Tạo bình chọn nhanh (Quick Poll) */}
+                    <button
+                      type="button"
+                      onClick={() => setPollModalOpen(true)}
+                      title="Tạo bình chọn nhanh (Quick Poll)"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#CFC3AE] bg-[#E3DCCD] text-[#2E2620] hover:bg-[#DAD1BE] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#c3a47b] transition"
+                    >
+                      <BarChart2 className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+
+                    <input
+                      type="text"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder={
+                        chatStagedFile
+                          ? "Thêm ghi chú cho tệp đính kèm..."
+                          : replyingTo
+                          ? `Nhập câu trả lời cho ${replyingTo.senderName}...`
+                          : "Nhập tin nhắn..."
+                      }
+                      maxLength={500}
+                      className="h-10 flex-1 rounded-lg border border-[#CFC3AE] bg-[#F7F4EC] px-3 text-sm text-[#2E2620] placeholder:text-[#6B5E53] focus:outline-none focus:ring-1 focus:ring-[#9C7440] dark:border-[#3a3128] dark:bg-[#141210] dark:text-[#f5ede3] dark:placeholder:text-[#75695e] dark:focus:ring-[#c3a47b]"
+                      aria-label="Tin nhắn"
+                    />
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={
+                        (!draft.trim() && !chatStagedFile) || chatFileUploading?.uploading
+                      }
+                      aria-label="Gửi tin nhắn"
+                      id="btn-send-message"
+                    >
+                      <Send className="h-4 w-4" strokeWidth={ICON_STROKE} />
+                    </Button>
+                  </div>
+                )}
               </form>
             </div>
           )}

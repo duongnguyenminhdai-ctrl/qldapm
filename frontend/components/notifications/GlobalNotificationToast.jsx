@@ -12,7 +12,7 @@ import {
   Bell,
 } from "lucide-react";
 import { getSocket, connectSocket } from "@/lib/socket";
-import { getStoredUser, notificationsApi } from "@/lib/api";
+import { getStoredUser, getAuthToken, notificationsApi } from "@/lib/api";
 
 export function GlobalNotificationToast() {
   const router = useRouter();
@@ -136,10 +136,16 @@ export function GlobalNotificationToast() {
     const socket = connectSocket();
     if (!socket) return;
 
-    const user = getStoredUser();
-    if (user?.id || user?._id) {
-      socket.emit("user:authenticate", { userId: user.id || user._id });
+    const syncAuth = () => {
+      const user = getStoredUser();
+      if (user?.id || user?._id) {
+        socket.emit("user:authenticate", { userId: user.id || user._id, token: getAuthToken() });
+      }
+    };
+    if (socket.connected) {
+      syncAuth();
     }
+    socket.on("connect", syncAuth);
 
     const handleNewNotification = (notification) => {
       if (
@@ -179,6 +185,7 @@ export function GlobalNotificationToast() {
     window.addEventListener("vsr:trigger-toast", handleCustomToast);
 
     return () => {
+      socket.off("connect", syncAuth);
       socket.off("notification:new", handleNewNotification);
       window.removeEventListener("vsr:trigger-toast", handleCustomToast);
     };

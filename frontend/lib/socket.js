@@ -10,6 +10,7 @@ const SOCKET_URL =
   process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:5000";
 
 let socketInstance = null;
+let lastConnectedToken = null;
 
 /**
  * Lấy (hoặc tạo) instance Socket.io.
@@ -47,10 +48,19 @@ export function connectSocket() {
   const socket = getSocket();
   if (socket) {
     const token = getAuthToken();
-    if (token) {
-      socket.auth = { token };
+    // Giữ callback động để mọi lần auto-reconnect luôn mang JWT mới nhất
+    socket.auth = (cb) => {
+      cb({ token: getAuthToken() });
+    };
+    // Nếu socket đã kết nối trước khi đăng nhập (ẩn danh) hoặc vừa đổi tài khoản -> kết nối lại với JWT mới
+    if (token && socket.connected && lastConnectedToken !== token) {
+      lastConnectedToken = token;
+      socket.disconnect();
+      socket.connect();
+      return socket;
     }
     if (!socket.connected) {
+      lastConnectedToken = token || null;
       socket.connect();
     }
   }
@@ -65,6 +75,7 @@ export function disconnectSocket() {
     socketInstance.disconnect();
     socketInstance = null;
   }
+  lastConnectedToken = null;
 }
 
 export { SOCKET_URL };
