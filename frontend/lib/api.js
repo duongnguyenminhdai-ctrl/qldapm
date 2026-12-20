@@ -462,6 +462,9 @@ export const messagesApi = {
     apiClient("/messages/direct", { method: "POST", body: { friendId } }),
   /** Lấy tin nhắn chi tiết */
   getMessages: (conversationId) => apiClient(`/messages/${conversationId}`),
+  /** Đánh dấu đã đọc toàn bộ cuộc trò chuyện */
+  markAsRead: (conversationId) =>
+    apiClient(`/messages/${conversationId}/read`, { method: "PATCH" }),
   /** Gửi tin nhắn mới (hỗ trợ text, voice message, image và file) */
   sendMessage: (conversationId, textOrPayload, image) => {
     let body = {};

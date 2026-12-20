@@ -151,8 +151,8 @@ export function NotificationBell({ user }) {
         const incomingSenderId = String(
           notif.sender?._id || notif.sender?.id || notif.sender || ""
         );
+        const nowIso = notif.createdAt || new Date().toISOString();
 
-        let addedNewUnread = false;
         setNotifications((prev) => {
           const existingIndex = prev.findIndex(
             (n) =>
@@ -160,11 +160,9 @@ export function NotificationBell({ user }) {
               String(n.sender?._id || n.sender?.id || n.sender || "") === incomingSenderId
           );
 
+          let nextList;
           if (existingIndex !== -1) {
             const existing = prev[existingIndex];
-            if (existing.isRead) {
-              addedNewUnread = true;
-            }
             const updatedItem = {
               ...existing,
               ...notif,
@@ -172,25 +170,32 @@ export function NotificationBell({ user }) {
               isRead: false,
               unreadMessageCount:
                 notif.unreadMessageCount || (existing.isRead ? 1 : (existing.unreadMessageCount || 1) + 1),
-              createdAt: notif.createdAt || new Date().toISOString(),
+              createdAt: nowIso,
             };
             const withoutExisting = prev.filter((_, idx) => idx !== existingIndex);
-            return [updatedItem, ...withoutExisting];
+            nextList = [updatedItem, ...withoutExisting];
+          } else {
+            nextList = [
+              {
+                ...notif,
+                isRead: false,
+                unreadMessageCount: notif.unreadMessageCount || 1,
+                createdAt: nowIso,
+              },
+              ...prev,
+            ];
           }
 
-          addedNewUnread = true;
-          return [
-            {
-              ...notif,
-              unreadMessageCount: notif.unreadMessageCount || 1,
-            },
-            ...prev,
-          ];
+          const actualUnread = nextList.filter(
+            (n) =>
+              !n.isRead &&
+              n.type !== "FILE_SHARED" &&
+              n.type !== "IMAGE_SHARED" &&
+              n.type !== "FRIEND_REQUEST"
+          ).length;
+          setUnreadCount(actualUnread);
+          return nextList;
         });
-
-        if (addedNewUnread) {
-          setUnreadCount((prev) => prev + 1);
-        }
         return;
       }
 
@@ -260,12 +265,35 @@ export function NotificationBell({ user }) {
       );
     };
 
+    // Khi mở xem đoạn chat ở bất kỳ tab nào -> tự động đánh dấu đã đọc thông báo MESSAGE tương ứng
+    const handleConversationReadNotif = ({ conversationId } = {}) => {
+      if (!conversationId) return;
+      const targetLink = `/dashboard?chat=${conversationId}`;
+      setNotifications((prev) => {
+        const nextList = prev.map((n) =>
+          n.type === "MESSAGE" && n.link === targetLink
+            ? { ...n, isRead: true, unreadMessageCount: 0 }
+            : n
+        );
+        const actualUnread = nextList.filter(
+          (n) =>
+            !n.isRead &&
+            n.type !== "FILE_SHARED" &&
+            n.type !== "IMAGE_SHARED" &&
+            n.type !== "FRIEND_REQUEST"
+        ).length;
+        setUnreadCount(actualUnread);
+        return nextList;
+      });
+    };
+
     socket.on("notification:new", handleNewNotification);
     socket.on("receive_friend_request", handleNewFriendRequest);
     socket.on("friend:request-received", handleNewFriendRequest);
     socket.on("chat:message-revoked", handleMessageRecalledNotif);
     socket.on("chat:message-recalled", handleMessageRecalledNotif);
     socket.on("message:recalled", handleMessageRecalledNotif);
+    socket.on("chat:conversation-read", handleConversationReadNotif);
 
     // Lắng nghe sự kiện đánh dấu đã đọc từ Toast
     const handleExternalRead = (e) => {
@@ -289,6 +317,7 @@ export function NotificationBell({ user }) {
       socket.off("chat:message-revoked", handleMessageRecalledNotif);
       socket.off("chat:message-recalled", handleMessageRecalledNotif);
       socket.off("message:recalled", handleMessageRecalledNotif);
+      socket.off("chat:conversation-read", handleConversationReadNotif);
       window.removeEventListener("vsr:notification-read", handleExternalRead);
     };
   }, [user, triggerBounce]);
@@ -882,7 +911,13 @@ export function NotificationBell({ user }) {
                           </span>
                         </div>
 
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6e6358] dark:text-[#a89b8d]">
+                        <p
+                          className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
+                            isUnread && notif.type === "MESSAGE"
+                              ? "font-semibold text-[#2D241E] dark:text-[#f5ede3]"
+                              : "text-[#6e6358] dark:text-[#a89b8d]"
+                          }`}
+                        >
                           {notif.message}
                         </p>
 
@@ -905,19 +940,26 @@ export function NotificationBell({ user }) {
                           </div>
                         )}
 
-                        {/* Chấm tròn xanh báo chưa đọc */}
+                        {/* Chấm tròn xanh / số đếm kiểu Messenger báo chưa đọc */}
                         {isUnread && (
                           <div className="mt-1.5 flex items-center gap-1.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-pulse" />
-                            <span className="text-[10px] font-medium text-blue-600 dark:text-blue-400">
-                              {notif.type === "MESSAGE"
-                                ? `${
-                                    notif.unreadMessageCount && notif.unreadMessageCount > 1
-                                      ? notif.unreadMessageCount
-                                      : 1
-                                  } tin chưa đọc`
-                                : "Chưa đọc"}
-                            </span>
+                            {notif.type === "MESSAGE" && (notif.unreadMessageCount || 1) > 1 ? (
+                              <>
+                                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0084FF] px-1 text-[10px] font-bold text-white shadow-sm">
+                                  {notif.unreadMessageCount > 99 ? "99+" : notif.unreadMessageCount}
+                                </span>
+                                <span className="text-[10px] font-semibold text-[#0084FF] dark:text-[#60B2FF]">
+                                  {notif.unreadMessageCount} tin nhắn chưa đọc
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="h-2 w-2 rounded-full bg-[#0084FF] shadow-[0_0_6px_rgba(0,132,255,0.55)]" />
+                                <span className="text-[10px] font-medium text-[#0084FF] dark:text-[#60B2FF]">
+                                  {notif.type === "MESSAGE" ? "Tin nhắn mới chưa đọc" : "Chưa đọc"}
+                                </span>
+                              </>
+                            )}
                           </div>
                         )}
                       </div>

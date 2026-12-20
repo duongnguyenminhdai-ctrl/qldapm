@@ -32,6 +32,11 @@ const conversationSchema = new mongoose.Schema(
         default: Date.now,
       },
     },
+    unreadCounts: {
+      type: Map,
+      of: Number,
+      default: {},
+    },
     clearedBy: [
       {
         userId: {

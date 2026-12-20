@@ -5,6 +5,7 @@ const {
   getOrCreateDirectConversation,
   getMessages,
   sendMessage,
+  markConversationAsRead,
   revokeMessage,
   reactToMessage,
   deleteConversation,
@@ -19,6 +20,7 @@ router.get("/conversations", getConversations);
 router.delete("/conversations/:conversationId", deleteConversation);
 router.post("/create-group", createGroup);
 router.post("/direct", getOrCreateDirectConversation);
+router.patch("/:conversationId/read", markConversationAsRead);
 router.get("/:conversationId", getMessages);
 router.post("/send", sendMessage);
 router.patch("/:id/revoke", revokeMessage);

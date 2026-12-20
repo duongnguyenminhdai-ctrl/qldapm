@@ -20,6 +20,21 @@ const isUserActiveAccount = (user) =>
       !user.deletedAt
   );
 
+const getUnreadCountForUser = (conv, userId) => {
+  if (!conv || !userId || !conv.unreadCounts) return 0;
+  const uidStr = String(userId);
+  if (typeof conv.unreadCounts.get === "function") {
+    return Math.max(0, Number(conv.unreadCounts.get(uidStr) || 0));
+  }
+  return Math.max(0, Number(conv.unreadCounts[uidStr] || 0));
+};
+
+const formatConversationForUser = (conv, userId) => {
+  const obj = conv?.toObject ? conv.toObject() : { ...(conv || {}) };
+  obj.unreadCount = getUnreadCountForUser(conv, userId);
+  return obj;
+};
+
 /**
  * GET /api/messages/conversations
  * Lấy danh sách hội thoại của user
@@ -33,7 +48,7 @@ exports.getConversations = async (req, res, next) => {
     })
       .populate("participants", PARTICIPANT_PUBLIC_SELECT)
       .populate("lastMessage.sender", SENDER_PUBLIC_SELECT)
-      .sort({ updatedAt: -1 });
+      .sort({ "lastMessage.createdAt": -1, updatedAt: -1 });
 
     // Khử trùng lặp (Deduplicate) các đoạn chat 1-1 và ẩn đoạn chat đã bị user xóa (Messenger logic)
     const seenPartners = new Set();
@@ -56,17 +71,17 @@ exports.getConversations = async (req, res, next) => {
       }
 
       if (conv.isGroup) {
-        uniqueConversations.push(conv);
+        uniqueConversations.push(formatConversationForUser(conv, currentUserId));
       } else {
         const partner = conv.participants?.find(
           (p) => String(p._id || p.id) !== currentUserId
         );
         const partnerId = partner ? String(partner._id || partner.id) : null;
         if (!partnerId) {
-          uniqueConversations.push(conv);
+          uniqueConversations.push(formatConversationForUser(conv, currentUserId));
         } else if (!seenPartners.has(partnerId)) {
           seenPartners.add(partnerId);
-          uniqueConversations.push(conv);
+          uniqueConversations.push(formatConversationForUser(conv, currentUserId));
         }
       }
     }
@@ -279,7 +294,7 @@ exports.getOrCreateDirectConversation = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: {
-        conversation,
+        conversation: formatConversationForUser(conversation, currentUserId),
       },
     });
   } catch (error) {
@@ -335,11 +350,88 @@ exports.getMessages = async (req, res, next) => {
       .sort({ createdAt: 1 })
       .limit(100);
 
+    // Tự động đánh dấu đã đọc đoạn chat & thông báo MESSAGE liên quan khi mở xem tin nhắn
+    const prevUnread = getUnreadCountForUser(conversation, uIdStr);
+    if (prevUnread > 0) {
+      await Conversation.updateOne(
+        { _id: conversationId },
+        { $set: { [`unreadCounts.${uIdStr}`]: 0 } },
+        { timestamps: false }
+      ).catch(() => {});
+      await Notification.updateMany(
+        { recipient: currentUserId, type: "MESSAGE", link: `/dashboard?chat=${conversationId}`, isRead: false },
+        { $set: { isRead: true, unreadMessageCount: 0 } }
+      ).catch(() => {});
+      const io = getIo();
+      if (io) {
+        io.to(`user:${uIdStr}`).emit("chat:conversation-read", {
+          conversationId: String(conversationId),
+          userId: uIdStr,
+        });
+      }
+    }
+
     return res.status(200).json({
       success: true,
       data: {
         messages: messages || [],
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PATCH /api/messages/:conversationId/read
+ * Đánh dấu đã đọc toàn bộ tin nhắn trong hội thoại và đồng bộ đa tab
+ */
+exports.markConversationAsRead = async (req, res, next) => {
+  try {
+    const currentUserId = String(req.user.id || req.user._id);
+    const { conversationId } = req.params;
+
+    if (!conversationId || !mongoose.Types.ObjectId.isValid(conversationId)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID cuộc trò chuyện không hợp lệ.",
+      });
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      participants: currentUserId,
+    }).select("_id participants");
+
+    if (!conversation) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn không có quyền truy cập cuộc trò chuyện này.",
+      });
+    }
+
+    await Conversation.updateOne(
+      { _id: conversationId },
+      { $set: { [`unreadCounts.${currentUserId}`]: 0 } },
+      { timestamps: false }
+    );
+
+    await Notification.updateMany(
+      { recipient: currentUserId, type: "MESSAGE", link: `/dashboard?chat=${conversationId}`, isRead: false },
+      { $set: { isRead: true, unreadMessageCount: 0 } }
+    ).catch(() => {});
+
+    const io = getIo();
+    if (io) {
+      io.to(`user:${currentUserId}`).emit("chat:conversation-read", {
+        conversationId: String(conversationId),
+        userId: currentUserId,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: { conversationId: String(conversationId), unreadCount: 0 },
     });
   } catch (error) {
     next(error);
@@ -444,12 +536,12 @@ exports.sendMessage = async (req, res, next) => {
       fileSize: fileSize || 0,
     });
 
-    // Cập nhật lastMessage trong conversation
+    // Cập nhật lastMessage và tăng unreadCounts cho các thành viên khác (chuẩn Messenger)
     let lastText = trimmedText;
     if (!lastText) {
-      if (messageType === "audio") lastText = "🎤 [Tin nhắn thoại]";
-      else if (trimmedImage) lastText = "[Hình ảnh]";
-      else if (trimmedFileUrl) lastText = `[Tài liệu: ${fileName || "Tập tin"}]`;
+      if (messageType === "audio") lastText = "🎤 Tin nhắn thoại";
+      else if (trimmedImage) lastText = "📷 Đã gửi một ảnh";
+      else if (trimmedFileUrl) lastText = `📎 ${safeFileName || "Tập tin"}`;
     }
 
     conversation.lastMessage = {
@@ -457,11 +549,37 @@ exports.sendMessage = async (req, res, next) => {
       sender: currentUserId,
       createdAt: message.createdAt,
     };
+    if (!conversation.unreadCounts || typeof conversation.unreadCounts.set !== "function") {
+      conversation.unreadCounts = new Map();
+    }
+    const senderIdStr = String(currentUserId);
+    const nextUnreadByUser = new Map();
+    (conversation.participants || []).forEach((pId) => {
+      const uidStr = String(pId?._id || pId);
+      if (uidStr === senderIdStr) {
+        conversation.unreadCounts.set(uidStr, 0);
+        nextUnreadByUser.set(uidStr, 0);
+      } else {
+        const nextVal = getUnreadCountForUser(conversation, uidStr) + 1;
+        conversation.unreadCounts.set(uidStr, nextVal);
+        nextUnreadByUser.set(uidStr, nextVal);
+      }
+    });
     await conversation.save();
 
     const populatedMessage = await Message.findById(message._id)
       .populate("sender", SENDER_PUBLIC_SELECT)
       .populate("reactions.userId", SENDER_PUBLIC_SELECT);
+
+    const lastMessagePayload = {
+      text: lastText,
+      sender: populatedMessage?.sender || currentUserId,
+      type: messageType,
+      audioUrl: trimmedAudioUrl || "",
+      fileUrl: trimmedFileUrl || "",
+      fileName: safeFileName || "",
+      createdAt: message.createdAt,
+    };
 
     // Phát socket realtime tới room conversationId và tới từng participant (nếu chưa join room)
     const io = getIo();
@@ -475,14 +593,15 @@ exports.sendMessage = async (req, res, next) => {
         io.to(`conversation:${convIdStr}`).emit("new_voice_message", populatedMessage);
       }
 
-      // Thông báo cập nhật danh sách hội thoại & đẩy tin nhắn trực tiếp tới tất cả participants
+      // Thông báo cập nhật danh sách hội thoại (kèm unreadCount cá nhân) & đẩy tin nhắn tới từng participant
       conversation.participants.forEach((pId) => {
         const uidStr = String(pId?._id || pId);
         io.to(`user:${uidStr}`).emit("chat:message", populatedMessage);
         io.to(`user:${uidStr}`).emit("message:new", populatedMessage);
         const convUpdatePayload = {
           conversationId: convIdStr,
-          lastMessage: conversation.lastMessage,
+          lastMessage: lastMessagePayload,
+          unreadCount: nextUnreadByUser.get(uidStr) ?? 0,
           message: populatedMessage,
         };
         io.to(`user:${uidStr}`).emit("chat:conversation-updated", convUpdatePayload);
@@ -873,12 +992,14 @@ exports.deleteConversation = async (req, res, next) => {
       ? new mongoose.Types.ObjectId(currentUserId)
       : currentUserId;
 
-    // 1. Cập nhật thời điểm xóa clearedAt cho CHÍNH người xóa trong Conversation (Messenger style)
+    // 1. Cập nhật thời điểm xóa clearedAt và đặt lại unreadCounts = 0 cho CHÍNH người xóa (Messenger style)
     await Conversation.updateOne(
       { _id: conversationId },
       {
         $pull: { clearedBy: { userId: userObjId } },
-      }
+        $set: { [`unreadCounts.${currentUserId}`]: 0 },
+      },
+      { timestamps: false }
     );
     await Conversation.updateOne(
       { _id: conversationId },
@@ -889,7 +1010,8 @@ exports.deleteConversation = async (req, res, next) => {
             clearedAt: now,
           },
         },
-      }
+      },
+      { timestamps: false }
     );
 
     // 2. Ẩn tất cả tin nhắn hiện có đối với CHÍNH người này (deletedFor)

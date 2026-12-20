@@ -1606,13 +1606,69 @@ html.light {
   text-overflow: ellipsis;
 }
 
+.bs-chat-item-name-unread {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.bs-chat-item-preview-row {
+  margin-top: 2px;
+}
+
 .bs-chat-item-preview {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--bs-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.8;
+  opacity: 0.82;
+}
+
+.bs-chat-item-time {
+  font-size: 11px;
+  color: var(--bs-muted);
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.bs-chat-item-unread {
+  background: rgba(0, 132, 255, 0.08);
+}
+
+.bs-chat-item-unread:hover {
+  background: rgba(0, 132, 255, 0.14);
+}
+
+.bs-chat-item-preview-unread .bs-chat-item-preview {
+  color: #f5ede3;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.bs-chat-item-preview-unread .bs-chat-item-time {
+  color: #7cc4ff;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.bs-book-unread-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #0084ff;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 132, 255, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.85);
 }
 
 /* Chat Main: Right ~65% */
@@ -2261,6 +2317,30 @@ html.light .bs-chat-item:hover {
 
 html.light .bs-chat-item-active {
   background: rgba(156, 116, 64, 0.16) !important;
+}
+
+html.light .bs-chat-item-unread {
+  background: rgba(0, 132, 255, 0.08);
+}
+
+html.light .bs-chat-item-unread:hover {
+  background: rgba(0, 132, 255, 0.14);
+}
+
+html.light .bs-chat-item-name-unread {
+  color: #1f1914;
+}
+
+html.light .bs-chat-item-preview-unread .bs-chat-item-preview {
+  color: #2e2620;
+  font-weight: 600;
+  opacity: 1;
+}
+
+html.light .bs-chat-item-preview-unread .bs-chat-item-time {
+  color: #006ce5;
+  font-weight: 600;
+  opacity: 0.95;
 }
 
 html.light .bs-chat-avatar {

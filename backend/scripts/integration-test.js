@@ -87,6 +87,7 @@ async function run() {
 
     const User = require(path.join(backendRoot, "src/models/User"));
     const Transaction = require(path.join(backendRoot, "src/models/Transaction"));
+    const Notification = require(path.join(backendRoot, "src/models/Notification"));
 
     // Seed isolated test users
     const userAPassword = "UserAPassword!123";
@@ -505,6 +506,81 @@ async function run() {
     assert.strictEqual(revokedP.isRecalled, true);
     assert.strictEqual(revokedP.message.audioUrl, "");
     assert.strictEqual(convRevokedP.lastMessage.text, "Tin nhắn đã bị thu hồi");
+
+    // 9b-2. Notification stack bumping (MESSAGE jumps above newer STREAK_ALERT) + Messenger unreadCount & markAsRead
+    await new Promise((r) => setTimeout(r, 60));
+    await Notification.create({
+      recipient: userB._id,
+      type: "STREAK_ALERT",
+      title: "Giữ chuỗi học tập",
+      message: "Bạn đang có chuỗi 3 ngày liên tiếp!",
+      isRead: false,
+      createdAt: new Date(),
+    });
+
+    const notifsBeforeRes = await apiJson("/api/notifications?page=1&limit=10", {
+      method: "GET",
+      token: freshTokenB,
+    });
+    assert.strictEqual(notifsBeforeRes.status, 200);
+    const listBefore = notifsBeforeRes.data.data.notifications;
+    assert.strictEqual(listBefore[0].type, "STREAK_ALERT", "STREAK_ALERT must initially sit above older MESSAGE");
+    assert.ok(listBefore.some((n) => n.type === "MESSAGE"), "Older MESSAGE notification must exist below STREAK_ALERT");
+
+    await new Promise((r) => setTimeout(r, 60));
+    const pNotifBumpB = waitForEvent(rtB, "notification:new", 4000, (n) => n.type === "MESSAGE");
+    const pConvUnreadB = waitForEvent(rtB, "chat:conversation-updated", 4000, (p) => p.unreadCount === 3);
+    const dmBumpRes = await apiJson("/api/messages/send", {
+      method: "POST",
+      token: tokenA,
+      body: { conversationId: convId, text: "Bump notification to top" },
+    });
+    assert.strictEqual(dmBumpRes.status, 201);
+    const [bumpedNotif, unreadConvPayload] = await Promise.all([pNotifBumpB, pConvUnreadB]);
+    assert.strictEqual(bumpedNotif.unreadMessageCount, 3);
+    assert.strictEqual(unreadConvPayload.unreadCount, 3);
+
+    const notifsAfterRes = await apiJson("/api/notifications?page=1&limit=10", {
+      method: "GET",
+      token: freshTokenB,
+    });
+    assert.strictEqual(notifsAfterRes.status, 200);
+    const listAfter = notifsAfterRes.data.data.notifications;
+    assert.strictEqual(listAfter[0].type, "MESSAGE", "Updated MESSAGE notification must jump to TOP of stack above STREAK_ALERT");
+    assert.strictEqual(listAfter[0].message, "Bump notification to top");
+    assert.strictEqual(listAfter[0].unreadMessageCount, 3);
+    assert.strictEqual(listAfter[1].type, "STREAK_ALERT");
+
+    const convsUnreadRes = await apiJson("/api/messages/conversations", {
+      method: "GET",
+      token: freshTokenB,
+    });
+    assert.strictEqual(convsUnreadRes.status, 200);
+    const targetConvUnread = convsUnreadRes.data.data.conversations.find((c) => String(c._id) === convId);
+    assert.strictEqual(targetConvUnread.unreadCount, 3);
+    assert.strictEqual(targetConvUnread.lastMessage.text, "Bump notification to top");
+
+    const pConvReadB = waitForEvent(rtB, "chat:conversation-read");
+    const markReadRes = await apiJson(`/api/messages/${convId}/read`, {
+      method: "PATCH",
+      token: freshTokenB,
+    });
+    assert.strictEqual(markReadRes.status, 200);
+    const convReadPayload = await pConvReadB;
+    assert.strictEqual(String(convReadPayload.conversationId), convId);
+
+    const convsClearedRes = await apiJson("/api/messages/conversations", {
+      method: "GET",
+      token: freshTokenB,
+    });
+    const targetConvCleared = convsClearedRes.data.data.conversations.find((c) => String(c._id) === convId);
+    assert.strictEqual(targetConvCleared.unreadCount, 0);
+
+    const notifsReadRes = await apiJson("/api/notifications?page=1&limit=10", {
+      method: "GET",
+      token: freshTokenB,
+    });
+    assert.strictEqual(notifsReadRes.data.data.notifications[0].isRead, true);
 
     // 9c. Room Approval Lobby + Chat + Pin + Reply + Recall + Room Voice + Poll + Settings + Whiteboard + Pomodoro
     const joinHostAck = await new Promise((resolve) => rtA.emit("join-room", { roomCode }, resolve));

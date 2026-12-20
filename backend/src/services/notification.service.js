@@ -50,16 +50,29 @@ async function createAndSendNotification({
 
       if (existing) {
         const nextCount = existing.isRead ? 1 : (existing.unreadMessageCount || 1) + 1;
-        existing.title = title || "Tin nhắn mới";
-        existing.message = message || "";
-        existing.link = link || "";
-        existing.isRead = false;
-        existing.unreadMessageCount = nextCount;
-        if (Object.keys(safeMetadata).length > 0) {
-          existing.metadata = { ...(existing.metadata || {}), ...safeMetadata };
-        }
-        existing.createdAt = new Date();
-        doc = await existing.save();
+        const now = new Date();
+        const nextMetadata =
+          Object.keys(safeMetadata).length > 0
+            ? { ...(existing.metadata || {}), ...safeMetadata }
+            : existing.metadata || {};
+
+        // Cập nhật trực tiếp createdAt = now (timestamps: false) để MongoDB thực sự đẩy thông báo lên đầu stack
+        doc = await Notification.findByIdAndUpdate(
+          existing._id,
+          {
+            $set: {
+              title: title || "Tin nhắn mới",
+              message: message || "",
+              link: link || "",
+              isRead: false,
+              unreadMessageCount: nextCount,
+              metadata: nextMetadata,
+              createdAt: now,
+              updatedAt: now,
+            },
+          },
+          { new: true, timestamps: false }
+        );
 
         // Xóa mọi bản ghi MESSAGE trùng lặp khác từ sender này nếu có
         await Notification.deleteMany({

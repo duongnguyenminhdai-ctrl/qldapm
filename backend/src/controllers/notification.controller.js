@@ -56,7 +56,7 @@ exports.getNotifications = async (req, res, next) => {
       countVisibleUnread(userId),
       Notification.countDocuments(filter),
       Notification.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, updatedAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .populate("sender", "name avatar"),

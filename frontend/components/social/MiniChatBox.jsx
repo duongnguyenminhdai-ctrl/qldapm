@@ -67,6 +67,15 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const chatContainerRef = useRef(null);
+  const isMinimizedRef = useRef(false);
+  const lastMarkedMsgIdRef = useRef("");
+
+  useEffect(() => {
+    isMinimizedRef.current = isMinimized;
+    if (!isMinimized && conversation?._id && !conversation?.isAi) {
+      messagesApi.markAsRead(conversation._id).catch(() => {});
+    }
+  }, [isMinimized, conversation?._id, conversation?.isAi]);
 
   const conversationId = conversation?._id;
 
@@ -164,12 +173,19 @@ export function MiniChatBox({ conversation, currentUser, onClose, onOpenPricing 
 
       const handleIncomingMessage = (newMsg) => {
         if (String(newMsg.conversationId) === String(conversationId)) {
+          const msgId = String(newMsg._id || newMsg.id || "");
           setMessages((prev) => {
-            const msgId = newMsg._id || newMsg.id;
-            if (prev.some((m) => String(m._id || m.id) === String(msgId))) return prev;
+            if (prev.some((m) => String(m._id || m.id) === msgId)) return prev;
             return [...prev, newMsg];
           });
           setTimeout(scrollToBottom, 50);
+
+          const myId = String(currentUser?._id || currentUser?.id || "");
+          const senderId = String(newMsg.sender?._id || newMsg.sender?.id || newMsg.sender || "");
+          if (!isMinimizedRef.current && myId && senderId && senderId !== myId && lastMarkedMsgIdRef.current !== msgId) {
+            lastMarkedMsgIdRef.current = msgId;
+            messagesApi.markAsRead(conversationId).catch(() => {});
+          }
         }
       };
 

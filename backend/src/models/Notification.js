@@ -57,6 +57,12 @@ const notificationSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    // Cho phép cập nhật createdAt khi gộp tin nhắn mới từ cùng người gửi để luôn nhảy lên đầu stack
+    createdAt: {
+      type: Date,
+      default: Date.now,
+      immutable: false,
+    },
   },
   {
     timestamps: true,

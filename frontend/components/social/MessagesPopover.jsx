@@ -23,6 +23,7 @@ import {
 import { messagesApi, friendsApi, getAuthToken } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
 import { ICON_STROKE } from "@/lib/constants";
+import { getConversationPreview } from "@/lib/utils";
 
 export function MessagesPopover({ user, onSelectConversation }) {
   const [open, setOpen] = useState(false);
@@ -96,7 +97,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
     };
 
     // Có tin nhắn mới hoặc tin nhắn thu hồi trong hội thoại bất kỳ
-    const handleConversationUpdated = ({ conversationId, lastMessage, isRecalled } = {}) => {
+    const handleConversationUpdated = ({ conversationId, lastMessage, isRecalled, unreadCount } = {}) => {
       if (!conversationId) return;
       setConversations((prev) => {
         const foundIndex = prev.findIndex((c) => String(c._id) === String(conversationId));
@@ -106,16 +107,27 @@ export function MessagesPopover({ user, onSelectConversation }) {
           return prev;
         }
         const updated = [...prev];
+        const prevItem = updated[foundIndex];
         updated[foundIndex] = {
-          ...updated[foundIndex],
-          lastMessage: lastMessage || updated[foundIndex].lastMessage,
-          updatedAt: isRecalled ? updated[foundIndex].updatedAt : new Date(),
+          ...prevItem,
+          lastMessage: lastMessage || prevItem.lastMessage,
+          unreadCount: typeof unreadCount === "number" ? Math.max(0, unreadCount) : prevItem.unreadCount || 0,
+          updatedAt: isRecalled ? prevItem.updatedAt : new Date(),
         };
         if (isRecalled) return updated;
         // Đẩy lên đầu khi có tin mới
         const [target] = updated.splice(foundIndex, 1);
         return [target, ...updated];
       });
+    };
+
+    const handleConversationRead = ({ conversationId } = {}) => {
+      if (!conversationId) return;
+      setConversations((prev) =>
+        prev.map((c) =>
+          String(c._id) === String(conversationId) ? { ...c, unreadCount: 0 } : c
+        )
+      );
     };
 
     const handleMessageRecalled = (payload = {}) => {
@@ -173,6 +185,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
     socket.on("friend:status-change", handleFriendStatus);
     socket.on("chat:conversation-updated", handleConversationUpdated);
     socket.on("conversation:updated", handleConversationUpdated);
+    socket.on("chat:conversation-read", handleConversationRead);
     socket.on("chat:message-revoked", handleMessageRecalled);
     socket.on("chat:message-recalled", handleMessageRecalled);
     socket.on("message:recalled", handleMessageRecalled);
@@ -213,6 +226,7 @@ export function MessagesPopover({ user, onSelectConversation }) {
       socket.off("friend:status-change", handleFriendStatus);
       socket.off("chat:conversation-updated", handleConversationUpdated);
       socket.off("conversation:updated", handleConversationUpdated);
+      socket.off("chat:conversation-read", handleConversationRead);
       socket.off("chat:message-revoked", handleMessageRecalled);
       socket.off("chat:message-recalled", handleMessageRecalled);
       socket.off("message:recalled", handleMessageRecalled);
@@ -246,8 +260,12 @@ export function MessagesPopover({ user, onSelectConversation }) {
     };
   }, [open]);
 
-  // Số lượng bạn bè đang online
+  // Số lượng bạn bè đang online & tổng tin nhắn chưa đọc
   const onlineFriendsCount = friends.filter((f) => f.isOnline).length;
+  const totalUnreadMessages = conversations.reduce(
+    (sum, c) => sum + Math.max(0, Number(c?.unreadCount || 0)),
+    0
+  );
 
   // Lọc hội thoại theo search query
   const filteredConversations = conversations.filter((conv) => {
@@ -309,24 +327,6 @@ export function MessagesPopover({ user, onSelectConversation }) {
     );
   };
 
-  // Helper format thời gian
-  const formatTime = (dateStr) => {
-    if (!dateStr) return "";
-    const date = new Date(dateStr);
-    const now = new Date();
-    const isToday = date.toDateString() === now.toDateString();
-    if (isToday) {
-      return date.toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    }
-    return date.toLocaleDateString("vi-VN", {
-      month: "numeric",
-      day: "numeric",
-    });
-  };
-
   return (
     <div className="relative" ref={popoverRef}>
       <button
@@ -335,6 +335,11 @@ export function MessagesPopover({ user, onSelectConversation }) {
         className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#5D5147] hover:bg-[#E5DEC9] hover:text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] shadow-sm backdrop-blur-md transition dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3] active:scale-95 cursor-pointer"
       >
         <MessageSquare className="h-4 w-4" strokeWidth={ICON_STROKE} />
+        {totalUnreadMessages > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#0084FF] px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-[#F2EDE2] dark:ring-[#181513]">
+            {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
+          </span>
+        )}
       </button>
 
       {/* Popover Messages kiểu Messenger */}
@@ -440,33 +445,37 @@ export function MessagesPopover({ user, onSelectConversation }) {
               </div>
             ) : (
               filteredConversations.map((conv, index) => {
+                const myId = String(user?._id || user?.id || "");
                 const isGroup = conv.isGroup;
                 const partner = !isGroup
-                  ? conv.participants?.find(
-                      (p) => String(p._id) !== String(user?._id || user?.id)
-                    )
+                  ? conv.participants?.find((p) => String(p._id) !== myId)
                   : null;
 
                 const title = isGroup ? conv.name || "Nhóm trò chuyện" : partner?.name || "Bạn bè";
                 const isOnline = !isGroup ? partner?.isOnline : false;
-                const isLastMsgRecalled = Boolean(
-                  conv.lastMessage?.isRecalled ||
-                  conv.lastMessage?.isRevoked ||
-                  conv.lastMessage?.text === "Tin nhắn đã bị thu hồi"
-                );
-                const lastMsg = isLastMsgRecalled
-                  ? "Tin nhắn đã bị thu hồi"
-                  : (conv.lastMessage?.text || conv.lastMessage?.content || "Chưa có tin nhắn nào");
-                const timeStr = formatTime(conv.lastMessage?.createdAt || conv.updatedAt);
+                const unreadCount = Math.max(0, Number(conv.unreadCount || 0));
+                const isUnread = unreadCount > 0;
+                const preview = getConversationPreview(conv, myId);
 
                 return (
                   <button
                     key={`${conv._id || conv.id}-${index}`}
                     onClick={() => {
+                      if (unreadCount > 0) {
+                        setConversations((prev) =>
+                          prev.map((c) =>
+                            String(c._id) === String(conv._id) ? { ...c, unreadCount: 0 } : c
+                          )
+                        );
+                      }
                       onSelectConversation(conv);
                       setOpen(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-[#E5DEC9] dark:hover:bg-[#26201c] group cursor-pointer"
+                    className={`flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition group cursor-pointer ${
+                      isUnread
+                        ? "bg-[#0084FF]/10 hover:bg-[#0084FF]/15 dark:bg-[#0084FF]/12 dark:hover:bg-[#0084FF]/18"
+                        : "hover:bg-[#E5DEC9] dark:hover:bg-[#26201c]"
+                    }`}
                   >
                     <div className="relative shrink-0">
                       <Avatar className="h-10 w-10 border border-[#D4C9B6] dark:border-[#3a3128]">
@@ -489,22 +498,58 @@ export function MessagesPopover({ user, onSelectConversation }) {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <p className="truncate text-xs font-semibold text-[#2E2620] group-hover:text-[#141210] dark:text-[#f5ede3] dark:group-hover:text-white">
-                          {title}
-                        </p>
-                        <span className="shrink-0 text-[10px] text-[#7A6E63] dark:text-[#8C7E72]">
-                          {timeStr}
-                        </span>
-                      </div>
                       <p
-                        className={`truncate text-[11px] text-[#5D5147] dark:text-[#a89b8d] mt-0.5 ${
-                          isLastMsgRecalled ? "italic opacity-80" : ""
+                        className={`truncate text-xs ${
+                          isUnread
+                            ? "font-bold text-[#1f1914] dark:text-white"
+                            : "font-semibold text-[#2E2620] group-hover:text-[#141210] dark:text-[#f5ede3] dark:group-hover:text-white"
                         }`}
                       >
-                        {lastMsg}
+                        {title}
                       </p>
+                      <div className="flex items-center gap-1 min-w-0 mt-0.5">
+                        <p
+                          className={`truncate text-[11px] ${
+                            preview.isRecalled ? "italic opacity-80" : ""
+                          } ${
+                            isUnread
+                              ? "font-semibold text-[#2E2620] dark:text-[#f5ede3]"
+                              : "text-[#5D5147] dark:text-[#a89b8d]"
+                          }`}
+                        >
+                          {preview.text}
+                        </p>
+                        {preview.timeText && (
+                          <span
+                            className={`shrink-0 text-[10px] ${
+                              isUnread
+                                ? "font-semibold text-[#006CE5] dark:text-[#7CC4FF]"
+                                : "text-[#7A6E63] dark:text-[#8C7E72]"
+                            }`}
+                          >
+                            · {preview.timeText}
+                          </span>
+                        )}
+                      </div>
                     </div>
+
+                    {isUnread && (
+                      <div className="shrink-0 pl-1">
+                        {unreadCount > 1 ? (
+                          <span
+                            className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0084FF] px-1.5 text-[10px] font-bold leading-none text-white shadow-[0_0_8px_rgba(0,132,255,0.45)]"
+                            title={`${unreadCount} tin nhắn chưa đọc`}
+                          >
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        ) : (
+                          <span
+                            className="block h-2.5 w-2.5 rounded-full bg-[#0084FF] shadow-[0_0_8px_rgba(0,132,255,0.55)]"
+                            title="Có tin nhắn mới chưa đọc"
+                          />
+                        )}
+                      </div>
+                    )}
                   </button>
                 );
               })

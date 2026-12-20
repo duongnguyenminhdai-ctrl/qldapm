@@ -34,7 +34,7 @@ import { CreateRoomModal } from "@/components/dashboard/CreateRoomModal";
 import { JoinRoomForm } from "@/components/dashboard/JoinRoomForm";
 import { PaginationControl } from "@/components/ui/PaginationControl";
 import { TITLE_STYLE_MAP, TITLE_MILESTONES, resolveMaxStreakFromUser } from "@/lib/titlesConfig";
-import { cn } from "@/lib/utils";
+import { cn, getConversationPreview } from "@/lib/utils";
 import { useConfirm } from "@/context/ConfirmContext";
 import FileItemCard, { cleanFileName, formatFileSize } from "@/components/files/FileItemCard";
 import FileUploadBar from "@/components/files/FileUploadBar";
@@ -256,6 +256,8 @@ export default function BookShowcaseHome() {
   const [recallTargetMsg, setRecallTargetMsg] = useState(null);
   const [isRecalling, setIsRecalling] = useState(false);
   const fileInputRef = useRef(null);
+  const lastMarkReadKeyRef = useRef("");
+  const pendingOpenChatIdRef = useRef(null);
 
   /* ═══════════════════════════════════════════════════════════════════════
      EFFECTS — Auth, Socket, Streak
@@ -314,8 +316,13 @@ export default function BookShowcaseHome() {
     finally {
       setMounted(true);
       if (typeof window !== "undefined") {
-        const p = new URLSearchParams(window.location.search).get("book");
-        if (p && ["rooms", "progress", "chat"].includes(p)) {
+        const params = new URLSearchParams(window.location.search);
+        const p = params.get("book");
+        const chatParam = params.get("chat");
+        if (chatParam) {
+          pendingOpenChatIdRef.current = chatParam;
+          setSelectedBook("chat");
+        } else if (p && ["rooms", "progress", "chat"].includes(p)) {
           setSelectedBook(p);
         }
       }
@@ -571,7 +578,58 @@ export default function BookShowcaseHome() {
     } catch { } finally { setChatLoading(false); }
   }, [user]);
 
+  useEffect(() => { if (user) loadChatData(); }, [user, loadChatData]);
   useEffect(() => { if (selectedBook === "chat" && user) loadChatData(); }, [selectedBook, user, loadChatData]);
+
+  // Mở thẳng đoạn chat được chỉ định từ ?chat=... hoặc sự kiện click thông báo chuông
+  useEffect(() => {
+    const pendingId = pendingOpenChatIdRef.current;
+    if (!pendingId || conversations.length === 0) return;
+    const target = conversations.find((c) => String(c._id) === String(pendingId));
+    if (target) {
+      pendingOpenChatIdRef.current = null;
+      setConversations((prev) =>
+        prev.map((c) => (String(c._id) === String(target._id) ? { ...c, unreadCount: 0 } : c))
+      );
+      setActiveChat(target);
+    }
+  }, [conversations]);
+
+  useEffect(() => {
+    const handleOpenChatFromNotif = async (e) => {
+      const { conversationId, friend } = e?.detail || {};
+      setSelectedBook("chat");
+      if (conversationId) {
+        const existing = conversations.find((c) => String(c._id) === String(conversationId));
+        if (existing) {
+          setConversations((prev) =>
+            prev.map((c) => (String(c._id) === String(existing._id) ? { ...c, unreadCount: 0 } : c))
+          );
+          setActiveChat(existing);
+          return;
+        }
+        pendingOpenChatIdRef.current = String(conversationId);
+        loadChatData();
+        return;
+      }
+      const friendId = friend?._id || friend?.id;
+      if (friendId) {
+        try {
+          const res = await messagesApi.getOrCreateDirect(friendId);
+          if (res?.data?.conversation) {
+            const conv = res.data.conversation;
+            setConversations((prev) => {
+              const filtered = prev.filter((c) => String(c._id) !== String(conv._id));
+              return [{ ...conv, unreadCount: 0 }, ...filtered];
+            });
+            setActiveChat({ ...conv, unreadCount: 0 });
+          }
+        } catch (_) {}
+      }
+    };
+    window.addEventListener("vsr:open-chat-conversation", handleOpenChatFromNotif);
+    return () => window.removeEventListener("vsr:open-chat-conversation", handleOpenChatFromNotif);
+  }, [conversations, loadChatData]);
 
   useEffect(() => {
     const handleOpenPricing = () => setIsPricingOpen(true);
@@ -646,21 +704,54 @@ export default function BookShowcaseHome() {
       const friendId = e?.detail?.friendId;
       if (friendId) handleFriendRemoved({ friendId });
     };
-    const handleConvUpdated = ({ conversationId, lastMessage, isRecalled } = {}) => {
+    const handleConvUpdated = ({ conversationId, lastMessage, isRecalled, unreadCount, message } = {}) => {
       if (!conversationId) return;
+      const isViewingThisChat =
+        selectedBook === "chat" && String(activeChat?._id) === String(conversationId);
+      const myId = String(user?._id || user?.id || "");
+      const senderId = String(
+        lastMessage?.sender?._id || lastMessage?.sender?.id || lastMessage?.sender ||
+        message?.sender?._id || message?.sender?.id || message?.sender || ""
+      );
+      const isFromOther = Boolean(senderId && myId && senderId !== myId);
+
+      if (isViewingThisChat && !isRecalled && isFromOther) {
+        const markKey = `${conversationId}:${message?._id || lastMessage?.createdAt || Date.now()}`;
+        if (lastMarkReadKeyRef.current !== markKey) {
+          lastMarkReadKeyRef.current = markKey;
+          messagesApi.markAsRead(conversationId).catch(() => {});
+        }
+      }
+
       setConversations((prev) => {
         const idx = prev.findIndex((c) => String(c._id) === String(conversationId));
         if (idx === -1) { loadChatData(); return prev; }
         const updated = [...prev];
+        const prevItem = updated[idx];
+        const nextUnread = isViewingThisChat
+          ? 0
+          : typeof unreadCount === "number"
+            ? Math.max(0, unreadCount)
+            : prevItem.unreadCount || 0;
+
         updated[idx] = {
-          ...updated[idx],
-          lastMessage: lastMessage || updated[idx].lastMessage,
-          updatedAt: isRecalled ? updated[idx].updatedAt : new Date(),
+          ...prevItem,
+          lastMessage: lastMessage || prevItem.lastMessage,
+          unreadCount: nextUnread,
+          updatedAt: isRecalled ? prevItem.updatedAt : new Date(),
         };
         if (isRecalled) return updated;
         const [target] = updated.splice(idx, 1);
         return [target, ...updated];
       });
+    };
+    const handleConvRead = ({ conversationId } = {}) => {
+      if (!conversationId) return;
+      setConversations((prev) =>
+        prev.map((c) =>
+          String(c._id) === String(conversationId) ? { ...c, unreadCount: 0 } : c
+        )
+      );
     };
     const handleNewConv = (conv) => {
       if (!conv) return;
@@ -768,6 +859,7 @@ export default function BookShowcaseHome() {
     socket.on("friend:status-updated", handleFriendRelationshipUpdated);
     socket.on("chat:conversation-updated", handleConvUpdated);
     socket.on("conversation:updated", handleConvUpdated);
+    socket.on("chat:conversation-read", handleConvRead);
     socket.on("chat:conversation-created", handleNewConv);
     socket.on("conversation:new", handleNewConv);
     socket.on("chat:conversation-deleted", handleConvDeleted);
@@ -798,6 +890,7 @@ export default function BookShowcaseHome() {
       socket.off("friend:status-updated", handleFriendRelationshipUpdated);
       socket.off("chat:conversation-updated", handleConvUpdated);
       socket.off("conversation:updated", handleConvUpdated);
+      socket.off("chat:conversation-read", handleConvRead);
       socket.off("chat:conversation-created", handleNewConv);
       socket.off("conversation:new", handleNewConv);
       socket.off("chat:conversation-deleted", handleConvDeleted);
@@ -818,7 +911,7 @@ export default function BookShowcaseHome() {
         window.removeEventListener("friend:removed", handleLocalFriendRemoved);
       }
     };
-  }, [user, activeChat, loadChatData, scrollChatToBottom]);
+  }, [user, activeChat, selectedBook, loadChatData, scrollChatToBottom]);
 
   /* ── Chat: Load messages for active conversation ───────────────────────── */
   useEffect(() => {
@@ -930,10 +1023,13 @@ export default function BookShowcaseHome() {
           updated[idx] = {
             ...updated[idx],
             lastMessage: {
-              text: "🎤 [Tin nhắn thoại]",
+              text: "🎤 Tin nhắn thoại",
               sender: sentMsg.sender,
+              type: "audio",
+              audioUrl,
               createdAt: sentMsg.createdAt || new Date().toISOString(),
             },
+            unreadCount: 0,
             updatedAt: new Date(),
           };
           const [target] = updated.splice(idx, 1);
@@ -1274,6 +1370,10 @@ export default function BookShowcaseHome() {
   });
 
   const onlineFriendsCount = friends.filter(f => f.isOnline).length;
+  const totalUnreadMessages = useMemo(
+    () => conversations.reduce((sum, c) => sum + Math.max(0, Number(c?.unreadCount || 0)), 0),
+    [conversations]
+  );
   const isDetailMode = selectedBook !== null;
 
   /* ── 3D Parallax / Mouse Tilt xoay sách theo con trỏ chuột (ThreeUI Showcase) ─────── */
@@ -1549,6 +1649,14 @@ export default function BookShowcaseHome() {
                       <span className="bs-cover-title">{book.title}</span>
                       <span className="bs-cover-subtitle">{book.subtitle}</span>
                     </span>
+                    {book.id === "chat" && totalUnreadMessages > 0 && !isDetailMode && (
+                      <span
+                        className="bs-book-unread-badge"
+                        title={`${totalUnreadMessages} tin nhắn chưa đọc`}
+                      >
+                        {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
+                      </span>
+                    )}
                   </span>
                   <span className="bs-open-badge">Mở</span>
                 </span>
@@ -1751,7 +1859,14 @@ export default function BookShowcaseHome() {
                 {/* Left column: conversation list */}
                 <div className="bs-chat-sidebar">
                   <div className="bs-chat-sidebar-header">
-                    <span className="bs-chat-sidebar-title">Đoạn chat</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="bs-chat-sidebar-title">Đoạn chat</span>
+                      {totalUnreadMessages > 0 && (
+                        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#0084FF] px-1.5 text-[10px] font-bold text-white shadow-sm">
+                          {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
+                        </span>
+                      )}
+                    </div>
                     <span className="bs-chat-online-count">{onlineFriendsCount} online</span>
                   </div>
                   <div className="bs-chat-search-wrap">
@@ -1923,22 +2038,36 @@ export default function BookShowcaseHome() {
                     ) : (
                       <>
                         {filteredConversations.map((conv) => {
-                          const partner = conv.participants?.find((p) => String(p._id) !== String(user?._id || user?.id));
+                          const myId = String(user?._id || user?.id || "");
+                          const partner = conv.participants?.find((p) => String(p._id) !== myId);
                           const name = conv.isGroup ? (conv.name || "Nhóm") : (partner?.name || "Bạn bè");
                           const isOnline = !conv.isGroup && partner?.isOnline;
                           const isActive = String(activeChat?._id) === String(conv._id);
-                          const lastMsg = conv.lastMessage;
+                          const unreadCount = isActive ? 0 : Math.max(0, Number(conv.unreadCount || 0));
+                          const isUnread = unreadCount > 0;
+                          const preview = getConversationPreview(conv, myId, cleanFileName);
+
                           return (
                             <div
                               key={conv._id}
                               className={cn(
-                                "bs-chat-item group relative flex items-center justify-between",
-                                isActive && "bs-chat-item-active"
+                                "bs-chat-item group relative flex items-center justify-between gap-2",
+                                isActive && "bs-chat-item-active",
+                                isUnread && "bs-chat-item-unread"
                               )}
                             >
                               <button
                                 type="button"
-                                onClick={() => setActiveChat(conv)}
+                                onClick={() => {
+                                  if (unreadCount > 0) {
+                                    setConversations((prev) =>
+                                      prev.map((c) =>
+                                        String(c._id) === String(conv._id) ? { ...c, unreadCount: 0 } : c
+                                      )
+                                    );
+                                  }
+                                  setActiveChat(conv);
+                                }}
                                 className="flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-none p-0 cursor-pointer"
                               >
                                 <div className="bs-chat-avatar-wrap">
@@ -1952,31 +2081,67 @@ export default function BookShowcaseHome() {
                                   {isOnline && <span className="bs-chat-online-dot" />}
                                 </div>
                                 <div className="bs-chat-item-info min-w-0 flex-1">
-                                  <span className="bs-chat-item-name truncate">{name}</span>
-                                  <span className="bs-chat-item-preview truncate">
-                                    {lastMsg?.isRecalled || lastMsg?.isRevoked || lastMsg?.text === "Tin nhắn đã bị thu hồi"
-                                      ? <span className="italic opacity-80">Tin nhắn đã bị thu hồi</span>
-                                      : (lastMsg?.text || lastMsg?.content)?.slice(0, 40) ||
-                                        (lastMsg?.audioUrl || lastMsg?.type === "audio"
-                                          ? "🎤 [Tin nhắn thoại]"
-                                          : lastMsg?.fileUrl
-                                          ? `📎 ${cleanFileName(lastMsg?.fileName || "File")}`
-                                          : "")}
+                                  <span
+                                    className={cn(
+                                      "bs-chat-item-name truncate",
+                                      isUnread && "bs-chat-item-name-unread"
+                                    )}
+                                  >
+                                    {name}
                                   </span>
+                                  <div
+                                    className={cn(
+                                      "bs-chat-item-preview-row flex items-center gap-1 min-w-0",
+                                      isUnread && "bs-chat-item-preview-unread"
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        "bs-chat-item-preview truncate",
+                                        preview.isRecalled && "italic opacity-75"
+                                      )}
+                                    >
+                                      {preview.text}
+                                    </span>
+                                    {preview.timeText && (
+                                      <span className="bs-chat-item-time shrink-0">
+                                        · {preview.timeText}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteTargetConv(conv);
-                                }}
-                                title="Xóa đoạn chat này"
-                                className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-rose-950/40 transition shrink-0 ml-1 cursor-pointer"
-                                aria-label="Xóa đoạn chat"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+
+                              {/* Chỉ báo tin nhắn chưa đọc kiểu Messenger (chấm xanh khi 1, số đếm xanh khi >1) */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isUnread && (
+                                  unreadCount > 1 ? (
+                                    <span
+                                      className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0084FF] px-1.5 text-[10px] font-bold leading-none text-white shadow-[0_0_8px_rgba(0,132,255,0.45)]"
+                                      title={`${unreadCount} tin nhắn chưa đọc`}
+                                    >
+                                      {unreadCount > 99 ? "99+" : unreadCount}
+                                    </span>
+                                  ) : (
+                                    <span
+                                      className="h-2.5 w-2.5 rounded-full bg-[#0084FF] shadow-[0_0_8px_rgba(0,132,255,0.55)]"
+                                      title="Có tin nhắn mới chưa đọc"
+                                    />
+                                  )
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteTargetConv(conv);
+                                  }}
+                                  title="Xóa đoạn chat này"
+                                  className="hidden group-hover:flex p-1.5 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-rose-950/40 transition shrink-0 cursor-pointer"
+                                  aria-label="Xóa đoạn chat"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
