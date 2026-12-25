@@ -123,6 +123,9 @@ export function RoomSidePanel({
   onAddToast,
 }) {
   const [tab, setTab] = useState(initialTab || "chat");
+  const isCurrentUserHost = Boolean(
+    currentUserId && hostId && String(currentUserId) === String(hostId)
+  );
 
   useEffect(() => {
     if (initialTab) {
@@ -804,10 +807,6 @@ export function RoomSidePanel({
                 return (a.name || "").localeCompare(b.name || "");
               });
 
-              const isCurrentUserHost = Boolean(
-                currentUserId && hostId && String(currentUserId) === String(hostId)
-              );
-
               return (
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                   {/* Thanh điều phối đầu danh sách cho Chủ phòng */}
@@ -1355,6 +1354,9 @@ export function RoomSidePanel({
                   </div>
                   {Boolean(
                     isCurrentUserHost ||
+                    (pinnedItem.pinnedById &&
+                      currentUserId &&
+                      String(pinnedItem.pinnedById) === String(currentUserId)) ||
                     (pinnedItem.pinnedBy && pinnedItem.pinnedBy === "Bạn")
                   ) && onUnpinItem && (
                     <button

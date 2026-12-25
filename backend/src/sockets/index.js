@@ -4124,6 +4124,7 @@ const initSocket = (io) => {
           fileName: item.fileName || item.file?.fileName || "",
           fileType: item.fileType || item.file?.fileType || "",
           pinnedBy: socket.userData?.name || "Thành viên",
+          pinnedById: String(uId),
           pinnedAt: new Date().toISOString(),
         };
 

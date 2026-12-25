@@ -10,8 +10,17 @@ import {
   Download,
   X,
   Trash,
+  Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
 
 const COLORS = [
   { name: "Kem sáng", value: "#F5EDE3", ring: "ring-[#f5ede3]" },
@@ -94,8 +103,12 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
 
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef(null);
+  const currentStrokeIdRef = useRef(null);
+  const currentStrokeRecordedRef = useRef(false);
+  const myStrokeHistoryRef = useRef([]);
   const drawingsRef = useRef([]);
   const imagesRef = useRef([]);
+  const uploadErrorTimerRef = useRef(null);
 
   // Chế độ công cụ: 'select' (chọn/kéo ảnh), 'pen' (bút vẽ), 'eraser' (tẩy)
   const [tool, setTool] = useState("pen");
@@ -104,7 +117,21 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
   const [images, setImages] = useState([]);
   const [selectedImageId, setSelectedImageId] = useState(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [undoCount, setUndoCount] = useState(0);
+  const [uploadNotice, setUploadNotice] = useState("");
   const [isDark, setIsDark] = useState(() => isDarkTheme());
+
+  const showNotice = useCallback((msg) => {
+    setUploadNotice(msg);
+    if (uploadErrorTimerRef.current) clearTimeout(uploadErrorTimerRef.current);
+    uploadErrorTimerRef.current = setTimeout(() => setUploadNotice(""), 4000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (uploadErrorTimerRef.current) clearTimeout(uploadErrorTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => setIsDark(isDarkTheme());
@@ -221,10 +248,16 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
     }
   }, [isDark, open, redrawAllStrokes]);
 
-  // Thêm ảnh mới vào bảng và emit qua Socket
+  // Thêm ảnh mới vào bảng và emit qua Socket (chặn SVG & các định dạng không hợp lệ)
   const addImageToBoard = useCallback(
     async (file) => {
-      if (!file || !file.type.startsWith("image/")) return;
+      if (!file) return;
+      const mime = String(file.type || "").toLowerCase();
+      const lowerName = String(file.name || "").toLowerCase();
+      if (mime === "image/svg+xml" || lowerName.endsWith(".svg") || !ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+        showNotice("Chỉ hỗ trợ ảnh PNG, JPG, WebP hoặc GIF (không hỗ trợ SVG).");
+        return;
+      }
       try {
         const { dataUrl, naturalWidth, naturalHeight } = await compressImage(file);
         const container = containerRef.current;
@@ -260,9 +293,10 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
         }
       } catch (err) {
         console.error("[Whiteboard] Lỗi khi tải ảnh:", err);
+        showNotice("Không thể tải ảnh này lên bảng trắng.");
       }
     },
-    [roomCode, socket]
+    [roomCode, socket, showNotice]
   );
 
   // 1. Lắng nghe sự kiện Paste từ Clipboard (Ctrl + V / Cmd + V)
@@ -378,6 +412,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
     // Lắng nghe xóa toàn bộ bảng
     const onClearBoard = () => {
       drawingsRef.current = [];
+      myStrokeHistoryRef.current = [];
+      setUndoCount(0);
       setImages([]);
       setSelectedImageId(null);
       const canvas = canvasRef.current;
@@ -467,6 +503,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
 
     isDrawingRef.current = true;
     lastPointRef.current = point;
+    currentStrokeIdRef.current = `s_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    currentStrokeRecordedRef.current = false;
   };
 
   const draw = (e) => {
@@ -481,12 +519,23 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
       return;
     }
 
+    const strokeId = currentStrokeIdRef.current;
+    if (strokeId && !currentStrokeRecordedRef.current) {
+      myStrokeHistoryRef.current.push(strokeId);
+      if (myStrokeHistoryRef.current.length > 100) {
+        myStrokeHistoryRef.current.shift();
+      }
+      currentStrokeRecordedRef.current = true;
+      setUndoCount(myStrokeHistoryRef.current.length);
+    }
+
     const segment = {
       prevPoint: lastPointRef.current,
       currentPoint,
       color,
       width: strokeWidth,
       isEraser: tool === "eraser",
+      strokeId,
       roomCode,
     };
 
@@ -511,7 +560,40 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
   const stopDrawing = () => {
     isDrawingRef.current = false;
     lastPointRef.current = null;
+    currentStrokeIdRef.current = null;
+    currentStrokeRecordedRef.current = false;
   };
+
+  // Hoàn tác 1 nét vẽ gần nhất của chính mình & đồng bộ realtime cả phòng
+  const handleUndo = useCallback(() => {
+    const lastStrokeId = myStrokeHistoryRef.current.pop();
+    if (!lastStrokeId) return;
+    setUndoCount(myStrokeHistoryRef.current.length);
+
+    drawingsRef.current = drawingsRef.current.filter((seg) => seg.strokeId !== lastStrokeId);
+    redrawAllStrokes();
+
+    if (socket && socket.connected) {
+      socket.emit("whiteboard:undo", { roomCode, strokeId: lastStrokeId });
+    }
+  }, [roomCode, socket, redrawAllStrokes]);
+
+  // Phím tắt Ctrl+Z / Cmd+Z để hoàn tác nét vừa vẽ
+  useEffect(() => {
+    if (!open) return;
+    const handleUndoKey = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+        if (myStrokeHistoryRef.current.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleUndoKey);
+    return () => window.removeEventListener("keydown", handleUndoKey);
+  }, [open, handleUndo]);
 
   // ----------------------------------------------------
   // Xử lý thao tác kéo & co giãn ảnh (Transform Mode)
@@ -669,6 +751,8 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
   // Xóa sạch toàn bộ bảng
   const handleClearBoard = () => {
     drawingsRef.current = [];
+    myStrokeHistoryRef.current = [];
+    setUndoCount(0);
     setImages([]);
     setSelectedImageId(null);
 
@@ -898,11 +982,11 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
 
             <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
-            {/* Chèn ảnh: Upload từ máy tính */}
+            {/* Chèn ảnh: Upload từ máy tính (chỉ chấp nhận raster an toàn, chặn SVG) */}
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/png, image/jpeg, image/webp"
+              accept="image/png, image/jpeg, image/webp, image/gif"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -974,6 +1058,23 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
 
             <span className="mx-1 h-4 w-px bg-[#CFC3AE] dark:bg-[#3a3128]" aria-hidden />
 
+            {/* Nút Hoàn tác nét vẽ vừa rồi (Ctrl+Z) */}
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={undoCount === 0}
+              title="Hoàn tác nét vừa vẽ (Ctrl+Z)"
+              aria-label="Hoàn tác nét vừa vẽ"
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-xl transition-colors",
+                undoCount > 0
+                  ? "text-[#5D5147] hover:bg-[#E3DCCD] hover:text-[#2E2620] dark:text-[#d8c8b4] dark:hover:bg-[#26201c] dark:hover:text-[#f5ede3]"
+                  : "cursor-not-allowed text-[#A89B8D]/60 dark:text-[#5e534a]/60"
+              )}
+            >
+              <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+
             {/* Nút xóa bảng */}
             {showClearConfirm ? (
               <div className="flex items-center gap-1 px-1">
@@ -1004,6 +1105,16 @@ export function Whiteboard({ open, onClose, roomCode, socket }) {
               </button>
             )}
           </div>
+
+          {/* Thông báo lỗi tải ảnh (ví dụ chặn SVG) */}
+          {uploadNotice && (
+            <div
+              role="alert"
+              className="pointer-events-none absolute left-1/2 top-[4.5rem] z-40 -translate-x-1/2 rounded-xl border border-rose-500/40 bg-[#F8EAE8]/95 px-3.5 py-2 text-xs font-medium text-rose-900 shadow-lg backdrop-blur-md dark:border-rose-500/40 dark:bg-[#2b1717]/95 dark:text-rose-200"
+            >
+              {uploadNotice}
+            </div>
+          )}
 
           {/* Lớp Hình ảnh nằm bên dưới nét vẽ (Annotation Layer) */}
           <div
