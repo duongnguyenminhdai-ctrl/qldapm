@@ -39,10 +39,11 @@ export function MessagesPopover({ user, onSelectConversation }) {
   const [creatingGroup, setCreatingGroup] = useState(false);
 
   const popoverRef = useRef(null);
+  const authUserIdKey = String(user?.id || user?._id || "");
 
   // Load danh sách hội thoại và bạn bè
   const loadData = async () => {
-    if (!user) return;
+    if (!authUserIdKey) return;
     setLoading(true);
     try {
       const [convRes, friendRes] = await Promise.all([
@@ -59,8 +60,8 @@ export function MessagesPopover({ user, onSelectConversation }) {
   };
 
   useEffect(() => {
-    loadData();
-  }, [user]);
+    if (authUserIdKey) loadData();
+  }, [authUserIdKey]);
 
   // Lắng nghe socket realtime cập nhật status bạn bè và tin nhắn mới / thu hồi
   useEffect(() => {

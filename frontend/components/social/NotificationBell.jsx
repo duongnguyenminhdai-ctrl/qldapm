@@ -62,11 +62,12 @@ export function NotificationBell({ user }) {
   const [actionLoading, setActionLoading] = useState({});
 
   const popoverRef = useRef(null);
+  const authUserId = String(user?.id || user?._id || "");
 
   // Lấy danh sách thông báo in-app từ server
   const fetchNotifications = useCallback(
     async (targetPage = 1, append = false) => {
-      if (!user) return;
+      if (!authUserId) return;
       try {
         if (targetPage === 1) setLoading(true);
         else setLoadingMore(true);
@@ -91,26 +92,26 @@ export function NotificationBell({ user }) {
         setLoadingMore(false);
       }
     },
-    [user]
+    [authUserId]
   );
 
   // Lấy danh sách lời mời kết bạn
   const fetchFriendRequests = useCallback(async () => {
-    if (!user) return;
+    if (!authUserId) return;
     try {
       const res = await friendsApi.getRequests();
       setFriendRequests(res?.data?.requests || []);
     } catch (err) {
       console.warn("[NotificationBell] Lỗi lấy friend requests:", err?.message || err);
     }
-  }, [user]);
+  }, [authUserId]);
 
   useEffect(() => {
-    if (user) {
+    if (authUserId) {
       fetchNotifications(1, false);
       fetchFriendRequests();
     }
-  }, [user, fetchNotifications, fetchFriendRequests]);
+  }, [authUserId, fetchNotifications, fetchFriendRequests]);
 
   // Kích hoạt hiệu ứng rung nhẹ (gentle bounce)
   const triggerBounce = useCallback(() => {

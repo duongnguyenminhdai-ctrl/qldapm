@@ -44,6 +44,12 @@ export function JoinRoomForm() {
         if (!roomCode) throw new Error("Không nhận được thông tin phòng.");
         router.push(`/room/${roomCode}`);
       } catch (err) {
+        // Nếu phòng yêu cầu chủ phòng xét duyệt -> đưa người dùng thẳng vào Phòng chờ (/room/CODE)
+        // để WaitingLobby tự gửi yêu cầu xét duyệt realtime tới chủ phòng.
+        if (err?.data?.requiresApproval) {
+          router.push(`/room/${trimmed}`);
+          return;
+        }
         setError(err.data?.message || err.message || "Không thể tham gia phòng. Kiểm tra lại mã phòng.");
         if (err.data?.pendingRoomCode) {
           setPendingCode(err.data.pendingRoomCode);

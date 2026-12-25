@@ -211,10 +211,10 @@ export async function apiClient(path, options = {}) {
         err.originalError = fetchErr;
         throw err;
       }
-      // Tự retry nhẹ 1 lần cho request GET khi mạng/Render Free chập chờn (không retry lúc trang đang reload)
+      // Tự retry nhẹ 1 lần cho request GET khi mạng/Render Free chập chờn hoặc edge 429 ngắn (không retry lúc trang đang reload)
       const isUnloading = typeof window !== "undefined" && Boolean(window.__vsrUnloading);
       if (isGet && attempt < 1 && !isUnloading) {
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => setTimeout(r, 2000));
         return executeRequest(attempt + 1);
       }
       const err = new Error(

@@ -555,21 +555,21 @@ export default function BookShowcaseHome() {
     };
   }, [fetchRooms]);
 
-  /* ── Chat: Load conversations ──────────────────────────────────────────── */
+  /* ── Chat: Load conversations (phụ thuộc userId ổn định để tránh bắn API lặp khi user object đổi ref) ── */
+  const authUserId = String(user?._id || user?.id || "");
   const loadChatData = useCallback(async () => {
-    if (!user) return;
+    if (!authUserId) return;
     setChatLoading(true);
     try {
       const [convRes, friendRes] = await Promise.all([messagesApi.getConversations(), friendsApi.list()]);
       const rawConvs = convRes?.data?.conversations || [];
-      const myId = String(user?._id || user?.id);
       const seen = new Set();
       const uniqueConvs = [];
       for (const c of rawConvs) {
         if (c.isGroup) {
           uniqueConvs.push(c);
         } else {
-          const partner = c.participants?.find((p) => String(p._id || p.id) !== myId);
+          const partner = c.participants?.find((p) => String(p._id || p.id) !== authUserId);
           const pKey = partner ? String(partner._id || partner.id) : String(c._id);
           if (!seen.has(pKey)) {
             seen.add(pKey);
@@ -580,10 +580,10 @@ export default function BookShowcaseHome() {
       setConversations(uniqueConvs);
       setFriends(friendRes?.data?.friends || []);
     } catch { } finally { setChatLoading(false); }
-  }, [user]);
+  }, [authUserId]);
 
-  useEffect(() => { if (user) loadChatData(); }, [user, loadChatData]);
-  useEffect(() => { if (selectedBook === "chat" && user) loadChatData(); }, [selectedBook, user, loadChatData]);
+  useEffect(() => { if (authUserId) loadChatData(); }, [authUserId, loadChatData]);
+  useEffect(() => { if (selectedBook === "chat" && authUserId) loadChatData(); }, [selectedBook, authUserId, loadChatData]);
 
   // Mở thẳng đoạn chat được chỉ định từ ?chat=... hoặc sự kiện click thông báo chuông
   useEffect(() => {
