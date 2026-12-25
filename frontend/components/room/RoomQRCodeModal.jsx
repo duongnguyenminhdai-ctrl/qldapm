@@ -40,19 +40,36 @@ export function RoomQRCodeModal({
 
   const roomUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/room/${roomCode}`
-      : `/room/${roomCode}`;
+      ? `${window.location.origin}/room/${roomCode}?invite=1`
+      : `/room/${roomCode}?invite=1`;
 
   const isApprovalRequired = accessType === "APPROVAL_REQUIRED";
 
   const handleCopyLink = async () => {
+    let ok = false;
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard) {
         await navigator.clipboard.writeText(roomUrl);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        ok = true;
       }
     } catch (_) {}
+    if (!ok && typeof document !== "undefined") {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = roomUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (_) {}
+    }
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const handleShare = async () => {

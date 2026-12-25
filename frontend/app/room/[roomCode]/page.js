@@ -34,7 +34,7 @@ function RoomSkeleton() {
 }
 
 // Màn hình lỗi
-function RoomError({ message, pendingRoomCode }) {
+function RoomError({ message, pendingRoomCode, canRetry }) {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[#EAE4D7] dark:bg-[#141210] px-6 text-center">
       <div className="w-full max-w-sm rounded-2xl border border-[#D4C9B6] bg-[#F2EDE2] text-[#2E2620] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#f5ede3] p-6 space-y-3 shadow-xl">
@@ -47,12 +47,21 @@ function RoomError({ message, pendingRoomCode }) {
         <p className="text-sm text-[#5D5147] dark:text-[#a89b8d]">
           {message || "Phòng học không tồn tại hoặc đã kết thúc."}
         </p>
+        {canRetry ? (
+          <Button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] font-medium"
+          >
+            Thử kết nối lại
+          </Button>
+        ) : null}
         {pendingRoomCode ? (
           <Button asChild className="w-full bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f] font-medium">
             <Link href={`/room/${pendingRoomCode}`}>Quay lại phòng của bạn ({pendingRoomCode})</Link>
           </Button>
         ) : null}
-        <Button asChild variant={pendingRoomCode ? "outline" : "default"} className={`w-full ${!pendingRoomCode ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f]" : "border-[#CFC3AE] hover:bg-[#E3DCCD] dark:border-[#3a3128]"}`} id="btn-back-to-dashboard">
+        <Button asChild variant={pendingRoomCode || canRetry ? "outline" : "default"} className={`w-full ${!pendingRoomCode && !canRetry ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-[#c3a47b] dark:text-[#161311] dark:hover:bg-[#d6b88f]" : "border-[#CFC3AE] hover:bg-[#E3DCCD] dark:border-[#3a3128]"}`} id="btn-back-to-dashboard">
           <Link href="/dashboard?book=rooms">Quay lại danh sách phòng</Link>
         </Button>
       </div>
@@ -93,9 +102,12 @@ export default function RoomPage() {
     return "loading";
   }); // loading | waiting | error | ready
   const [errorMsg, setErrorMsg] = useState("");
+  const [canRetry, setCanRetry] = useState(false);
   const [pendingRoomCode, setPendingRoomCode] = useState(null);
 
   useEffect(() => {
+    let isActive = true;
+
     if (!roomCode) {
       setStatus("error");
       setErrorMsg("Mã phòng không hợp lệ.");
@@ -115,19 +127,22 @@ export default function RoomPage() {
       return;
     }
 
-    // Validate và kiểm tra quyền vào phòng
-    const validateAndJoinRoom = async () => {
+    // Validate và kiểm tra quyền vào phòng (tự retry 1 lần nếu gặp lỗi mạng/cold-start 503/504)
+    const validateAndJoinRoom = async (attempt = 0) => {
       try {
         const getResult = await roomsApi.getByCode(roomCode);
+        if (!isActive) return;
         const fetchedRoom = getResult?.data?.room;
 
         if (!fetchedRoom) {
           setStatus("error");
+          setCanRetry(true);
           setErrorMsg("Không nhận được dữ liệu phòng từ server.");
           return;
         }
 
         setRoom(fetchedRoom);
+        setCanRetry(false);
 
         const currentUserId = user?.id || user?._id;
         const hostId = String(fetchedRoom.hostId?._id || fetchedRoom.hostId || "");
@@ -174,8 +189,16 @@ export default function RoomPage() {
             throw joinErr;
           }
         }
-        setStatus("ready");
+        if (isActive) setStatus("ready");
       } catch (err) {
+        if (!isActive || (typeof window !== "undefined" && window.__vsrUnloading)) {
+          return;
+        }
+        if ((err?.status === 503 || err?.status === 504) && attempt < 1) {
+          await new Promise((r) => setTimeout(r, 1500));
+          if (!isActive) return;
+          return validateAndJoinRoom(attempt + 1);
+        }
         if (
           err.data?.hasPendingHostRoom ||
           err.status === 403 ||
@@ -183,6 +206,7 @@ export default function RoomPage() {
           err.data?.isLocked
         ) {
           setStatus("error");
+          setCanRetry(false);
           setErrorMsg(err.data?.message || err.message || "Phòng học hiện đang bị khóa bởi chủ phòng.");
           if (err.data?.pendingRoomCode) {
             setPendingRoomCode(err.data.pendingRoomCode);
@@ -190,6 +214,7 @@ export default function RoomPage() {
           return;
         }
         setStatus("error");
+        setCanRetry(err?.status === 503 || err?.status === 504);
         setErrorMsg(
           err.message || "Phòng học không tồn tại hoặc đã kết thúc."
         );
@@ -197,6 +222,9 @@ export default function RoomPage() {
     };
 
     validateAndJoinRoom();
+    return () => {
+      isActive = false;
+    };
   }, [roomCode, router]);
 
   // Callback khi chủ phòng duyệt vào phòng
@@ -226,7 +254,7 @@ export default function RoomPage() {
   }
 
   if (status === "error") {
-    return <RoomError message={errorMsg} pendingRoomCode={pendingRoomCode} />;
+    return <RoomError message={errorMsg} pendingRoomCode={pendingRoomCode} canRetry={canRetry} />;
   }
 
   if (status === "waiting") {

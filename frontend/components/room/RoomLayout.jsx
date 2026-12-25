@@ -2403,6 +2403,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   // Xử lý khi người dùng chủ động bấm nút "Rời phòng" trên giao diện
   const handleLeave = useCallback((options = {}) => {
     isExplicitlyLeavingRef.current = true;
+    // Đóng ngay cửa sổ Document PiP (và chặn tự mở lại) trước khi chuyển route về Dashboard
+    setAutoPipEnabled(false);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("vsr:close-meet-pip"));
+    }
     // Ngắt LiveKit ngay lập tức để các thành viên khác nhận ParticipantDisconnected (<300ms)
     setLivekitToken(null);
     leaveRoomNow(true, options);
@@ -2569,17 +2574,41 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     router.push("/dashboard?book=rooms");
   }, [router]);
 
-  // Sao chép liên kết phòng
-  const handleCopyLink = useCallback(() => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(window.location.href)
-        .catch(() => {});
+  // Sao chép liên kết mời vào phòng (kèm ?invite=1 để mở thẳng không bị đá về Intro)
+  const handleCopyLink = useCallback(async () => {
+    const code = room?.roomCode || roomCode;
+    const inviteUrl =
+      typeof window !== "undefined" && code
+        ? `${window.location.origin}/room/${code}?invite=1`
+        : typeof window !== "undefined"
+          ? window.location.href
+          : "";
+    let ok = false;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && inviteUrl) {
+        await navigator.clipboard.writeText(inviteUrl);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok && typeof document !== "undefined" && inviteUrl) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = inviteUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (_) {}
     }
-    setCopiedLink(true);
-    clearTimeout(copyLinkTimerRef.current);
-    copyLinkTimerRef.current = setTimeout(() => setCopiedLink(false), 2000);
-  }, []);
+    if (ok) {
+      setCopiedLink(true);
+      clearTimeout(copyLinkTimerRef.current);
+      copyLinkTimerRef.current = setTimeout(() => setCopiedLink(false), 2000);
+    }
+  }, [room?.roomCode, roomCode]);
 
   // Sao chép mã phòng
   const handleCopyCode = useCallback(() => {

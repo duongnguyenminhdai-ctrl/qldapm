@@ -10,12 +10,26 @@ import {
   markIntroGatePassed,
   resetIntroGate,
 } from "@/lib/introGate";
+import { getAuthToken, getStoredUser } from "@/lib/api";
 import { BrandCurtainView } from "@/components/ui/PageTransitionCurtain";
 
 function isVnpayReturnLocation() {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);
   return params.has("vnp_TxnRef") && params.has("vnp_SecureHash");
+}
+
+function isLoggedInNonAdminAtAdminRoute(pathname) {
+  if (pathname !== "/admin" || typeof window === "undefined") return false;
+  const token = getAuthToken();
+  const user = getStoredUser();
+  return Boolean(token && user && user.role !== "ADMIN");
+}
+
+function isRoomInviteLocation(pathname) {
+  if (!pathname?.startsWith("/room/") || typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get("invite") === "1";
 }
 
 /**
@@ -75,7 +89,21 @@ export function IntroGate({ children }) {
       return;
     }
 
-    // 5. Nhập trực tiếp URL + Enter (kể cả tab mới hay tab hiện tại) -> đá thẳng về Intro "/"
+    // 5. Link mời / Sakura QR vào phòng (?invite=1) -> vào thẳng phòng học (hoặc /login?callbackUrl=/room/...)
+    if (isRoomInviteLocation(pathname)) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
+    // 6. Người dùng thường đã đăng nhập vào thẳng /admin -> hiện rõ màn hình Từ chối quyền truy cập (403) thay vì đá về Intro
+    if (isLoggedInNonAdminAtAdminRoute(pathname)) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
+    // 7. Nhập trực tiếp URL + Enter (kể cả tab mới hay tab hiện tại) -> đá thẳng về Intro "/"
     resetIntroGate();
     setRedirectingToIntro(true);
     router.replace("/");

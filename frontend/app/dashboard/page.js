@@ -23,7 +23,11 @@ export default function DashboardPage() {
       return;
     }
 
-    // Xác thực thực tế token với server để tránh lỗi tài khoản đã bị xóa hoặc phiên hết hạn
+    // Mở ngay thư phòng nếu đã có phiên local để không kẹt rèm khi Render Free phản hồi chậm,
+    // đồng thời vẫn xác thực JWT ngầm với server (nếu 401/403 sẽ tự đá về /login).
+    setIsAuthenticated(true);
+    setIsLoading(false);
+
     authApi
       .me()
       .then((res) => {
@@ -31,7 +35,6 @@ export default function DashboardPage() {
         const validUser = res?.data?.user || res?.data;
         if (validUser) {
           setStoredUser(validUser);
-          setIsAuthenticated(true);
         } else {
           clearAuthSession();
           router.replace("/login");
@@ -43,14 +46,6 @@ export default function DashboardPage() {
         if (err?.status === 401 || err?.status === 403) {
           clearAuthSession();
           router.replace("/login");
-          return;
-        }
-        // Giữ phiên local khi gặp lỗi tạm thời (429/503/504) để tránh đăng xuất nhầm
-        setIsAuthenticated(true);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
         }
       });
 

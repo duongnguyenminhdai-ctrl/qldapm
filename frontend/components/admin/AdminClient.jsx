@@ -83,9 +83,6 @@ export function AdminClient() {
     if (user.role !== "ADMIN") {
       setUnauthorized(true);
       setCheckingAuth(false);
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 2000);
       return;
     }
 
@@ -137,7 +134,7 @@ export function AdminClient() {
           </h2>
           <p className="mt-2 text-xs text-[#5D5147] dark:text-[#a89b8d]">
             Tài khoản của bạn không có đặc quyền Quản trị viên (ADMIN) để truy cập cổng
-            này. Đang chuyển hướng bạn về trang chủ...
+            này. Vui lòng quay lại trang học tập hoặc đăng nhập bằng tài khoản Quản trị viên.
           </p>
           <div className="mt-5">
             <Link
@@ -145,7 +142,7 @@ export function AdminClient() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#EAE4D7] border border-[#9C7440]/40 text-[#855D2B] hover:bg-[#9C7440] hover:text-[#F7F4EC] dark:bg-[#201b18] dark:border-[#c3a47b]/30 dark:text-[#e8cca4] dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Quay lại Dashboard ngay</span>
+              <span>Quay lại Dashboard</span>
             </Link>
           </div>
         </div>

@@ -21,6 +21,18 @@ const TOKEN_KEY = "vsr_token";
 const USER_KEY = "vsr_user";
 export const REVOKE_NOTICE_KEY = "vsr_revoke_notice";
 
+// Đánh dấu lúc trình duyệt đang tự hủy fetch do F5 / đóng tab để tránh văng lỗi kết nối giả
+if (typeof window !== "undefined" && !window.__vsrUnloadListenerBound) {
+  window.__vsrUnloadListenerBound = true;
+  window.__vsrUnloading = false;
+  window.addEventListener("beforeunload", () => {
+    window.__vsrUnloading = true;
+  });
+  window.addEventListener("pageshow", () => {
+    window.__vsrUnloading = false;
+  });
+}
+
 function createCorrelationId() {
   try {
     if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -177,7 +189,7 @@ export async function apiClient(path, options = {}) {
     return inFlightGetRequests.get(dedupeKey);
   }
 
-  const executeRequest = async () => {
+  const executeRequest = async (attempt = 0) => {
     let response;
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 35000) : null;
@@ -198,6 +210,12 @@ export async function apiClient(path, options = {}) {
         err.status = 504;
         err.originalError = fetchErr;
         throw err;
+      }
+      // Tự retry nhẹ 1 lần cho request GET khi mạng/Render Free chập chờn (không retry lúc trang đang reload)
+      const isUnloading = typeof window !== "undefined" && Boolean(window.__vsrUnloading);
+      if (isGet && attempt < 1 && !isUnloading) {
+        await new Promise((r) => setTimeout(r, 1000));
+        return executeRequest(attempt + 1);
       }
       const err = new Error(
         `Không thể kết nối tới server backend (${API_URL}). Vui lòng đảm bảo backend đang hoạt động.`

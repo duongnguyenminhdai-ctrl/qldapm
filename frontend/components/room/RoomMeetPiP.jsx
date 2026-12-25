@@ -500,6 +500,7 @@ export function RoomMeetPiP({
   const isOpeningRef = useRef(false);
   const pipWindowRef = useRef(null);
   const isFallbackOpenRef = useRef(false);
+  const suppressAutoPipRef = useRef(false);
 
   useEffect(() => {
     pipWindowRef.current = pipWindow;
@@ -604,6 +605,7 @@ export function RoomMeetPiP({
   // và TỰ ĐỘNG ĐÓNG khi người dùng quay trở lại (focus) tab web phòng học
   useEffect(() => {
     const handleVisibilityChange = () => {
+      if (suppressAutoPipRef.current) return;
       if (document.visibilityState === "hidden") {
         // Tab bị ẩn do người dùng chuyển sang tab khác hoặc thu nhỏ trình duyệt -> Tự động mở PiP
         if (autoPipEnabled && !pipWindowRef.current && !isFallbackOpenRef.current) {
@@ -616,6 +618,7 @@ export function RoomMeetPiP({
     };
 
     const handleWindowBlur = () => {
+      if (suppressAutoPipRef.current) return;
       // Khi người dùng chuyển sang ứng dụng khác ngoài Windows (VS Code, Word, Zalo...)
       if (
         autoPipEnabled &&
@@ -672,9 +675,16 @@ export function RoomMeetPiP({
       }
     };
 
+    const handleClosePipEvent = () => {
+      suppressAutoPipRef.current = true;
+      closePip();
+    };
+
     window.addEventListener("vsr:toggle-meet-pip", handleTogglePipEvent);
+    window.addEventListener("vsr:close-meet-pip", handleClosePipEvent);
     return () => {
       window.removeEventListener("vsr:toggle-meet-pip", handleTogglePipEvent);
+      window.removeEventListener("vsr:close-meet-pip", handleClosePipEvent);
     };
   }, [openPip, closePip]);
 

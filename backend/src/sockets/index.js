@@ -4835,7 +4835,7 @@ const initSocket = (io) => {
 
           let hasOtherDeviceInRoom = false;
           if (session && session.deviceSocketIds && session.deviceSocketIds.size > 0) {
-            for (const sid of session.deviceSocketIds) {
+            for (const sid of Array.from(session.deviceSocketIds)) {
               const otherSock = io.sockets.sockets.get(sid);
               if (
                 otherSock &&
@@ -4843,13 +4843,19 @@ const initSocket = (io) => {
                 otherSock.id !== socket.id &&
                 (otherSock.roomCode === normalizedCode || (otherSock.rooms && otherSock.rooms.has(normalizedCode)))
               ) {
-                hasOtherDeviceInRoom = true;
-                break;
+                const isAlive = await pingSocketLiveness(otherSock, 700);
+                if (isAlive) {
+                  hasOtherDeviceInRoom = true;
+                  break;
+                }
+                session.deviceSocketIds.delete(sid);
+              } else {
+                session.deviceSocketIds.delete(sid);
               }
             }
           }
 
-          // Bảo vệ 2 lớp: Quét trực tiếp các socket đang kết nối trong phòng normalizedCode
+          // Bảo vệ 2 lớp: Quét trực tiếp các socket đang kết nối trong phòng normalizedCode (kèm ping kiểm tra sống)
           if (!hasOtherDeviceInRoom) {
             try {
               const socketsInRoom = await io.in(normalizedCode).fetchSockets();
@@ -4857,11 +4863,15 @@ const initSocket = (io) => {
                 if (s.id !== socket.id) {
                   const sUid = String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "");
                   if (sUid && sUid === String(userId)) {
-                    hasOtherDeviceInRoom = true;
-                    if (session && session.deviceSocketIds) {
-                      session.deviceSocketIds.add(s.id);
+                    const liveSock = io.sockets.sockets.get(s.id);
+                    const isAlive = liveSock ? await pingSocketLiveness(liveSock, 700) : false;
+                    if (isAlive) {
+                      hasOtherDeviceInRoom = true;
+                      if (session && session.deviceSocketIds) {
+                        session.deviceSocketIds.add(s.id);
+                      }
+                      break;
                     }
-                    break;
                   }
                 }
               }
