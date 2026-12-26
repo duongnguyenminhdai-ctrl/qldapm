@@ -149,13 +149,31 @@ export function HomeBentoGrid() {
       );
     };
 
-    const onMembersSync = ({ participants, roomCode: syncCode }) => {
-      if (!syncCode || !Array.isArray(participants)) return;
+    const onMembersSync = ({ participants, membersCount, roomCode: syncCode } = {}) => {
+      const hasParticipants = Array.isArray(participants);
+      const nextCount =
+        typeof membersCount === "number"
+          ? membersCount
+          : hasParticipants
+            ? participants.length
+            : null;
+      if (!syncCode || nextCount === null) return;
+      const targetCode = syncCode.toUpperCase();
+      if (nextCount === 0) {
+        setPublicRooms((prev) =>
+          prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== targetCode)
+        );
+        return;
+      }
       setPublicRooms((prev) =>
         prev.map((r) => {
           const code = (r.roomCode || r.inviteCode || "").toUpperCase();
-          if (code === syncCode.toUpperCase()) {
-            return { ...r, participants };
+          if (code === targetCode) {
+            return {
+              ...r,
+              ...(hasParticipants ? { participants } : {}),
+              participantCount: nextCount,
+            };
           }
           return r;
         })

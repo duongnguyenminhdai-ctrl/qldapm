@@ -1006,7 +1006,10 @@ const leaveRoom = async (req, res, next) => {
         membersCount,
         hostId: updatedRoom?.hostId,
       });
-      if (updatedRoom && !updatedRoom.isPrivate && updatedRoom.accessType !== "APPROVAL_REQUIRED") {
+      const { emitDashboardRoomMembersSync } = require("../sockets");
+      if (typeof emitDashboardRoomMembersSync === "function") {
+        emitDashboardRoomMembersSync(io, updatedRoom, normalizedCode);
+      } else if (updatedRoom && !updatedRoom.isPrivate && updatedRoom.accessType !== "APPROVAL_REQUIRED") {
         io.emit("room:members-sync", {
           roomCode: normalizedCode,
           participants: remainingParticipants,

@@ -1246,6 +1246,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       }
       if (syncLocked !== undefined) setIsLocked(Boolean(syncLocked));
       if (syncPinned !== undefined) setPinnedItem(syncPinned);
+      if (!Array.isArray(participants)) return;
       handleSync(participants, syncHostId, titleVisibility, raisedHands, focusStatuses);
     };
     socket.on("room:members-sync", handleMembersSync);

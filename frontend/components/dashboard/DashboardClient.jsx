@@ -262,23 +262,43 @@ export function DashboardClient() {
       }));
     };
 
-    const onMembersSync = ({ participants, roomCode: syncCode }) => {
-      if (!syncCode || !Array.isArray(participants)) return;
-      if (participants.length === 0) {
+    const onMembersSync = ({ participants, membersCount, roomCode: syncCode } = {}) => {
+      const hasParticipants = Array.isArray(participants);
+      const nextCount =
+        typeof membersCount === "number"
+          ? membersCount
+          : hasParticipants
+            ? participants.length
+            : null;
+      if (!syncCode || nextCount === null) return;
+      const targetCode = syncCode.toUpperCase();
+      if (nextCount === 0) {
         setRooms((prev) =>
-          prev.filter(
-            (r) =>
-              (r.roomCode || r.inviteCode || "").toUpperCase() !==
-              syncCode.toUpperCase()
-          )
+          prev
+            .filter((r) => {
+              const code = (r.roomCode || r.inviteCode || "").toUpperCase();
+              if (code !== targetCode) return true;
+              return Boolean(r.isMyPendingRoom);
+            })
+            .map((r) => {
+              const code = (r.roomCode || r.inviteCode || "").toUpperCase();
+              if (code === targetCode) {
+                return { ...r, participants: [], participantCount: 0 };
+              }
+              return r;
+            })
         );
         return;
       }
       setRooms((prev) =>
         prev.map((r) => {
           const code = (r.roomCode || r.inviteCode || "").toUpperCase();
-          if (code === syncCode.toUpperCase()) {
-            return { ...r, participants, participantCount: participants.length };
+          if (code === targetCode) {
+            return {
+              ...r,
+              ...(hasParticipants ? { participants } : {}),
+              participantCount: nextCount,
+            };
           }
           return r;
         })

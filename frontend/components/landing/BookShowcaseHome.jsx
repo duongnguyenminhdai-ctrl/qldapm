@@ -585,23 +585,54 @@ export default function BookShowcaseHome() {
       );
       setPagination((prev) => ({ ...prev, totalItems: Math.max(0, prev.totalItems - 1) }));
     };
-    const onMembersSync = ({ participants, roomCode: syncCode }) => {
-      if (!syncCode || !Array.isArray(participants)) return;
+    const onMembersSync = ({ participants, membersCount, roomCode: syncCode } = {}) => {
+      const hasParticipants = Array.isArray(participants);
+      const nextCount =
+        typeof membersCount === "number"
+          ? membersCount
+          : hasParticipants
+            ? participants.length
+            : null;
+      if (!syncCode || nextCount === null) return;
       const targetCode = syncCode.toUpperCase();
-      // Không xóa phòng chờ của chính Host khỏi danh sách khi tạm thời về 0 người
-      if (participants.length === 0) {
+
+      setMyPendingRoom((prev) => {
+        if (!prev) return prev;
+        const code = (prev.roomCode || prev.inviteCode || "").toUpperCase();
+        if (code !== targetCode) return prev;
+        return {
+          ...prev,
+          ...(hasParticipants ? { participants } : nextCount === 0 ? { participants: [] } : {}),
+          participantCount: nextCount,
+        };
+      });
+
+      // Không xóa phòng chờ của chính Host khỏi danh sách khi tạm thời về 0 người, nhưng phải cập nhật sĩ số về 0
+      if (nextCount === 0) {
         setRooms((prev) =>
-          prev.filter((r) => {
-            const code = (r.roomCode || r.inviteCode || "").toUpperCase();
-            if (code !== targetCode) return true;
-            return Boolean(r.isMyPendingRoom || (myPendingCodeRef.current && code === myPendingCodeRef.current));
-          })
+          prev
+            .filter((r) => {
+              const code = (r.roomCode || r.inviteCode || "").toUpperCase();
+              if (code !== targetCode) return true;
+              return Boolean(r.isMyPendingRoom || (myPendingCodeRef.current && code === myPendingCodeRef.current));
+            })
+            .map((r) => {
+              const code = (r.roomCode || r.inviteCode || "").toUpperCase();
+              if (code === targetCode) return { ...r, participants: [], participantCount: 0 };
+              return r;
+            })
         );
         return;
       }
       setRooms((prev) => prev.map((r) => {
         const code = (r.roomCode || r.inviteCode || "").toUpperCase();
-        if (code === targetCode) return { ...r, participants, participantCount: participants.length };
+        if (code === targetCode) {
+          return {
+            ...r,
+            ...(hasParticipants ? { participants } : {}),
+            participantCount: nextCount,
+          };
+        }
         return r;
       }));
     };

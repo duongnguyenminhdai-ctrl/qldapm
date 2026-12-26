@@ -78,6 +78,38 @@ const shouldBroadcastRoomGlobally = (roomDoc) => Boolean(roomDoc && !roomDoc.isP
 const shouldBroadcastRoomMembersGlobally = (roomDoc) =>
   Boolean(roomDoc && !roomDoc.isPrivate && roomDoc.accessType !== "APPROVAL_REQUIRED");
 
+const emitDashboardRoomMembersSync = (io, roomDoc, roomCodeOverride = null) => {
+  if (!io || !roomDoc) return;
+  const normalizedCode = String(roomCodeOverride || roomDoc.roomCode || "").trim().toUpperCase();
+  if (!normalizedCode) return;
+  const participants = Array.isArray(roomDoc.participants) ? roomDoc.participants : [];
+  const membersCount = participants.length;
+  const hostIdStr = String(roomDoc.hostId?._id || roomDoc.hostId || "");
+
+  if (shouldBroadcastRoomMembersGlobally(roomDoc)) {
+    io.except(normalizedCode).emit("room:members-sync", {
+      roomCode: normalizedCode,
+      participants,
+      membersCount,
+    });
+  } else if (shouldBroadcastRoomGlobally(roomDoc)) {
+    // Phòng công khai yêu cầu xét duyệt: chỉ đồng bộ sĩ số ra Dashboard, không lộ danh sách thành viên
+    io.except(normalizedCode).emit("room:members-sync", {
+      roomCode: normalizedCode,
+      membersCount,
+    });
+  }
+
+  // Luôn đồng bộ đầy đủ cho chính chủ phòng khi đang ở ngoài phòng (Dashboard), kể cả phòng riêng tư / xét duyệt
+  if (hostIdStr && !shouldBroadcastRoomMembersGlobally(roomDoc)) {
+    io.to(`user:${hostIdStr}`).except(normalizedCode).emit("room:members-sync", {
+      roomCode: normalizedCode,
+      participants,
+      membersCount,
+    });
+  }
+};
+
 const sanitizePendingList = (pendingMap) =>
   Array.from((pendingMap && pendingMap.values()) || []).map((p) => ({
     userId: String(p.userId || ""),
@@ -2402,13 +2434,8 @@ const initSocket = (io) => {
           socket.emit("room:members-sync", membersSyncPayload);
           // Phát ngay cho mọi thành viên khác đang trong phòng
           socket.to(normalizedCode).emit("room:members-sync", membersSyncPayload);
-          // Đồng bộ số lượng thành viên ra Dashboard realtime (chỉ cho phòng công khai mở, KHÔNG lộ phòng riêng tư/cần duyệt)
-          if (shouldBroadcastRoomMembersGlobally(currentRoom)) {
-            io.emit("room:members-sync", {
-              roomCode: normalizedCode,
-              participants: currentRoom.participants,
-            });
-          }
+          // Đồng bộ số lượng thành viên ra Dashboard realtime (chỉ gửi sĩ số với phòng xét duyệt, gửi đầy đủ cho Host)
+          emitDashboardRoomMembersSync(io, currentRoom, normalizedCode);
         }
 
         // Gửi lịch sử chat và trạng thái Pomodoro hiện tại
@@ -3846,12 +3873,7 @@ const initSocket = (io) => {
             participants: updatedRoom.participants,
             hostId: updatedRoom.hostId,
           });
-          if (shouldBroadcastRoomMembersGlobally(updatedRoom)) {
-            io.emit("room:members-sync", {
-              roomCode,
-              participants: updatedRoom.participants,
-            });
-          }
+          emitDashboardRoomMembersSync(io, updatedRoom, roomCode);
         }
 
         console.log(`[Socket] Host [${socket.userData?.name}] da KICK thanh vien [${targetName}] khoi phong ${roomCode}`);
@@ -3971,12 +3993,7 @@ const initSocket = (io) => {
             participants: updatedRoom.participants,
             hostId: updatedRoom.hostId,
           });
-          if (shouldBroadcastRoomMembersGlobally(updatedRoom)) {
-            io.emit("room:members-sync", {
-              roomCode,
-              participants: updatedRoom.participants,
-            });
-          }
+          emitDashboardRoomMembersSync(io, updatedRoom, roomCode);
         }
 
         console.log(`[Socket] Host [${socket.userData?.name}] da BAN thanh vien [${targetName}] khoi phong ${roomCode}`);
@@ -5176,13 +5193,7 @@ const initSocket = (io) => {
               titleVisibility: Object.fromEntries(roomState.titleVisibility),
               raisedHands: Object.fromEntries(roomState.raisedHands),
             });
-            if (shouldBroadcastRoomMembersGlobally(updatedDoc)) {
-              io.emit("room:members-sync", {
-                roomCode: normalizedCode,
-                participants: updatedDoc?.participants || [],
-                membersCount: remainingCount,
-              });
-            }
+            emitDashboardRoomMembersSync(io, updatedDoc, normalizedCode);
             flushStudyTimeInBg();
           } else {
             // Thành viên thường rời phòng: rời socket và thông báo phòng tức thì TRƯỚC khi chờ MongoDB
@@ -5229,13 +5240,7 @@ const initSocket = (io) => {
                   titleVisibility: Object.fromEntries(roomState.titleVisibility),
                   raisedHands: Object.fromEntries(roomState.raisedHands),
                 });
-                if (shouldBroadcastRoomMembersGlobally(updatedDoc)) {
-                  io.emit("room:members-sync", {
-                    roomCode: normalizedCode,
-                    participants: updatedDoc.participants || [],
-                    membersCount: remainingCount,
-                  });
-                }
+                emitDashboardRoomMembersSync(io, updatedDoc, normalizedCode);
               }
             } catch (_) {}
             flushUserTranscriptInBg();
@@ -6131,9 +6136,40 @@ const initSocket = (io) => {
             // TUYỆT ĐỐI KHÔNG ĐÓNG PHÒNG NGAY! Kích hoạt đếm ngược 10 phút để chủ phòng kịp xoay sở quay lại!
             if (isHost) {
               console.log(`[Socket] Host [${userName}] ngắt kết nối khỏi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
-              await Room.updateOne({ roomCode: normalizedCode }, { $set: { hostLeftAt: new Date() } });
-              startHostAbsenceTimer(normalizedCode, io, userName);
+              const updatedDoc = await Room.findOneAndUpdate(
+                { roomCode: normalizedCode },
+                {
+                  $set: { hostLeftAt: new Date() },
+                  $pull: { participants: { userId: uIdStr } },
+                },
+                { new: true }
+              )
+                .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+                .lean();
+              startHostAbsenceTimer(normalizedCode, io, userName, uIdStr, {
+                isPrivate: Boolean(updatedDoc?.isPrivate),
+                hostId: uIdStr,
+              });
               emitUserLeftSafely(io, normalizedCode, uIdStr, socket.id, userName);
+              if (updatedDoc) {
+                const remainingCount = updatedDoc.participants ? updatedDoc.participants.length : 0;
+                if (remainingCount === 1) {
+                  startAloneCountdown(normalizedCode, io);
+                } else if (remainingCount > 1) {
+                  cancelAloneCountdown(normalizedCode, io);
+                }
+                const state = getOrCreateRoomState(normalizedCode);
+                io.to(normalizedCode).emit("room:members-sync", {
+                  roomCode: normalizedCode,
+                  participants: updatedDoc.participants || [],
+                  membersCount: remainingCount,
+                  hostId: updatedDoc.hostId,
+                  titleVisibility: Object.fromEntries(state.titleVisibility),
+                  raisedHands: Object.fromEntries(state.raisedHands),
+                });
+                emitDashboardRoomMembersSync(io, updatedDoc, normalizedCode);
+              }
               return;
             }
 
@@ -6200,13 +6236,7 @@ const initSocket = (io) => {
                     titleVisibility: Object.fromEntries(state.titleVisibility),
                     raisedHands: Object.fromEntries(state.raisedHands),
                   });
-                  if (shouldBroadcastRoomMembersGlobally(updatedDoc)) {
-                    io.emit("room:members-sync", {
-                      roomCode: normalizedCode,
-                      participants: updatedDoc.participants || [],
-                      membersCount,
-                    });
-                  }
+                  emitDashboardRoomMembersSync(io, updatedDoc, normalizedCode);
                 }
               }
             } catch (_) {}
@@ -6256,6 +6286,7 @@ initSocket.cancelHostAbsenceTimer = cancelHostAbsenceTimer;
 initSocket.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 initSocket.deleteLiveKitRoom = deleteLiveKitRoom;
 initSocket.pruneStaleParticipants = pruneStaleParticipants;
+initSocket.emitDashboardRoomMembersSync = emitDashboardRoomMembersSync;
 
 module.exports = initSocket;
 module.exports.destroyAndCleanupRoom = destroyAndCleanupRoom;
@@ -6266,4 +6297,5 @@ module.exports.cancelHostAbsenceTimer = cancelHostAbsenceTimer;
 module.exports.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 module.exports.deleteLiveKitRoom = deleteLiveKitRoom;
 module.exports.pruneStaleParticipants = pruneStaleParticipants;
+module.exports.emitDashboardRoomMembersSync = emitDashboardRoomMembersSync;
 
