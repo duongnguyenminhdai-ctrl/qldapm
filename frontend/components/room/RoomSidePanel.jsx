@@ -30,11 +30,14 @@ import {
   CornerUpLeft,
   Crown,
   MoreVertical,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StudyAITutorPanel } from "@/components/room/StudyAITutorPanel";
 import { ICON_STROKE } from "@/lib/constants";
-import { uploadApi, friendsApi } from "@/lib/api";
+import { uploadApi, friendsApi, getStoredUser } from "@/lib/api";
+import { useConfirm } from "@/context/ConfirmContext";
 import { connectSocket } from "@/lib/socket";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -124,6 +127,9 @@ export function RoomSidePanel({
   hasExternalModalOpen = false,
 }) {
   const [tab, setTab] = useState(initialTab || "chat");
+  const { confirm } = useConfirm();
+  const [deletingFileId, setDeletingFileId] = useState(null);
+  const currentUserRole = getStoredUser()?.role || "";
   const isCurrentUserHost = Boolean(
     currentUserId && hostId && String(currentUserId) === String(hostId)
   );
@@ -378,6 +384,42 @@ export function RoomSidePanel({
     }, 300);
     return () => clearTimeout(timer);
   }, [fileSearch]);
+
+  const handleDeleteRoomFile = useCallback(
+    async (file) => {
+      if (!file?._id || !roomCode) return;
+      const targetId = String(file._id);
+      const displayName = cleanFileName(file.fileName || "tài liệu này");
+      const accepted = await confirm({
+        title: "Xóa tài liệu khỏi phòng?",
+        message: `Bạn có chắc muốn xóa "${displayName}" khỏi phòng học không? Tệp cũng sẽ bị gỡ khỏi cuộc trò chuyện.`,
+        confirmText: "Xóa tệp",
+        cancelText: "Hủy",
+        variant: "danger",
+      });
+      if (!accepted) return;
+
+      setDeletingFileId(targetId);
+      try {
+        await uploadApi.deleteRoomFile(roomCode, targetId);
+        setFilesList((prev) => prev.filter((item) => String(item._id) !== targetId));
+        setFilesPagination((prev) => {
+          const nextTotal = Math.max(0, (prev.totalItems || 0) - 1);
+          return {
+            ...prev,
+            totalItems: nextTotal,
+            totalPages: Math.max(1, Math.ceil(nextTotal / prev.limit)),
+          };
+        });
+        onAddToast?.("Đã xóa tài liệu khỏi phòng học.", "info");
+      } catch (err) {
+        onAddToast?.(err?.message || "Không thể xóa tài liệu.", "error");
+      } finally {
+        setDeletingFileId(null);
+      }
+    },
+    [roomCode, confirm, onAddToast]
+  );
 
   const fetchRoomFilesData = useCallback(async () => {
     if (!roomCode) return;
@@ -1272,6 +1314,13 @@ export function RoomSidePanel({
                           minute: "2-digit",
                         })
                       : "";
+                    const fileSenderId = String(f.senderId?._id || f.senderId || "");
+                    const canDeleteFile = Boolean(
+                      f._id &&
+                        ((currentUserId && fileSenderId && fileSenderId === String(currentUserId)) ||
+                          isCurrentUserHost ||
+                          currentUserRole === "ADMIN")
+                    );
 
                     return (
                       <div
@@ -1290,11 +1339,29 @@ export function RoomSidePanel({
                               {senderName}
                             </span>
                           </div>
-                          {createdAtStr && (
-                            <span className="shrink-0 font-mono text-[10px] text-[#6B5E53] dark:text-zinc-500">
-                              {createdAtStr}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {createdAtStr && (
+                              <span className="font-mono text-[10px] text-[#6B5E53] dark:text-zinc-500">
+                                {createdAtStr}
+                              </span>
+                            )}
+                            {canDeleteFile && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRoomFile(f)}
+                                disabled={deletingFileId === String(f._id)}
+                                className="p-1 rounded-md text-[#7B6D60] hover:text-rose-600 hover:bg-rose-500/10 dark:text-zinc-400 dark:hover:text-rose-400 dark:hover:bg-rose-500/15 transition disabled:opacity-50 cursor-pointer"
+                                title="Xóa ảnh / tài liệu này khỏi phòng"
+                                aria-label={`Xóa ${cleanFileName(f.fileName || "tài liệu")}`}
+                              >
+                                {deletingFileId === String(f._id) ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <FileItemCard

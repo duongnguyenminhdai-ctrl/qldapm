@@ -598,7 +598,18 @@ export function DashboardClient() {
                 </div>
               ) : (
                 rooms.map((room) => (
-                  <RoomCard key={room._id || room.id} room={room} />
+                  <RoomCard
+                    key={room._id || room.id}
+                    room={room}
+                    onRoomClosed={(closedCode) => {
+                      const target = String(closedCode || "").toUpperCase();
+                      setRooms((prev) =>
+                        prev.filter(
+                          (r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== target
+                        )
+                      );
+                    }}
+                  />
                 ))
               )}
             </div>

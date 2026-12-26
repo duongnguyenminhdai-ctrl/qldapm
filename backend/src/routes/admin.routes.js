@@ -17,6 +17,7 @@ const {
   createAdmin,
   changeAdminPassword,
   getAdminRooms,
+  forceCloseRoom,
   giftCards,
 } = require("../controllers/admin.controller");
 
@@ -32,6 +33,7 @@ router.get("/transactions", getTransactions);
 
 // 1.1 Quản lý phòng học
 router.get("/rooms", getAdminRooms);
+router.delete("/rooms/:roomCode", forceCloseRoom);
 
 // 2. Quản lý người dùng
 router.get("/users", getUsers);

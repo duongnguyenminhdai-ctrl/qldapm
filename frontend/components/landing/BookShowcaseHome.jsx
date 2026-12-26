@@ -1935,7 +1935,19 @@ export default function BookShowcaseHome() {
                 onPointerMove={(e) => e.stopPropagation()}
               >
                 {myPendingRoom && (
-                  <RoomCard key={`pending-${myPendingRoom._id || myPendingRoom.roomCode}`} room={myPendingRoom} />
+                  <RoomCard
+                    key={`pending-${myPendingRoom._id || myPendingRoom.roomCode}`}
+                    room={myPendingRoom}
+                    onRoomClosed={(closedCode) => {
+                      const target = String(closedCode || "").toUpperCase();
+                      setMyPendingRoom(null);
+                      setRooms((prev) =>
+                        prev.filter(
+                          (r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== target
+                        )
+                      );
+                    }}
+                  />
                 )}
                 {loadingRooms && rooms.length === 0 ? (
                   <div className="bs-loading-rooms">

@@ -1,5 +1,5 @@
 const express = require("express");
-const { uploadFile, getRoomFiles, saveRoomFile } = require("../controllers/upload.controller");
+const { uploadFile, getRoomFiles, saveRoomFile, deleteRoomFile } = require("../controllers/upload.controller");
 const { upload } = require("../middlewares/uploadMiddleware");
 const { protect } = require("../middlewares/authMiddleware");
 
@@ -69,5 +69,8 @@ router.get("/rooms/:roomCode/files", protect, getRoomFiles);
 
 // POST /api/upload/rooms/:roomCode/files - Lưu tài liệu chia sẻ trong phòng (Yêu cầu đăng nhập)
 router.post("/rooms/:roomCode/files", protect, saveRoomFile);
+
+// DELETE /api/upload/rooms/:roomCode/files/:fileId - Xóa trực tiếp tài liệu/ảnh trong phòng (người gửi, Host hoặc Admin)
+router.delete("/rooms/:roomCode/files/:fileId", protect, deleteRoomFile);
 
 module.exports = router;

@@ -575,6 +575,12 @@ export const adminApi = {
     return apiClient(`/admin/rooms${str ? `?${str}` : ""}`);
   },
 
+  /** Cưỡng chế đóng / giải tán phòng học đang hoạt động (chỉ ADMIN) */
+  forceCloseRoom: (roomCode) =>
+    apiClient(`/admin/rooms/${encodeURIComponent(roomCode)}`, {
+      method: "DELETE",
+    }),
+
   /** Lấy danh sách người dùng với bộ lọc và phân trang */
   getUsers: (params = {}) => {
     const searchParams = new URLSearchParams();
@@ -788,6 +794,12 @@ export const uploadApi = {
     apiClient(`/upload/rooms/${roomCode}/files`, {
       method: "POST",
       body: fileData,
+    }),
+
+  /** Xóa trực tiếp tài liệu/ảnh đã chia sẻ trong phòng (chỉ người gửi, chủ phòng hoặc Admin) */
+  deleteRoomFile: (roomCode, fileId) =>
+    apiClient(`/upload/rooms/${encodeURIComponent(roomCode)}/files/${encodeURIComponent(fileId)}`, {
+      method: "DELETE",
     }),
 };
 

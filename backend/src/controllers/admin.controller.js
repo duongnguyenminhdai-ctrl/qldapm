@@ -1425,6 +1425,68 @@ const getAdminRooms = async (req, res, next) => {
 };
 
 /* ==========================================================================
+ * DELETE /api/admin/rooms/:roomCode
+ * Cưỡng chế đóng / giải tán phòng học đang hoạt động (chỉ ADMIN)
+ * ========================================================================== */
+const forceCloseRoom = async (req, res, next) => {
+  try {
+    const rawCode = String(req.params.roomCode || "").trim().toUpperCase();
+    if (!rawCode) {
+      return res.status(400).json({
+        success: false,
+        message: "Mã phòng học không hợp lệ.",
+      });
+    }
+
+    let room = await Room.findOne({ roomCode: rawCode });
+    if (!room && /^[0-9A-F]{24}$/i.test(rawCode)) {
+      room = await Room.findById(req.params.roomCode.trim());
+    }
+
+    if (!room) {
+      return res.status(404).json({
+        success: false,
+        message: "Phòng học không tồn tại hoặc đã được đóng trước đó.",
+      });
+    }
+
+    const normalizedCode = room.roomCode.toUpperCase();
+    const io = getIo();
+    const actorName = req.user?.name || "Quản trị viên";
+    const { destroyAndCleanupRoom } = require("../sockets");
+
+    if (typeof destroyAndCleanupRoom === "function") {
+      await destroyAndCleanupRoom(
+        normalizedCode,
+        io,
+        actorName,
+        "Phòng học đã bị Quản trị viên cưỡng chế đóng"
+      );
+    } else {
+      await Room.deleteMany({ _id: room._id });
+      if (io) {
+        io.to(normalizedCode).emit("room_terminated", {
+          message: "Phòng học đã bị Quản trị viên cưỡng chế đóng",
+          reason: "admin_force_close",
+          hostName: actorName,
+        });
+        io.emit("dashboard:room-deleted", { roomCode: normalizedCode });
+        io.emit("room_list_updated", { roomCode: normalizedCode, action: "deleted" });
+        io.emit("room:deleted", { roomCode: normalizedCode });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Đã cưỡng chế đóng phòng ${normalizedCode} thành công.`,
+      data: { roomCode: normalizedCode },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/* ==========================================================================
  * 4. QUẢN LÝ TÀI KHOẢN ADMIN (Admin Team Management)
  * ========================================================================== */
 
@@ -1698,5 +1760,6 @@ module.exports = {
   createAdmin,
   changeAdminPassword,
   getAdminRooms,
+  forceCloseRoom,
   giftCards,
 };

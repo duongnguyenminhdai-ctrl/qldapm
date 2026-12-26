@@ -1006,16 +1006,7 @@ async function destroyAndCleanupRoom(roomCode, io, hostName = "Chủ phòng", re
     }
   }
 
-  // Đặt lại roomCode = null cho tất cả socket còn vướng lại trong phòng
-  try {
-    const socketsInRoom = await io.in(normalizedCode).fetchSockets();
-    for (const s of socketsInRoom) {
-      s.roomCode = null;
-      s.leave(normalizedCode);
-    }
-  } catch (_) {}
-
-  // 7. Phát thông báo giải tán phòng cho tất cả thành viên trong phòng, phòng chờ và SẢNH CHÍNH
+  // 7. Phát thông báo giải tán phòng TRƯỚC khi rút socket khỏi room để thành viên nhận được room_terminated tức thì
   if (io) {
     const finalReason = reason || "Chủ phòng đã kết thúc phiên học";
     // Chuẩn hóa sự kiện 'room_terminated' ép redirect và hiển thị thông báo
@@ -1032,6 +1023,15 @@ async function destroyAndCleanupRoom(roomCode, io, hostName = "Chủ phòng", re
       roomCode: normalizedCode,
       message: "Chủ phòng đã đóng phòng học.",
     });
+
+    // Đặt lại roomCode = null và rời phòng cho tất cả socket còn vướng lại trong phòng sau khi đã phát thông báo
+    try {
+      const socketsInRoom = await io.in(normalizedCode).fetchSockets();
+      for (const s of socketsInRoom) {
+        s.roomCode = null;
+        s.leave(normalizedCode);
+      }
+    } catch (_) {}
 
     // Broadcast cập nhật tức thì ra sảnh chính (chỉ phát global đối với phòng công khai, KHÔNG phát roomCode phòng riêng tư)
     if (shouldBroadcastRoomGlobally(roomDoc)) {
@@ -6278,6 +6278,60 @@ const initSocket = (io) => {
   console.log("[Socket] Socket.io server da san sang nhan ket noi.");
 };
 
+function syncDeletedRoomFileState(roomCode, { fileId, fileUrl, messageId, deletedByName } = {}, io) {
+  if (!roomCode || !io) return;
+  const normalizedCode = String(roomCode).trim().toUpperCase();
+  if (!normalizedCode) return;
+
+  const state = roomStates.get(normalizedCode);
+  if (state) {
+    // Nếu tệp đang được ghim trên thanh chat -> gỡ ghim realtime
+    if (
+      state.pinnedItem &&
+      ((fileUrl && state.pinnedItem.fileUrl === fileUrl) ||
+        (messageId && String(state.pinnedItem.messageId || "") === String(messageId)))
+    ) {
+      state.pinnedItem = null;
+      io.to(normalizedCode).emit("room:pinned-updated", { pinnedItem: null });
+    }
+
+    // Nếu tệp từng được gửi kèm tin nhắn Chat -> đánh dấu tin nhắn đã thu hồi để tránh ảnh vỡ
+    if (Array.isArray(state.messages)) {
+      const recalledAt = new Date().toISOString();
+      const recalledBy = deletedByName || "Người dùng";
+      for (const msg of state.messages) {
+        const matchesMessageId = messageId && String(msg.id || "") === String(messageId);
+        const matchesFileUrl =
+          fileUrl && (msg.fileUrl === fileUrl || msg.file?.fileUrl === fileUrl);
+        if ((matchesMessageId || matchesFileUrl) && !msg.isRecalled) {
+          msg.isRecalled = true;
+          msg.isRevoked = true;
+          msg.recalledAt = recalledAt;
+          msg.recalledBy = recalledBy;
+          msg.text = "";
+          msg.file = null;
+          msg.fileUrl = null;
+          msg.fileName = null;
+          msg.fileType = null;
+          msg.fileSize = null;
+          io.to(normalizedCode).emit("chat:message-recalled", {
+            roomCode: normalizedCode,
+            messageId: msg.id,
+            recalledAt,
+            recalledBy,
+          });
+        }
+      }
+    }
+  }
+
+  io.to(normalizedCode).emit("room:file-deleted", {
+    fileId: fileId ? String(fileId) : null,
+    fileUrl: fileUrl || null,
+    messageId: messageId || null,
+  });
+}
+
 initSocket.addRoomNotification = addRoomNotification;
 initSocket.destroyAndCleanupRoom = destroyAndCleanupRoom;
 initSocket.emitUserLeftSafely = emitUserLeftSafely;
@@ -6287,6 +6341,7 @@ initSocket.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 initSocket.deleteLiveKitRoom = deleteLiveKitRoom;
 initSocket.pruneStaleParticipants = pruneStaleParticipants;
 initSocket.emitDashboardRoomMembersSync = emitDashboardRoomMembersSync;
+initSocket.syncDeletedRoomFileState = syncDeletedRoomFileState;
 
 module.exports = initSocket;
 module.exports.destroyAndCleanupRoom = destroyAndCleanupRoom;
@@ -6298,4 +6353,5 @@ module.exports.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 module.exports.deleteLiveKitRoom = deleteLiveKitRoom;
 module.exports.pruneStaleParticipants = pruneStaleParticipants;
 module.exports.emitDashboardRoomMembersSync = emitDashboardRoomMembersSync;
+module.exports.syncDeletedRoomFileState = syncDeletedRoomFileState;
 

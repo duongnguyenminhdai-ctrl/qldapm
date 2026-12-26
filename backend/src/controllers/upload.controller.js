@@ -1,7 +1,10 @@
+const mongoose = require("mongoose");
+const cloudinary = require("../config/cloudinary");
 const { uploadBufferToCloudinary } = require("../middlewares/uploadMiddleware");
 const { fixUtf8FileName } = require("../utils/fileEncoding");
 const {
   getCloudinaryAssetOwner,
+  isOwnedCloudinaryAsset,
   extractSafeCloudinaryPublicId,
 } = require("../utils/roomCleanup");
 const RoomFile = require("../models/RoomFile");
@@ -309,8 +312,136 @@ const saveRoomFile = async (req, res) => {
   }
 };
 
+/**
+ * DELETE /api/upload/rooms/:roomCode/files/:fileId
+ * Xóa trực tiếp ảnh/tài liệu trong phòng học (chỉ người gửi, chủ phòng hoặc ADMIN).
+ */
+const deleteRoomFile = async (req, res) => {
+  try {
+    const roomCode = (req.params.roomCode || "").trim().toUpperCase();
+    const fileId = (req.params.fileId || "").trim();
+
+    if (!roomCode || !mongoose.Types.ObjectId.isValid(fileId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Mã phòng hoặc mã tài liệu không hợp lệ.",
+      });
+    }
+
+    const membership = await ensureRoomMember(roomCode, req.user);
+    if (!membership.allowed) {
+      return res.status(membership.status).json({
+        success: false,
+        message: membership.message,
+      });
+    }
+
+    const fileDoc = await RoomFile.findOne({ _id: fileId, roomCode });
+    if (!fileDoc) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài liệu trong phòng học.",
+      });
+    }
+
+    const currentUserId = String(req.user?.id || req.user?._id || "");
+    const fileOwnerId = String(fileDoc.senderId || "");
+    const roomHostId = String(membership.room?.hostId || "");
+    const isAllowedToDelete =
+      (currentUserId && fileOwnerId && currentUserId === fileOwnerId) ||
+      (currentUserId && roomHostId && currentUserId === roomHostId) ||
+      req.user?.role === "ADMIN";
+
+    if (!isAllowedToDelete) {
+      return res.status(403).json({
+        success: false,
+        message: "Bạn chỉ có thể xóa tài liệu do chính mình chia sẻ hoặc cần quyền chủ phòng.",
+      });
+    }
+
+    // Xóa trên Cloudinary an toàn nếu thuộc sở hữu của fileOwnerId và không còn tham chiếu ở nơi khác
+    try {
+      let publicId = "";
+      let resourceType = fileDoc.resourceType;
+      if (fileDoc.publicId && fileOwnerId && isOwnedCloudinaryAsset(fileDoc.publicId, fileOwnerId)) {
+        publicId = fileDoc.publicId;
+      } else if (fileDoc.fileUrl && fileOwnerId) {
+        const parsed = extractSafeCloudinaryPublicId(fileDoc.fileUrl, fileOwnerId);
+        if (parsed) {
+          publicId = parsed.publicId;
+          resourceType = parsed.resourceType;
+        }
+      }
+
+      if (publicId && cloudinary?.uploader) {
+        const [otherRoomRef, avatarRef] = await Promise.all([
+          RoomFile.exists({ _id: { $ne: fileDoc._id }, publicId }),
+          fileDoc.fileUrl ? User.exists({ avatar: fileDoc.fileUrl }) : Promise.resolve(null),
+        ]);
+        if (!otherRoomRef && !avatarRef) {
+          const resType =
+            resourceType ||
+            (fileDoc.fileType === "image" ? "image" : fileDoc.fileType === "audio" ? "video" : "raw");
+          await cloudinary.uploader.destroy(publicId, { resource_type: resType });
+        }
+      }
+    } catch (cloudErr) {
+      console.warn("[RoomFile] Lỗi dọn Cloudinary khi xóa tài liệu:", cloudErr.message);
+    }
+
+    await RoomFile.deleteOne({ _id: fileDoc._id });
+
+    const io = getIo();
+    if (io) {
+      try {
+        const initSocket = require("../sockets/index");
+        if (typeof initSocket.syncDeletedRoomFileState === "function") {
+          initSocket.syncDeletedRoomFileState(
+            roomCode,
+            {
+              fileId: String(fileDoc._id),
+              fileUrl: fileDoc.fileUrl,
+              messageId: fileDoc.messageId || null,
+              deletedByName: req.user?.name || "Người dùng",
+            },
+            io
+          );
+        } else {
+          io.to(roomCode).emit("room:file-deleted", {
+            fileId: String(fileDoc._id),
+            fileUrl: fileDoc.fileUrl,
+            messageId: fileDoc.messageId || null,
+          });
+        }
+      } catch (_) {
+        io.to(roomCode).emit("room:file-deleted", {
+          fileId: String(fileDoc._id),
+          fileUrl: fileDoc.fileUrl,
+          messageId: fileDoc.messageId || null,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Đã xóa tài liệu thành công.",
+      data: {
+        fileId: String(fileDoc._id),
+        fileUrl: fileDoc.fileUrl,
+      },
+    });
+  } catch (error) {
+    console.error("[RoomFile] Error deleteRoomFile:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Không thể xóa tài liệu phòng học.",
+    });
+  }
+};
+
 module.exports = {
   uploadFile,
   getRoomFiles,
   saveRoomFile,
+  deleteRoomFile,
 };

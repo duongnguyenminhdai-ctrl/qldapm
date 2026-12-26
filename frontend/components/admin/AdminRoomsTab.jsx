@@ -18,9 +18,13 @@ import {
   ChevronLeft,
   ChevronRight,
   QrCode,
+  PowerOff,
+  Loader2,
 } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
+import { useConfirm } from "@/context/ConfirmContext";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
 
 const CATEGORIES = [
@@ -36,12 +40,14 @@ const CATEGORIES = [
 
 export function AdminRoomsTab() {
   const router = useRouter();
+  const { confirm } = useConfirm();
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [copiedCode, setCopiedCode] = useState(null);
   const [qrRoom, setQrRoom] = useState(null);
+  const [closingCode, setClosingCode] = useState(null);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -93,6 +99,57 @@ export function AdminRoomsTab() {
   useEffect(() => {
     fetchRooms(true);
   }, [fetchRooms]);
+
+  const handleForceCloseRoom = async (room) => {
+    const code = String(room?.roomCode || room?.inviteCode || "").trim().toUpperCase();
+    if (!code || closingCode) return;
+    const roomTitle = room?.title || room?.name || code;
+    const accepted = await confirm({
+      title: `Cưỡng chế đóng phòng ${code}?`,
+      message: `Phòng "${roomTitle}" sẽ bị giải tán ngay lập tức và tất cả thành viên đang học sẽ bị đẩy ra ngoài. Hành động này không thể hoàn tác.`,
+      confirmText: "Cưỡng chế đóng",
+      cancelText: "Hủy",
+      variant: "danger",
+    });
+    if (!accepted) return;
+
+    setClosingCode(code);
+    try {
+      await adminApi.forceCloseRoom(code);
+      setRooms((prev) =>
+        prev.filter((r) => String(r.roomCode || r.inviteCode || "").trim().toUpperCase() !== code)
+      );
+      setStats((prev) => ({
+        ...prev,
+        totalActiveRooms: Math.max(0, (prev.totalActiveRooms || 0) - 1),
+      }));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("vsr:trigger-toast", {
+            detail: {
+              type: "INFO",
+              title: "Đã đóng phòng học",
+              message: `Đã cưỡng chế giải tán phòng ${code}.`,
+            },
+          })
+        );
+      }
+    } catch (err) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("vsr:trigger-toast", {
+            detail: {
+              type: "ROOM_TERMINATED",
+              title: "Không thể đóng phòng",
+              message: err?.message || `Không thể đóng phòng ${code}.`,
+            },
+          })
+        );
+      }
+    } finally {
+      setClosingCode(null);
+    }
+  };
 
   // Lắng nghe Socket realtime để cập nhật danh sách phòng
   useEffect(() => {
@@ -368,12 +425,29 @@ export function AdminRoomsTab() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => router.push(`/room/${code}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm"
+                            onClick={() => {
+                              allowNextInternalNavigation(`/room/${code}`);
+                              router.push(`/room/${code}`);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-100/80 dark:bg-[#c3a47b]/15 text-amber-900 dark:text-[#e8cca4] border border-amber-300/80 dark:border-[#c3a47b]/40 hover:bg-amber-500 hover:text-white dark:hover:bg-[#c3a47b] dark:hover:text-[#161311] transition shadow-sm cursor-pointer"
                             title="Tham gia vào phòng học này"
                           >
                             <span>Vào phòng</span>
                             <ExternalLink className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleForceCloseRoom(room)}
+                            disabled={closingCode === code}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/10 text-rose-700 border border-rose-500/30 hover:bg-rose-600 hover:text-white dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/35 dark:hover:bg-rose-600 dark:hover:text-white transition shadow-sm disabled:opacity-50 cursor-pointer"
+                            title="Cưỡng chế đóng phòng học này"
+                          >
+                            {closingCode === code ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <PowerOff className="h-3 w-3" />
+                            )}
+                            <span>Đóng phòng</span>
                           </button>
                         </div>
                       </td>

@@ -1617,11 +1617,12 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     };
     socket.on("room:file-shared", handleFileShared);
 
-    // Lắng nghe tài liệu bị xóa realtime (ví dụ khi thu hồi tin nhắn)
-    const handleFileDeleted = ({ fileUrl, messageId } = {}) => {
-      if (!fileUrl && !messageId) return;
+    // Lắng nghe tài liệu bị xóa realtime (khi thu hồi tin nhắn hoặc xóa trực tiếp tại tab Tài liệu)
+    const handleFileDeleted = ({ fileId, fileUrl, messageId } = {}) => {
+      if (!fileId && !fileUrl && !messageId) return;
       setRoomFiles((prev) =>
         prev.filter((f) => {
+          if (fileId && f._id && String(f._id) === String(fileId)) return false;
           if (fileUrl && f.fileUrl === fileUrl) return false;
           if (messageId && f.messageId && String(f.messageId) === String(messageId)) return false;
           return true;

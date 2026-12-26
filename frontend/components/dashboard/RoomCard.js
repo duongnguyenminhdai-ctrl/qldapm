@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Users, Clock, ArrowRight, Copy, Check, QrCode } from "lucide-react";
+import { Users, Clock, ArrowRight, Copy, Check, QrCode, PowerOff, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
+import { roomsApi } from "@/lib/api";
+import { useConfirm } from "@/context/ConfirmContext";
 
 const ICON_STROKE = 1.75;
 
@@ -45,13 +47,15 @@ function getCategoryLabel(category) {
   }
 }
 
-export function RoomCard({ room }) {
+export function RoomCard({ room, onRoomClosed }) {
+  const { confirm } = useConfirm();
   const roomCode = room.roomCode || room.inviteCode || room._id || room.id;
   const displayName = room.title || room.name || "Phòng học";
   const description = room.description || "";
   const isPending = Boolean(room.isMyPendingRoom);
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   // Bộ đếm đếm ngược realtime MM:SS cho phòng của chính Host đang tạm rời
   const [remainingSec, setRemainingSec] = useState(() => {
@@ -88,6 +92,52 @@ export function RoomCard({ room }) {
     setQrOpen(true);
   };
 
+  const handleClosePendingRoom = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!roomCode || closing) return;
+
+    const accepted = await confirm({
+      title: `Đóng phòng ${roomCode}?`,
+      message: `Phòng "${displayName}" sẽ kết thúc ngay lập tức cho tất cả thành viên đang bên trong.`,
+      confirmText: "Đóng phòng",
+      cancelText: "Hủy",
+      variant: "danger",
+    });
+    if (!accepted) return;
+
+    setClosing(true);
+    try {
+      await roomsApi.leave({ roomCode, terminate: true });
+      onRoomClosed?.(roomCode);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("vsr:trigger-toast", {
+            detail: {
+              type: "INFO",
+              title: "Đã đóng phòng học",
+              message: `Phòng ${roomCode} đã được kết thúc.`,
+            },
+          })
+        );
+      }
+    } catch (err) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("vsr:trigger-toast", {
+            detail: {
+              type: "ROOM_TERMINATED",
+              title: "Không thể đóng phòng",
+              message: err?.message || "Vui lòng thử lại sau giây lát.",
+            },
+          })
+        );
+      }
+    } finally {
+      setClosing(false);
+    }
+  };
+
   // Card phong cách Warm Linen / Dark Academia cho phòng Host đang tạm rời
   if (isPending) {
     return (
@@ -113,11 +163,27 @@ export function RoomCard({ room }) {
             </span>
           </div>
 
-          {/* Bên phải: Nút hành động nổi bật */}
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#F7F4EC] bg-[#9C7440] group-hover:bg-[#8B622D] dark:text-stone-950 dark:bg-gradient-to-r dark:from-amber-400 dark:via-amber-500 dark:to-amber-600 shadow-md transition-all duration-200 dark:group-hover:from-amber-300 dark:group-hover:to-amber-500 group-hover:scale-105 active:scale-95">
-            Quay lại phòng{" "}
-            <ArrowRight className="h-3.5 w-3.5 stroke-[2.5] transition-transform group-hover:translate-x-0.5" />
-          </span>
+          {/* Bên phải: Nút Đóng phòng nhanh & Quay lại phòng */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleClosePendingRoom}
+              disabled={closing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-500/10 border border-rose-500/35 hover:bg-rose-600 hover:text-white dark:text-rose-300 dark:bg-rose-500/15 dark:border-rose-500/35 dark:hover:bg-rose-600 dark:hover:text-white transition-all duration-200 disabled:opacity-50 cursor-pointer"
+              title="Kết thúc và đóng phòng học này ngay lập tức"
+            >
+              {closing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <PowerOff className="h-3.5 w-3.5" />
+              )}
+              <span>{closing ? "Đang đóng..." : "Đóng phòng"}</span>
+            </button>
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#F7F4EC] bg-[#9C7440] group-hover:bg-[#8B622D] dark:text-stone-950 dark:bg-gradient-to-r dark:from-amber-400 dark:via-amber-500 dark:to-amber-600 shadow-md transition-all duration-200 dark:group-hover:from-amber-300 dark:group-hover:to-amber-500 group-hover:scale-105 active:scale-95">
+              Quay lại phòng{" "}
+              <ArrowRight className="h-3.5 w-3.5 stroke-[2.5] transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
         </div>
 
         {/* HÀNG DƯỚI (NỘI DUNG CHÍNH) */}
