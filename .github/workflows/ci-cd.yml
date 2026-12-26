@@ -193,36 +193,30 @@ jobs:
           NEXT_PUBLIC_SOCKET_URL: http://localhost:5000
         run: npm run build
 
-      - name: Cache Playwright & Chromium
+      - name: Cache Playwright Chromium browser
         id: playwright-cache
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.cache/ms-playwright
-            node_modules
-          key: ${{ runner.os }}-node20-playwright-1.52.0-chromium
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v2
 
-      - name: Install Playwright & Chromium (on cache miss)
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p .pw-tmp
-          printf '{"private":true}\n' > .pw-tmp/package.json
-          npm --prefix .pw-tmp install --no-package-lock playwright@1.52.0
-          mv .pw-tmp/node_modules ./node_modules
-          rm -rf .pw-tmp
-          ./node_modules/.bin/playwright install --with-deps chromium
-
-      - name: Verify cached Playwright Chromium dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+      - name: Install Playwright & Chromium
         shell: bash
         run: |
-          CHROME_BIN=$(find ~/.cache/ms-playwright -maxdepth 4 -type f \( -name "chrome" -o -name "headless_shell" -o -name "chrome-headless-shell" \) 2>/dev/null | head -n 1 || true)
-          if [ -z "$CHROME_BIN" ]; then
-            ./node_modules/.bin/playwright install --with-deps chromium
-          elif ldd "$CHROME_BIN" 2>/dev/null | grep -q "not found"; then
-            ./node_modules/.bin/playwright install-deps chromium
+          if [ ! -d frontend/node_modules/playwright ]; then
+            npm --prefix frontend install --no-save playwright@^1.52.0
+          fi
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            npx --prefix frontend playwright install --with-deps chromium
           else
-            echo "Playwright Chromium cache hit and shared libraries verified: $CHROME_BIN"
+            CHROME_BIN=$(find ~/.cache/ms-playwright -maxdepth 4 -type f \( -name "chrome" -o -name "headless_shell" -o -name "chrome-headless-shell" \) 2>/dev/null | head -n 1 || true)
+            if [ -z "$CHROME_BIN" ]; then
+              npx --prefix frontend playwright install --with-deps chromium
+            elif ldd "$CHROME_BIN" 2>/dev/null | grep -q "not found"; then
+              npx --prefix frontend playwright install-deps chromium
+            else
+              echo "Playwright Chromium cache hit and shared libraries verified: $CHROME_BIN"
+            fi
           fi
 
       - name: Run Playwright E2E suite
