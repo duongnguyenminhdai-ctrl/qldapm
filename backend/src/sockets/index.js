@@ -4713,6 +4713,17 @@ const initSocket = (io) => {
      * BẢO MẬT: Bắt buộc socket đã xác thực JWT còn hiệu lực VÀ là thành viên/chủ phòng thực sự của phòng đích
      */
     const handleLeaveRoom = async (data, callback) => {
+      // Chống xử lý đúp khi client cũ gửi đồng thời leave_room và leave-room
+      const rawLeaveKey =
+        typeof data === "object" && data !== null ? String(data.roomCode || data.roomId || socket.roomCode || "") : String(data || socket.roomCode || "");
+      const leaveLockKey = `${socket.id}:${rawLeaveKey.trim().toUpperCase()}`;
+      if (!socket._inFlightLeaves) socket._inFlightLeaves = new Set();
+      if (socket._inFlightLeaves.has(leaveLockKey)) {
+        if (typeof callback === "function") callback({ success: true, duplicate: true });
+        return;
+      }
+      socket._inFlightLeaves.add(leaveLockKey);
+
       try {
         const passedToken = typeof data === "object" && data !== null ? data.token : null;
         const userId = await verifySocketAuth(passedToken);
@@ -4834,6 +4845,9 @@ const initSocket = (io) => {
           }
 
           let hasOtherDeviceInRoom = false;
+          const candidateSockets = [];
+          const candidateIds = new Set();
+
           if (session && session.deviceSocketIds && session.deviceSocketIds.size > 0) {
             for (const sid of Array.from(session.deviceSocketIds)) {
               const otherSock = io.sockets.sockets.get(sid);
@@ -4843,39 +4857,51 @@ const initSocket = (io) => {
                 otherSock.id !== socket.id &&
                 (otherSock.roomCode === normalizedCode || (otherSock.rooms && otherSock.rooms.has(normalizedCode)))
               ) {
-                const isAlive = await pingSocketLiveness(otherSock, 700);
-                if (isAlive) {
-                  hasOtherDeviceInRoom = true;
-                  break;
+                if (!candidateIds.has(otherSock.id)) {
+                  candidateIds.add(otherSock.id);
+                  candidateSockets.push({ sock: otherSock, fromSession: true });
                 }
-                session.deviceSocketIds.delete(sid);
               } else {
                 session.deviceSocketIds.delete(sid);
               }
             }
           }
 
-          // Bảo vệ 2 lớp: Quét trực tiếp các socket đang kết nối trong phòng normalizedCode (kèm ping kiểm tra sống)
-          if (!hasOtherDeviceInRoom) {
-            try {
-              const socketsInRoom = await io.in(normalizedCode).fetchSockets();
-              for (const s of socketsInRoom) {
-                if (s.id !== socket.id) {
-                  const sUid = String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "");
-                  if (sUid && sUid === String(userId)) {
-                    const liveSock = io.sockets.sockets.get(s.id);
-                    const isAlive = liveSock ? await pingSocketLiveness(liveSock, 700) : false;
-                    if (isAlive) {
-                      hasOtherDeviceInRoom = true;
-                      if (session && session.deviceSocketIds) {
-                        session.deviceSocketIds.add(s.id);
-                      }
-                      break;
-                    }
+          // Bảo vệ 2 lớp: Quét trực tiếp các socket đang kết nối trong phòng normalizedCode
+          try {
+            const socketsInRoom = await io.in(normalizedCode).fetchSockets();
+            for (const s of socketsInRoom) {
+              if (s.id !== socket.id && !candidateIds.has(s.id)) {
+                const sUid = String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "");
+                if (sUid && sUid === String(userId)) {
+                  const liveSock = io.sockets.sockets.get(s.id);
+                  if (liveSock && liveSock.connected) {
+                    candidateIds.add(s.id);
+                    candidateSockets.push({ sock: liveSock, fromSession: false });
                   }
                 }
               }
-            } catch (_) {}
+            }
+          } catch (_) {}
+
+          // Ping kiểm tra sống song song (timeout ngắn 350ms) để không gây lag 700ms * N socket
+          if (candidateSockets.length > 0) {
+            const pingResults = await Promise.all(
+              candidateSockets.map(async (entry) => ({
+                ...entry,
+                isAlive: await pingSocketLiveness(entry.sock, 350),
+              }))
+            );
+            for (const res of pingResults) {
+              if (res.isAlive) {
+                hasOtherDeviceInRoom = true;
+                if (!res.fromSession && session && session.deviceSocketIds) {
+                  session.deviceSocketIds.add(res.sock.id);
+                }
+              } else if (res.fromSession && session && session.deviceSocketIds) {
+                session.deviceSocketIds.delete(res.sock.id);
+              }
+            }
           }
 
           // NẾU VẪN CÒN THIẾT BỊ KHÁC CỦA CÙNG USER NÀY ĐANG TRONG PHÒNG:
@@ -4891,6 +4917,11 @@ const initSocket = (io) => {
             socket.isMultiDeviceRequested = false;
             if (typeof callback === "function") callback({ success: true });
             return;
+          }
+
+          // Ngắt participant khỏi LiveKit SFU ngay trong nền (không chặn flow rời phòng) để tránh ô video ma
+          if (userId) {
+            removeParticipantFromLiveKit(normalizedCode, userId).catch(() => {});
           }
 
           // Xóa user khỏi mảng participants trong database (chỉ khi thiết bị cuối cùng của user rời phòng)
@@ -4943,51 +4974,40 @@ const initSocket = (io) => {
             });
             await destroyAndCleanupRoom(normalizedCode, io, userName, "Chủ phòng đã kết thúc phiên học");
           } else if (isHost) {
-            // Host chủ động chọn "Chỉ rời cuộc gọi"
-            const socketsInRoom = await io.in(normalizedCode).fetchSockets();
-            const hasOtherHostSocket = socketsInRoom.some((s) => {
-              if (s.id === socket.id) return false;
-              const sid = String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "");
-              return sid && sid === String(userId);
+            // Đã xác minh ở trên là Host không còn socket sống nào khác trong phòng:
+            // Giữ phòng 10 phút để chờ Host quay lại, đồng thời báo rời phòng & đồng bộ ngay lập tức
+            console.log(`[Socket] Host [${userName}] tạm rời cuộc gọi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
+            await Room.updateOne({ roomCode: normalizedCode }, { $set: { hostLeftAt: new Date() } });
+            startHostAbsenceTimer(normalizedCode, io, userName);
+            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
+
+            const updatedDoc = await Room.findOne({ roomCode: normalizedCode })
+              .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+              .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+
+            const remainingCount = updatedDoc?.participants?.length || 0;
+            // Nếu chỉ còn đúng 1 người duy nhất trong phòng -> Kích hoạt đếm ngược 10 phút
+            if (remainingCount === 1) {
+              startAloneCountdown(normalizedCode, io);
+            } else if (remainingCount > 1) {
+              cancelAloneCountdown(normalizedCode, io);
+            }
+
+            const roomState = getOrCreateRoomState(normalizedCode);
+            io.to(normalizedCode).emit("room:members-sync", {
+              roomCode: normalizedCode,
+              participants: updatedDoc?.participants || [],
+              membersCount: remainingCount,
+              hostId: updatedDoc?.hostId,
+              titleVisibility: Object.fromEntries(roomState.titleVisibility),
+              raisedHands: Object.fromEntries(roomState.raisedHands),
             });
-
-            if (hasOtherHostSocket) {
-              console.log(`[Socket] Host vẫn còn socket khác đang mở trong phòng ${normalizedCode}`);
-            } else {
-              // Host chọn tạm rời cuộc gọi: phòng LUÔN MỞ và kích hoạt đếm ngược 10 phút để Host quay lại
-              console.log(`[Socket] Host [${userName}] tạm rời cuộc gọi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
-              await Room.updateOne({ roomCode: normalizedCode }, { $set: { hostLeftAt: new Date() } });
-              startHostAbsenceTimer(normalizedCode, io, userName);
-              emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
-
-              const updatedDoc = await Room.findOne({ roomCode: normalizedCode })
-                .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
-
-              const remainingCount = updatedDoc?.participants?.length || 0;
-              // Nếu chỉ còn đúng 1 người duy nhất trong phòng -> Kích hoạt đếm ngược 10 phút
-              if (remainingCount === 1) {
-                startAloneCountdown(normalizedCode, io);
-              } else if (remainingCount > 1) {
-                cancelAloneCountdown(normalizedCode, io);
-              }
-
-              const roomState = getOrCreateRoomState(normalizedCode);
-              io.to(normalizedCode).emit("room:members-sync", {
+            if (shouldBroadcastRoomMembersGlobally(updatedDoc)) {
+              io.emit("room:members-sync", {
                 roomCode: normalizedCode,
                 participants: updatedDoc?.participants || [],
                 membersCount: remainingCount,
-                hostId: updatedDoc?.hostId,
-                titleVisibility: Object.fromEntries(roomState.titleVisibility),
-                raisedHands: Object.fromEntries(roomState.raisedHands),
               });
-              if (shouldBroadcastRoomMembersGlobally(updatedDoc)) {
-                io.emit("room:members-sync", {
-                  roomCode: normalizedCode,
-                  participants: updatedDoc?.participants || [],
-                  membersCount: remainingCount,
-                });
-              }
             }
           } else {
             // Thông báo thành viên thường rời phòng
@@ -5071,6 +5091,10 @@ const initSocket = (io) => {
         console.error("[Socket] Loi khi xu ly leave-room:", err.message);
         if (typeof callback === "function") {
           callback({ success: false, error: err.message });
+        }
+      } finally {
+        if (socket._inFlightLeaves) {
+          socket._inFlightLeaves.delete(leaveLockKey);
         }
       }
     };

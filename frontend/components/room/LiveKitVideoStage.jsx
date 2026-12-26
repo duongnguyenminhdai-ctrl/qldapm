@@ -61,6 +61,7 @@ function OverflowTile({ count }) {
  */
 export function LiveKitVideoStage({
   members = [],
+  hiddenUserIds = [],
   speakingId = null,
   onScreenShareStateChange,
   layoutMode = "auto",
@@ -166,8 +167,23 @@ export function LiveKitVideoStage({
   });
 
   // Bổ sung ngay các LiveKit participants chưa có trong Socket.io `members` (khắc phục "có tiếng nhưng chưa hiện khung camera")
+  // Đồng thời bỏ qua các userId vừa rời phòng (hiddenUserIds) để không dựng lại ô video "ma" khi WebRTC chưa timeout xong
+  const hiddenSet = useMemo(
+    () => new Set((hiddenUserIds || []).map((id) => String(id))),
+    [hiddenUserIds]
+  );
   const liveKitOnlyMembers = participants
-    .filter((p) => p?.identity && !matchedLkIdentities.has(String(p.identity)))
+    .filter((p) => {
+      if (!p?.identity || matchedLkIdentities.has(String(p.identity))) return false;
+      let metaUid = "";
+      if (p.metadata) {
+        try {
+          metaUid = JSON.parse(p.metadata)?.userId || "";
+        } catch (_) {}
+      }
+      const baseId = String(metaUid || p.identity).split("_dev_")[0];
+      return !hiddenSet.has(baseId);
+    })
     .map((p) => {
       let lkMetadata = null;
       if (p.metadata) {
