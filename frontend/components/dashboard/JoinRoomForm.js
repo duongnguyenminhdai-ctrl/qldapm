@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { roomsApi } from "@/lib/api";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 
 export function JoinRoomForm() {
   const router = useRouter();
@@ -42,11 +43,13 @@ export function JoinRoomForm() {
         const result = await roomsApi.join({ roomCode: trimmed });
         const roomCode = result?.data?.room?.roomCode;
         if (!roomCode) throw new Error("Không nhận được thông tin phòng.");
+        allowNextInternalNavigation(`/room/${roomCode}`);
         router.push(`/room/${roomCode}`);
       } catch (err) {
         // Nếu phòng yêu cầu chủ phòng xét duyệt -> đưa người dùng thẳng vào Phòng chờ (/room/CODE)
         // để WaitingLobby tự gửi yêu cầu xét duyệt realtime tới chủ phòng.
         if (err?.data?.requiresApproval) {
+          allowNextInternalNavigation(`/room/${trimmed}`);
           router.push(`/room/${trimmed}`);
           return;
         }
@@ -93,7 +96,10 @@ export function JoinRoomForm() {
                 type="button"
                 variant="link"
                 className="p-0 h-auto text-xs text-amber-600 dark:text-amber-400 underline font-medium"
-                onClick={() => router.push(`/room/${pendingCode}`)}
+                onClick={() => {
+                  allowNextInternalNavigation(`/room/${pendingCode}`);
+                  router.push(`/room/${pendingCode}`);
+                }}
               >
                 Bấm vào đây để quay lại phòng {pendingCode}
               </Button>

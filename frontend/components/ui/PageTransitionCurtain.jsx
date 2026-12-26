@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { allowNextInternalNavigation, hasPassedIntroGate } from "@/lib/introGate";
 import { cn } from "@/lib/utils";
 
 const CURTAIN_SHOW_EVENT = "vsr:curtain-show";
@@ -234,6 +235,10 @@ export function GlobalPageTransitionCurtain() {
         if (url.pathname === pathnameRef.current) return;
         // Intro tại "/" và "/intro2" đã có rèm mở đầu riêng của BookShelf3D
         if (url.pathname === "/" || url.pathname === "/intro2") return;
+
+        if (hasPassedIntroGate()) {
+          allowNextInternalNavigation(url.pathname);
+        }
 
         const isManagedRoute =
           url.pathname === "/dashboard" || url.pathname.startsWith("/room/");

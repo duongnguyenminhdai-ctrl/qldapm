@@ -9,6 +9,7 @@ import RoomLayout from "@/components/room/RoomLayout";
 import { WaitingLobby } from "@/components/room/WaitingLobby";
 import { showPageCurtain, hidePageCurtain } from "@/components/ui/PageTransitionCurtain";
 import { roomsApi, getStoredUser } from "@/lib/api";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 
 // Skeleton loader theo đúng hình dạng của giao diện phòng
 function RoomSkeleton() {
@@ -123,6 +124,7 @@ export default function RoomPage() {
 
     if (!token || !user) {
       const callbackUrl = encodeURIComponent(`/room/${roomCode}`);
+      allowNextInternalNavigation("/login");
       router.replace(`/login?callbackUrl=${callbackUrl}`);
       return;
     }

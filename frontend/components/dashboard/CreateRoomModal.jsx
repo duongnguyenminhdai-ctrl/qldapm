@@ -25,6 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { roomsApi, getStoredUser, getAuthToken } from "@/lib/api";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 import { cn } from "@/lib/utils";
 
 export function CreateRoomModal({ pendingRoom = null }) {
@@ -88,6 +89,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
       setError("Vui lòng đăng nhập để tạo phòng học.");
       setLoading(false);
       setTimeout(() => {
+        allowNextInternalNavigation("/login");
         router.push("/login?callbackUrl=" + encodeURIComponent(window.location.pathname || "/dashboard"));
       }, 1000);
       return;
@@ -117,6 +119,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
       } catch (_) {}
 
       setIsRedirecting(true);
+      allowNextInternalNavigation(`/room/${roomCode}`);
       router.push(`/room/${roomCode}`);
     } catch (err) {
       const activeCode = err.data?.roomCode || err.roomCode;
@@ -189,6 +192,7 @@ export function CreateRoomModal({ pendingRoom = null }) {
                 type="button"
                 onClick={() => {
                   setPendingWarningOpen(false);
+                  allowNextInternalNavigation(`/room/${pendingRoom.roomCode}`);
                   router.push(`/room/${pendingRoom.roomCode}`);
                 }}
                 className="bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-gradient-to-r dark:from-amber-400 dark:via-amber-500 dark:to-amber-600 dark:text-stone-950 font-bold shadow-md dark:hover:from-amber-300 dark:hover:to-amber-500 transition-all flex items-center gap-1.5"

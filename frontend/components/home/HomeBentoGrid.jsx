@@ -40,6 +40,7 @@ import {
   setAuthSession,
 } from "@/lib/api";
 import { connectSocket } from "@/lib/socket";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 import { ICON_STROKE } from "@/lib/constants";
 import { resolveMaxStreakFromUser } from "@/lib/titlesConfig";
 import TitlesModal from "@/components/titles/TitlesModal";
@@ -270,6 +271,7 @@ export function HomeBentoGrid() {
             window.sessionStorage.setItem(`vsr_created_room_${code}`, JSON.stringify(room));
           }
         } catch (_) {}
+        allowNextInternalNavigation(`/room/${code}`);
         router.push(`/room/${code}`);
       } catch (err) {
         setCreateError(err.message || "Tạo phòng thất bại. Vui lòng thử lại.");
@@ -292,6 +294,7 @@ export function HomeBentoGrid() {
         const result = await roomsApi.join({ roomCode: trimmed });
         const code = result?.data?.room?.roomCode;
         if (!code) throw new Error("Không tìm thấy thông tin phòng.");
+        allowNextInternalNavigation(`/room/${code}`);
         router.push(`/room/${code}`);
       } catch (err) {
         setJoinError(err.message || "Mã phòng không tồn tại hoặc đã đóng.");

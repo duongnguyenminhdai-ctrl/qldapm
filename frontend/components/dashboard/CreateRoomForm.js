@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Globe, Lock, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { roomsApi } from "@/lib/api";
+import { allowNextInternalNavigation } from "@/lib/introGate";
 import { cn } from "@/lib/utils";
 
 export function CreateRoomForm({ onSuccess }) {
@@ -45,6 +46,7 @@ export function CreateRoomForm({ onSuccess }) {
           }
         } catch (_) {}
         if (onSuccess) onSuccess(roomCode);
+        allowNextInternalNavigation(`/room/${roomCode}`);
         router.push(`/room/${roomCode}`);
       } catch (err) {
         setError(err.message || "Tạo phòng thất bại. Vui lòng thử lại.");

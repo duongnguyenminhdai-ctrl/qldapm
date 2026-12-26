@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  clearInternalNavigationAllowed,
   consumeInternalNavigationAllowed,
   getBrowserNavigationType,
   hasPassedIntroGate,
   hasPersistedIntroGate,
+  hasSameOriginInternalReferrer,
   markIntroGatePassed,
   resetIntroGate,
 } from "@/lib/introGate";
@@ -56,6 +58,9 @@ export function IntroGate({ children }) {
   useEffect(() => {
     if (isAllowed) {
       setRedirectingToIntro(false);
+      if (!isIntroPath) {
+        clearInternalNavigationAllowed();
+      }
       return;
     }
 
@@ -68,6 +73,13 @@ export function IntroGate({ children }) {
       return;
     }
 
+    // 1b. Tab bị trình duyệt (Brave/Chrome Memory Saver) xả khỏi RAM rồi khôi phục lại -> giữ nguyên trang
+    if (typeof document !== "undefined" && document.wasDiscarded && hasPersistedIntroGate()) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
     // 2. Bấm nút Back / Forward trình duyệt trong tab đã vượt qua Intro -> giữ nguyên luồng
     if (navType === "back_forward" && hasPersistedIntroGate()) {
       markIntroGatePassed();
@@ -75,8 +87,15 @@ export function IntroGate({ children }) {
       return;
     }
 
-    // 3. Chuyển hướng nội bộ bằng window.location.href (thu hồi phiên / xóa tài khoản -> /login?revoked=...)
-    if (consumeInternalNavigationAllowed()) {
+    // 3. Chuyển hướng nội bộ đã được đánh dấu trước đó (thu hồi phiên, router.push / <Link> khi hard-nav fallback)
+    if (consumeInternalNavigationAllowed(pathname)) {
+      markIntroGatePassed();
+      setGateTick((t) => t + 1);
+      return;
+    }
+
+    // 3b. Next.js App Router fallback từ SPA sang Hard Navigation sau khi treo máy lâu / deploy bản build mới
+    if (hasPersistedIntroGate() && hasSameOriginInternalReferrer()) {
       markIntroGatePassed();
       setGateTick((t) => t + 1);
       return;
