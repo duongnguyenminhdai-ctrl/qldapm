@@ -281,11 +281,19 @@ function LiveKitRemoteMuteController({ onRegisterMuteHandler }) {
  * các user khác thấy rời phòng & thông báo nhanh thay vì chờ Socket.io timeout 15-30s.
  */
 function LiveKitParticipantSyncBridge({
+  onRoomReady,
   onRemoteParticipantJoined,
   onRemoteParticipantLeft,
 }) {
   const lkRoom = useRoomContext();
   const pendingLeaveTimersRef = useRef(new Map());
+
+  useEffect(() => {
+    if (onRoomReady) onRoomReady(lkRoom || null);
+    return () => {
+      if (onRoomReady) onRoomReady(null);
+    };
+  }, [lkRoom, onRoomReady]);
 
   useEffect(() => {
     if (!lkRoom) return;
@@ -693,15 +701,19 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   // Tạm ẩn các user vừa rời phòng khỏi LiveKit fallback trong 15s để tránh dựng lại ô video "ma"
   const [recentlyLeftIds, setRecentlyLeftIds] = useState({});
   const recentlyLeftTimersRef = useRef(new Map());
+  const recentlyLeftAtRef = useRef(new Map());
+  const livekitRoomRef = useRef(null);
 
   const markUserRecentlyLeft = useCallback((id) => {
     const key = String(id || "");
     if (!key) return;
+    recentlyLeftAtRef.current.set(key, Date.now());
     setRecentlyLeftIds((prev) => (prev[key] ? prev : { ...prev, [key]: Date.now() }));
     const existingTimer = recentlyLeftTimersRef.current.get(key);
     if (existingTimer) clearTimeout(existingTimer);
     const t = setTimeout(() => {
       recentlyLeftTimersRef.current.delete(key);
+      recentlyLeftAtRef.current.delete(key);
       setRecentlyLeftIds((prev) => {
         if (!prev[key]) return prev;
         const next = { ...prev };
@@ -715,6 +727,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   const clearUserRecentlyLeft = useCallback((id) => {
     const key = String(id || "");
     if (!key) return;
+    recentlyLeftAtRef.current.delete(key);
     const existingTimer = recentlyLeftTimersRef.current.get(key);
     if (existingTimer) {
       clearTimeout(existingTimer);
@@ -944,16 +957,22 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
     if (!socket || !currentUser) return;
 
-    // Helper xử lý đồng bộ danh sách members từ server
+    // Helper xử lý đồng bộ danh sách members từ server (chống members-sync cũ hồi sinh người vừa rời < 5s)
     const handleSync = (participants, syncHostId, titleVisibility, raisedHands, focusStatuses) => {
       if (!Array.isArray(participants)) return;
       const host = syncHostId || room?.hostId?._id || room?.hostId;
-      participants.forEach((p) => {
+      const now = Date.now();
+      const filteredParticipants = participants.filter((p) => {
         const pid = String(p?.userId?._id || p?.userId?.id || p?.userId || "");
-        if (pid) clearUserRecentlyLeft(pid);
+        if (!pid) return false;
+        const leftAt = recentlyLeftAtRef.current.get(pid);
+        if (leftAt && now - leftAt < 5000) {
+          return false;
+        }
+        return true;
       });
       setMembers((prev) => {
-        const synced = participants.map((p) => {
+        const synced = filteredParticipants.map((p) => {
           const m = participantToMember(p, host, currentUserId, raisedHands, focusStatuses);
           const existing = prev.find((x) => x.id === m.id);
           const currentVis =
@@ -2383,15 +2402,15 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     }
   }, [roomCode]);
 
-  // Hàm thực hiện rời phòng tức thì: phát socket event và gọi API /rooms/leave (beacon / keepalive fetch)
+  // Hàm thực hiện rời phòng tức thì: ưu tiên chờ ack từ socket (không bắn đúp REST khi socket đang connected)
   const leaveRoomNow = useCallback((isExplicit = false, options = {}) => {
     // Nếu không phải là hành động bấm rời phòng trực tiếp và phòng vừa mount < 4s -> Bỏ qua (chống StrictMode / remount)
     if (!isExplicit && Date.now() - mountTimeRef.current < 4000) {
       console.warn("[Room] Bỏ qua rời phòng tự động trong 4 giây khởi tạo đầu tiên.");
-      return;
+      return Promise.resolve();
     }
 
-    if (hasLeftRef.current) return;
+    if (hasLeftRef.current) return Promise.resolve();
     hasLeftRef.current = true;
 
     const code = roomCode || room?.roomCode;
@@ -2400,21 +2419,36 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     const terminate = Boolean(options?.terminate);
     const action = options?.action || (terminate ? "terminate" : "leave_only");
 
-    // 1. Gửi socket event tức thì (chỉ phát 1 sự kiện leave-room kèm token để tránh xử lý đúp)
     const socket = socketRef.current;
     const token = getAuthToken();
-    if (socket && socket.connected && uId) {
-      try {
-        if (terminate) {
-          socket.emit("terminate_room", { roomCode: code, roomId: rId, userId: uId, token });
-        } else {
-          socket.emit("leave-room", { roomCode: code, roomId: rId, userId: uId, action, terminate: false, token });
+    const socketConnected = Boolean(socket && socket.connected && uId);
+
+    // 1. Khi socket đang connected và là rời phòng chủ động: chỉ gửi 1 socket event và đợi ack (tối đa 900ms)
+    let leaveAckPromise = Promise.resolve();
+    if (socketConnected) {
+      leaveAckPromise = new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(done, 900);
+        try {
+          if (terminate) {
+            socket.emit("terminate_room", { roomCode: code, roomId: rId, userId: uId, token }, done);
+          } else {
+            socket.emit("leave-room", { roomCode: code, roomId: rId, userId: uId, action, terminate: false, token }, done);
+          }
+        } catch (_) {
+          done();
         }
-      } catch (_) {}
+      });
     }
 
-    // 2. Gọi API rời phòng qua fetch keepalive (kèm Authorization header) hoặc fallback sendBeacon
-    if (code && uId) {
+    // 2. Chỉ gọi REST /rooms/leave khi đóng tab (!isExplicit) HOẶC khi socket mất kết nối (tránh race & tốn quota Render Free)
+    if (code && uId && (!isExplicit || !socketConnected)) {
       try {
         const basePayload = {
           roomCode: code,
@@ -2431,8 +2465,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         let keepaliveSent = false;
         if (typeof fetch !== "undefined") {
           try {
-            // Với nút Rời phòng chủ động (SPA), không dùng keepalive để tránh mobile Safari/Chrome bỏ qua CORS preflight
-            fetch(leaveUrl, {
+            const fetchPromise = fetch(leaveUrl, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -2441,6 +2474,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
               body: keepalivePayload,
               ...(!isExplicit ? { keepalive: true } : {}),
             }).catch(() => {});
+            if (isExplicit && !socketConnected) {
+              leaveAckPromise = fetchPromise;
+            }
             keepaliveSent = true;
           } catch (_) {}
         }
@@ -2456,6 +2492,8 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         }
       } catch (_) {}
     }
+
+    return leaveAckPromise;
   }, [roomCode, room, currentUserId]);
 
   useEffect(() => {
@@ -2463,17 +2501,26 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   }, [leaveRoomNow]);
 
   // Xử lý khi người dùng chủ động bấm nút "Rời phòng" trên giao diện
-  const handleLeave = useCallback((options = {}) => {
+  const handleLeave = useCallback(async (options = {}) => {
     isExplicitlyLeavingRef.current = true;
-    // Gửi lệnh rời phòng ngay TRƯỚC khi teardown WebRTC / đóng PiP / chuyển route
-    leaveRoomNow(true, options);
     // Đóng ngay cửa sổ Document PiP (và chặn tự mở lại)
     setAutoPipEnabled(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("vsr:close-meet-pip"));
     }
-    // Ngắt LiveKit phía client ngay sau khi đã phát leave-room
+    // Ngắt kết nối LiveKit chủ động để SFU phát ParticipantDisconnected sang người ở lại tức thì (<150ms)
+    try {
+      const disconnectPromise = livekitRoomRef.current?.disconnect(true);
+      if (disconnectPromise && typeof disconnectPromise.catch === "function") {
+        disconnectPromise.catch(() => {});
+      }
+    } catch (_) {}
     setLivekitToken(null);
+    // Đợi server xác nhận ghi hostLeftAt / xóa participant (tối đa 900ms) trước khi tải Dashboard
+    await Promise.race([
+      leaveRoomNow(true, options),
+      new Promise((resolve) => setTimeout(resolve, 900)),
+    ]);
     router.push("/dashboard?book=rooms");
   }, [leaveRoomNow, router]);
 
@@ -2762,6 +2809,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         }}
       />
       <LiveKitParticipantSyncBridge
+        onRoomReady={(lkRoom) => {
+          livekitRoomRef.current = lkRoom;
+        }}
         onRemoteParticipantJoined={handleLiveKitRemoteJoined}
         onRemoteParticipantLeft={handleLiveKitRemoteLeft}
       />

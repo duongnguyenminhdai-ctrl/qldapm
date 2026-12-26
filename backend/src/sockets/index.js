@@ -4881,12 +4881,14 @@ const initSocket = (io) => {
             return;
           }
 
-          const lastCheck = socket.lastHeartbeatTime || socket.joinTimestamp;
-          if (lastCheck && userId) {
-            await recordStudyTime(userId, lastCheck, io);
-            socket.joinTimestamp = null;
-            socket.lastHeartbeatTime = null;
-          }
+          const studyLastCheck = socket.lastHeartbeatTime || socket.joinTimestamp;
+          socket.joinTimestamp = null;
+          socket.lastHeartbeatTime = null;
+          const flushStudyTimeInBg = () => {
+            if (studyLastCheck && userId) {
+              recordStudyTime(userId, studyLastCheck, io).catch(() => {});
+            }
+          };
 
           if (userId) {
             const graceKey = `${normalizedCode}_${userId}`;
@@ -5009,40 +5011,24 @@ const initSocket = (io) => {
             removeParticipantFromLiveKit(normalizedCode, userId).catch(() => {});
           }
 
-          // Xóa user khỏi mảng participants trong database (chỉ khi thiết bị cuối cùng của user rời phòng)
-          if (userId) {
-            try {
-              await Room.findOneAndUpdate(
-                { roomCode: normalizedCode },
-                {
-                  $pull: {
-                    participants: {
-                      userId,
-                    },
-                  },
-                }
-              );
-            } catch (dbErr) {
-              console.error("[Socket] Loi xoa participant khoi DB:", dbErr.message);
-            }
-          }
-
-          // Nếu người rời phòng có bản chép lời riêng, lưu file và gửi thông báo riêng tư cho họ ngay
+          // Nếu người rời phòng có bản chép lời riêng, lưu file và gửi thông báo riêng tư trong nền
           const userKey = String(userId);
-          if (!isHost && userKey && state?.userTranscripts?.has(userKey)) {
-            const userSegments = state.userTranscripts.get(userKey);
-            state.userTranscripts.delete(userKey);
-            if (state.userTranscriptBytes) state.userTranscriptBytes.delete(userKey);
-            if (userSegments && userSegments.length > 0) {
-              await saveUserTranscriptAndNotify({
-                roomCode: normalizedCode,
-                roomName: targetRoomDoc.title || "Phòng học " + normalizedCode,
-                userId: userKey,
-                segments: userSegments,
-                io,
-              });
+          const flushUserTranscriptInBg = () => {
+            if (!isHost && userKey && state?.userTranscripts?.has(userKey)) {
+              const userSegments = state.userTranscripts.get(userKey);
+              state.userTranscripts.delete(userKey);
+              if (state.userTranscriptBytes) state.userTranscriptBytes.delete(userKey);
+              if (userSegments && userSegments.length > 0) {
+                saveUserTranscriptAndNotify({
+                  roomCode: normalizedCode,
+                  roomName: targetRoomDoc.title || "Phòng học " + normalizedCode,
+                  userId: userKey,
+                  segments: userSegments,
+                  io,
+                }).catch(() => {});
+              }
             }
-          }
+          };
 
           const isTerminate =
             typeof data === "object" &&
@@ -5058,18 +5044,25 @@ const initSocket = (io) => {
               hostName: userName,
             });
             await destroyAndCleanupRoom(normalizedCode, io, userName, "Chủ phòng đã kết thúc phiên học");
+            flushStudyTimeInBg();
           } else if (isHost) {
             // Đã xác minh ở trên là Host không còn socket sống nào khác trong phòng:
-            // Cho socket rời phòng ngay, giữ phòng 10 phút để chờ Host quay lại và đồng bộ tức thì
+            // Cho socket rời phòng ngay, gộp atomic $set hostLeftAt + $pull participant và phát sự kiện tức thì
             socket.leave(normalizedCode);
             console.log(`[Socket] Host [${userName}] tạm rời cuộc gọi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
-            await Room.updateOne({ roomCode: normalizedCode }, { $set: { hostLeftAt: new Date() } });
-            startHostAbsenceTimer(normalizedCode, io, userName, userId);
-            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
-
-            const updatedDoc = await Room.findOne({ roomCode: normalizedCode })
+            const updatedDoc = await Room.findOneAndUpdate(
+              { roomCode: normalizedCode },
+              {
+                $set: { hostLeftAt: new Date() },
+                $pull: { participants: { userId } },
+              },
+              { new: true }
+            )
               .populate("hostId", PUBLIC_ROOM_USER_SELECT)
               .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+
+            startHostAbsenceTimer(normalizedCode, io, userName, userId);
+            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
 
             const remainingCount = updatedDoc?.participants?.length || 0;
             // Nếu chỉ còn đúng 1 người duy nhất trong phòng -> Kích hoạt đếm ngược 10 phút
@@ -5095,16 +5088,27 @@ const initSocket = (io) => {
                 membersCount: remainingCount,
               });
             }
+            flushStudyTimeInBg();
           } else {
-            // Thông báo thành viên thường rời phòng
+            // Thành viên thường rời phòng: atomic $pull và lấy danh sách mới nhất trong 1 query
+            let updatedDoc = null;
+            try {
+              updatedDoc = await Room.findOneAndUpdate(
+                { roomCode: normalizedCode },
+                { $pull: { participants: { userId } } },
+                { new: true }
+              )
+                .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+            } catch (dbErr) {
+              console.error("[Socket] Loi xoa participant khoi DB:", dbErr.message);
+            }
+
+            // Thông báo thành viên thường rời phòng ngay lập tức
             emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
 
             // Đồng bộ lại số lượng thành viên ra Dashboard và phòng realtime
             try {
-              const updatedDoc = await Room.findOne({ roomCode: normalizedCode })
-                .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
-
               // Nếu sau khi thành viên rời đi mà phòng không còn ai (0 người):
               // Nếu Host đang trong thời gian 10 phút vắng mặt, KHÔNG đóng phòng
               const isHostAbsent = hostAbsenceTimers.has(normalizedCode) || Boolean(updatedDoc?.hostLeftAt);
@@ -5138,6 +5142,8 @@ const initSocket = (io) => {
                 }
               }
             } catch (_) {}
+            flushUserTranscriptInBg();
+            flushStudyTimeInBg();
           }
 
           socket.leave(normalizedCode);

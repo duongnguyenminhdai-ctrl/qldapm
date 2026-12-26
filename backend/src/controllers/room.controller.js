@@ -670,6 +670,33 @@ const getRooms = async (req, res, next) => {
             await destroyAndCleanupRoom(myPendingRoom.roomCode, io, "Hệ thống", "Hết thời gian chờ phòng cũ");
           }
         }
+      } else {
+        // Fallback: phòng active do chính user làm chủ nhưng hostLeftAt chưa kịp set (vd race / riêng tư)
+        const activeOwnedRoom = await Room.findOne({
+          hostId: currentUserId,
+          status: "active",
+          isActive: true,
+        })
+          .populate("hostId", PUBLIC_ROOM_USER_SELECT)
+          .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+          .lean();
+
+        if (activeOwnedRoom) {
+          const { pruneStaleParticipants } = require("../sockets");
+          const liveParticipants =
+            typeof pruneStaleParticipants === "function"
+              ? await pruneStaleParticipants(getIo(), activeOwnedRoom)
+              : activeOwnedRoom.participants || [];
+          if (Array.isArray(liveParticipants) && liveParticipants.length > 0) {
+            myPendingRoomObj = {
+              ...activeOwnedRoom,
+              participants: liveParticipants,
+              participantCount: liveParticipants.length,
+              isMyPendingRoom: true,
+              hostLeftRemainingSeconds: 600,
+            };
+          }
+        }
       }
     }
 

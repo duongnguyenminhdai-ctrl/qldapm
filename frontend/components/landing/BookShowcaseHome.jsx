@@ -275,54 +275,72 @@ export default function BookShowcaseHome() {
      EFFECTS — Auth, Socket, Streak
      ═══════════════════════════════════════════════════════════════════════ */
   useEffect(() => {
+    let isMounted = true;
+    let deferredTimer = null;
     try {
       const stored = getStoredUser();
       setUser(stored);
+      let initialBook = "rooms";
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const p = params.get("book");
+        const chatParam = params.get("chat");
+        if (chatParam) {
+          initialBook = "chat";
+        } else if (p && ["rooms", "progress", "chat"].includes(p)) {
+          initialBook = p;
+        }
+      }
       if (stored) {
         const socket = connectSocket();
         if (socket) socket.emit("user:authenticate", { userId: stored.id || stored._id, token: getAuthToken() });
         authApi
           .me()
           .then((res) => {
-            if (res?.data?.user) {
+            if (isMounted && res?.data?.user) {
               setUser(res.data.user);
               setStoredUser(res.data.user);
             }
           })
           .catch((err) => {
-            if (err?.status === 401) {
+            if (isMounted && err?.status === 401) {
               clearAuthSession();
               router.replace("/login");
             }
           });
-        // Check streak once per 24h cycle
-        try {
-          const now = new Date();
-          const cycleStart = new Date(now);
-          if (now.getHours() < 6) cycleStart.setDate(cycleStart.getDate() - 1);
-          cycleStart.setHours(6, 0, 0, 0);
-          const saved = localStorage.getItem("vsr_streak_last_checked");
-          if (!saved || Number(saved) < cycleStart.getTime()) {
-            localStorage.setItem("vsr_streak_last_checked", String(Date.now()));
-            notificationsApi.checkStreak().catch(() => { });
-          }
-        } catch (_) { notificationsApi.checkStreak().catch(() => { }); }
-        // Load titles data
-        titlesApi.getTitles().then((res) => {
-          if (res?.data) {
-            setStats(res.data.stats);
-            setTitlesData(res.data);
-            if (res.data.equippedTitle) {
-              setUser((prev) => prev ? { ...prev, equippedTitle: res.data.equippedTitle } : prev);
+
+        const loadSecondaryData = () => {
+          if (!isMounted) return;
+          // Check streak once per 24h cycle
+          try {
+            const now = new Date();
+            const cycleStart = new Date(now);
+            if (now.getHours() < 6) cycleStart.setDate(cycleStart.getDate() - 1);
+            cycleStart.setHours(6, 0, 0, 0);
+            const saved = localStorage.getItem("vsr_streak_last_checked");
+            if (!saved || Number(saved) < cycleStart.getTime()) {
+              localStorage.setItem("vsr_streak_last_checked", String(Date.now()));
+              notificationsApi.checkStreak().catch(() => { });
             }
-          }
-        }).catch(() => { });
-        // Load friends
-        friendsApi.list().then((res) => {
-          const list = res?.data?.friends || [];
-          setOnlineFriends(list.filter((f) => f.isOnline));
-          setFriends(list);
-        }).catch(() => { });
+          } catch (_) { notificationsApi.checkStreak().catch(() => { }); }
+          // Load titles data
+          titlesApi.getTitles().then((res) => {
+            if (isMounted && res?.data) {
+              setStats(res.data.stats);
+              setTitlesData(res.data);
+              if (res.data.equippedTitle) {
+                setUser((prev) => prev ? { ...prev, equippedTitle: res.data.equippedTitle } : prev);
+              }
+            }
+          }).catch(() => { });
+        };
+
+        // Ưu tiên roomsApi.list() chạy trước khi đang ở sách Phòng Học để tránh burst 429 trên Render Free
+        if (initialBook === "rooms") {
+          deferredTimer = setTimeout(loadSecondaryData, 800);
+        } else {
+          loadSecondaryData();
+        }
       }
     } catch { setUser(null); }
     finally {
@@ -339,6 +357,10 @@ export default function BookShowcaseHome() {
         }
       }
     }
+    return () => {
+      isMounted = false;
+      if (deferredTimer) clearTimeout(deferredTimer);
+    };
   }, []);
 
   /* ── Title & user event listeners ──────────────────────────────────────── */
@@ -522,7 +544,7 @@ export default function BookShowcaseHome() {
         setRoomsError(err?.message || "Không thể tải danh sách phòng lúc này.");
       }
     } finally {
-      if (reqId === fetchRoomsReqIdRef.current && !silent) {
+      if (reqId === fetchRoomsReqIdRef.current) {
         setLoadingRooms(false);
       }
     }
@@ -640,12 +662,23 @@ export default function BookShowcaseHome() {
         }
       }
       setConversations(uniqueConvs);
-      setFriends(friendRes?.data?.friends || []);
+      const friendList = friendRes?.data?.friends || [];
+      setFriends(friendList);
+      setOnlineFriends(friendList.filter((f) => f.isOnline));
     } catch { } finally { setChatLoading(false); }
   }, [authUserId]);
 
-  useEffect(() => { if (authUserId) loadChatData(); }, [authUserId, loadChatData]);
-  useEffect(() => { if (selectedBook === "chat" && authUserId) loadChatData(); }, [selectedBook, authUserId, loadChatData]);
+  useEffect(() => {
+    if (!authUserId) return;
+    if (selectedBook === "chat") {
+      loadChatData();
+      return;
+    }
+    const timer = setTimeout(() => {
+      loadChatData();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [authUserId, selectedBook, loadChatData]);
 
   // Mở thẳng đoạn chat được chỉ định từ ?chat=... hoặc sự kiện click thông báo chuông
   useEffect(() => {
