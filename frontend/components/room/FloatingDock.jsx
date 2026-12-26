@@ -126,7 +126,7 @@ export function FloatingDock({
         >
           <DockButton
             label={micOn ? "Tắt mic" : "Bật mic"}
-            pressed={!micOn}
+            pressed={micOn}
             off={!micOn}
             onClick={onToggleMic}
           >
@@ -139,7 +139,7 @@ export function FloatingDock({
 
           <DockButton
             label={cameraOn ? "Tắt camera" : "Bật camera"}
-            pressed={!cameraOn}
+            pressed={cameraOn}
             off={!cameraOn}
             onClick={onToggleCamera}
           >

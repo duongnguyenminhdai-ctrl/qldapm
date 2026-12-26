@@ -116,6 +116,10 @@ export function StudyAITutorPanel({
 
   // Gửi câu hỏi cho AI Tutor
   const handleSendMessage = async (textToSend) => {
+    if (!isPro) {
+      onUpgradeClick?.();
+      return;
+    }
     const text = (textToSend || input).trim();
     if (!text || loading) return;
 
@@ -427,42 +431,62 @@ export function StudyAITutorPanel({
 
       {/* BỔ SUNG KHỐI NHẬP LIỆU Ở ĐÁY */}
       <div className="shrink-0 p-3 border-t border-[#D4C9B6] bg-[#E9E2D4]/85 dark:border-amber-900/30 dark:bg-[#161311]">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSendMessage();
-          }}
-          className="relative flex items-center gap-2 rounded-xl border border-[#CFC3AE] bg-[#F7F4EC] p-2 focus-within:border-[#9C7440] focus-within:ring-1 focus-within:ring-[#9C7440]/35 dark:border-amber-900/40 dark:bg-[#1c1815] dark:focus-within:border-amber-400 dark:focus-within:ring-amber-400/40 transition-all"
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Hỏi Study AI Tutor bất kỳ điều gì... (Nhấn Enter để gửi)"
-            disabled={loading}
-            className="flex-1 resize-none bg-transparent px-2 py-1 text-xs leading-relaxed text-[#2E2620] placeholder:text-[#6B5E53] dark:text-[#f5ede3] dark:placeholder:text-[#8C7E72] focus:outline-none disabled:opacity-50 max-h-24 scrollbar-quiet"
-          />
-
-          <button
-            type="submit"
-            disabled={loading || !input.trim()}
-            className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-medium transition-all",
-              input.trim() && !loading
-                ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 active:scale-95 shadow-md shadow-[#9C7440]/20 dark:shadow-amber-500/20 cursor-pointer"
-                : "bg-[#DDD4C4] text-[#8C7E72] dark:bg-stone-800 dark:text-stone-500 cursor-not-allowed"
-            )}
-            title="Gửi câu hỏi"
+        {!isPro ? (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-[#9C7440]/35 bg-[#F7F4EC] p-3 text-center dark:border-amber-500/30 dark:bg-[#1c1815]">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8B622D] dark:text-amber-300">
+              <Crown className="h-3.5 w-3.5 fill-current" />
+              <span>Tính năng dành riêng cho thành viên VIP</span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-[#5D5147] dark:text-[#a89b8d]">
+              Study AI Tutor là đặc quyền dành cho thành viên VIP. Hãy nâng cấp để đặt câu hỏi không giới hạn.
+            </p>
+            <button
+              type="button"
+              onClick={() => onUpgradeClick?.()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#9C7440] px-3.5 text-xs font-semibold text-[#F7F4EC] transition hover:bg-[#8B622D] dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 active:scale-95 cursor-pointer"
+            >
+              <Crown className="h-3.5 w-3.5 fill-current" />
+              <span>Nâng cấp VIP</span>
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+            className="relative flex items-center gap-2 rounded-xl border border-[#CFC3AE] bg-[#F7F4EC] p-2 focus-within:border-[#9C7440] focus-within:ring-1 focus-within:ring-[#9C7440]/35 dark:border-amber-900/40 dark:bg-[#1c1815] dark:focus-within:border-amber-400 dark:focus-within:ring-amber-400/40 transition-all"
           >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-          </button>
-        </form>
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Hỏi Study AI Tutor bất kỳ điều gì... (Nhấn Enter để gửi)"
+              disabled={loading}
+              className="flex-1 resize-none bg-transparent px-2 py-1 text-xs leading-relaxed text-[#2E2620] placeholder:text-[#6B5E53] dark:text-[#f5ede3] dark:placeholder:text-[#8C7E72] focus:outline-none disabled:opacity-50 max-h-24 scrollbar-quiet"
+            />
+
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-medium transition-all",
+                input.trim() && !loading
+                  ? "bg-[#9C7440] text-[#F7F4EC] hover:bg-[#8B622D] dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 active:scale-95 shadow-md shadow-[#9C7440]/20 dark:shadow-amber-500/20 cursor-pointer"
+                  : "bg-[#DDD4C4] text-[#8C7E72] dark:bg-stone-800 dark:text-stone-500 cursor-not-allowed"
+              )}
+              title="Gửi câu hỏi"
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

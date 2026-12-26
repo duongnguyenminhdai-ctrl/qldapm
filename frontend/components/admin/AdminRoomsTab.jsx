@@ -25,11 +25,13 @@ import { RoomQRCodeModal } from "@/components/room/RoomQRCodeModal";
 
 const CATEGORIES = [
   { id: "all", label: "Tất cả môn" },
-  { id: "it", label: "Công nghệ / Lập trình" },
-  { id: "language", label: "Ngoại ngữ" },
-  { id: "math", label: "Toán học" },
-  { id: "science", label: "Khoa học Tự nhiên" },
   { id: "general", label: "Tổng hợp / Tự học" },
+  { id: "chess", label: "Cờ vua (1v1)" },
+  { id: "tech", label: "Công nghệ & Lập trình" },
+  { id: "languages", label: "Ngoại ngữ & IELTS" },
+  { id: "math", label: "Toán & Khoa học" },
+  { id: "exam", label: "Luyện thi & Chứng chỉ" },
+  { id: "chill", label: "Góc học tập yên tĩnh" },
 ];
 
 export function AdminRoomsTab() {

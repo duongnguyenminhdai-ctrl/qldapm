@@ -3185,6 +3185,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           onRecallPoll={handleRecallPoll}
           onAddOptionPoll={handleAddOptionPoll}
           onAddToast={addToast}
+          hasExternalModalOpen={isPricingOpen || isTitlesModalOpen || isLayoutSettingsOpen}
         />
       </div>
 

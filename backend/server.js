@@ -12,6 +12,7 @@ const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const compression = require("compression");
+const mongoose = require("mongoose");
 const { Server } = require("socket.io");
 
 const connectDB = require("./src/config/db");
@@ -104,9 +105,12 @@ const startServer = async () => {
     });
 
     app.get("/api/health", (req, res) => {
+      const dbState = mongoose.connection.readyState;
       res.status(200).json({
         success: true,
         message: "OK",
+        dbReady: dbState === 1,
+        dbState,
         timestamp: new Date().toISOString(),
       });
     });

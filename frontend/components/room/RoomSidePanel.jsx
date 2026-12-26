@@ -121,6 +121,7 @@ export function RoomSidePanel({
   onRejectJoinRequest,
   onApproveAllJoinRequests,
   onAddToast,
+  hasExternalModalOpen = false,
 }) {
   const [tab, setTab] = useState(initialTab || "chat");
   const isCurrentUserHost = Boolean(
@@ -631,6 +632,7 @@ export function RoomSidePanel({
     const handleKeyDown = (e) => {
       if (
         e.key === "Escape" &&
+        !hasExternalModalOpen &&
         !pollModalOpen &&
         !lightboxUrl &&
         !unfriendMember &&
@@ -646,6 +648,7 @@ export function RoomSidePanel({
   }, [
     open,
     onOpenChange,
+    hasExternalModalOpen,
     pollModalOpen,
     lightboxUrl,
     unfriendMember,
