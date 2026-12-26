@@ -287,6 +287,10 @@ function LiveKitParticipantSyncBridge({
 }) {
   const lkRoom = useRoomContext();
   const pendingLeaveTimersRef = useRef(new Map());
+  const onJoinedRef = useRef(onRemoteParticipantJoined);
+  const onLeftRef = useRef(onRemoteParticipantLeft);
+  onJoinedRef.current = onRemoteParticipantJoined;
+  onLeftRef.current = onRemoteParticipantLeft;
 
   useEffect(() => {
     if (onRoomReady) onRoomReady(lkRoom || null);
@@ -327,7 +331,7 @@ function LiveKitParticipantSyncBridge({
         pendingLeaveTimersRef.current.delete(baseId);
       }
       const meta = parseMeta(participant);
-      onRemoteParticipantJoined?.({
+      onJoinedRef.current?.({
         id: baseId,
         name: participant.name || "Thành viên",
         avatar: meta.avatar || "",
@@ -361,7 +365,7 @@ function LiveKitParticipantSyncBridge({
         } catch (_) {}
 
         if (!stillInLiveKit) {
-          onRemoteParticipantLeft?.({ userId: baseId, name: displayName });
+          onLeftRef.current?.({ userId: baseId, name: displayName });
         }
       }, 1200);
 
@@ -386,7 +390,7 @@ function LiveKitParticipantSyncBridge({
       }
       pendingLeaveTimersRef.current.clear();
     };
-  }, [lkRoom, onRemoteParticipantJoined, onRemoteParticipantLeft]);
+  }, [lkRoom]);
 
   return null;
 }
@@ -703,6 +707,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   const recentlyLeftTimersRef = useRef(new Map());
   const recentlyLeftAtRef = useRef(new Map());
   const livekitRoomRef = useRef(null);
+  const lastMembersSyncReqAtRef = useRef(0);
   const handleLiveKitRoomReady = useCallback((lkRoom) => {
     livekitRoomRef.current = lkRoom;
   }, []);
@@ -2544,6 +2549,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       clearUserRecentlyLeft(incomingId);
 
       setMembers((prev) => {
+        if (prev.some((m) => String(m.id) === incomingId)) {
+          return prev;
+        }
         const hostId = room?.hostId?._id || room?.hostId;
         const memberObj = participantToMember(
           {
@@ -2565,7 +2573,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       });
 
       const socket = socketRef.current;
-      if (socket && socket.connected && roomCode) {
+      const nowMs = Date.now();
+      if (socket && socket.connected && roomCode && nowMs - lastMembersSyncReqAtRef.current >= 1500) {
+        lastMembersSyncReqAtRef.current = nowMs;
         socket.emit("room:request-members-sync", { roomCode });
       }
     },
@@ -2600,7 +2610,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       }
 
       const socket = socketRef.current;
-      if (socket && socket.connected && roomCode) {
+      const nowMs = Date.now();
+      if (socket && socket.connected && roomCode && nowMs - lastMembersSyncReqAtRef.current >= 1500) {
+        lastMembersSyncReqAtRef.current = nowMs;
         socket.emit("room:request-members-sync", { roomCode });
       }
     },

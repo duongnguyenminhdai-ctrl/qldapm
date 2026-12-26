@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { X, MessageSquare, LogOut, AlertTriangle, Hand, CheckCircle2, AlertCircle, ShieldCheck, Check } from "lucide-react";
 
@@ -183,7 +183,7 @@ export function RoomToastContainer({ toasts, onDismiss }) {
 export function useRoomToast() {
   const [toasts, setToasts] = useState([]);
 
-  const addToast = ({
+  const addToast = useCallback(({
     type = "message",
     title,
     body,
@@ -210,11 +210,11 @@ export function useRoomToast() {
         { id, type, title, body, actionLabel, onAction },
       ];
     });
-  };
+  }, []);
 
-  const dismissToast = (id) => {
+  const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
   return { toasts, addToast, dismissToast };
 }

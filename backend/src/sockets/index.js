@@ -1454,12 +1454,25 @@ const initSocket = (io) => {
       socket.authUserId = verifiedUserId;
       socket.join(`user:${verifiedUserId}`);
 
+      const nowMs = Date.now();
+      if (
+        socket._lastAuthPresenceUserId === verifiedUserId &&
+        nowMs - (socket._lastAuthPresenceAt || 0) < 15000
+      ) {
+        return;
+      }
+      socket._lastAuthPresenceUserId = verifiedUserId;
+      socket._lastAuthPresenceAt = nowMs;
+
       try {
         const userDoc = await User.findByIdAndUpdate(
           verifiedUserId,
           { isOnline: true, lastSeen: new Date() },
           { new: true }
-        ).populate("friends", "_id");
+        )
+          .select("friends lastSeen")
+          .populate("friends", "_id")
+          .lean();
 
         if (userDoc && userDoc.friends) {
           // Báo cho tất cả bạn bè biết user này vừa online
@@ -2490,6 +2503,10 @@ const initSocket = (io) => {
      */
     socket.on("room:request-members-sync", async ({ roomCode } = {}) => {
       try {
+        const nowMs = Date.now();
+        if (nowMs - (socket._lastMembersSyncAt || 0) < 1000) return;
+        socket._lastMembersSyncAt = nowMs;
+
         const code = (roomCode || socket.roomCode || "").trim().toUpperCase();
         const uId = await verifySocketAuth();
         if (!uId || !code || !isAuthorizedForRoom(code)) return;

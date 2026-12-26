@@ -205,7 +205,11 @@ jobs:
       - name: Install Playwright & Chromium (on cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: |
-          npm install --no-save --no-package-lock --prefix . playwright@1.52.0
+          mkdir -p .pw-tmp
+          printf '{"private":true}\n' > .pw-tmp/package.json
+          npm --prefix .pw-tmp install --no-package-lock playwright@1.52.0
+          mv .pw-tmp/node_modules ./node_modules
+          rm -rf .pw-tmp
           ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Verify cached Playwright Chromium dependencies

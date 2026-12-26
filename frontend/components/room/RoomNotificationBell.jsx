@@ -91,6 +91,8 @@ export function RoomNotificationBell({
   const [isBouncing, setIsBouncing] = useState(false);
   const [actionLoading, setActionLoading] = useState({});
   const popoverRef = useRef(null);
+  const onAddToastRef = useRef(onAddToast);
+  onAddToastRef.current = onAddToast;
 
   // Bộ đệm chống lặp toast/chime trong vòng 4 giây
   const recentToastsRef = useRef(new Set());
@@ -410,7 +412,7 @@ export function RoomNotificationBell({
       socket.off("room:host-closed", handleRoomClosed);
       socket.off("card:reward-available", handleCardRewardAvailable);
     };
-  }, [roomCode, currentUserId, isHost, addNotification, onAddToast, safeTriggerToast]);
+  }, [roomCode, currentUserId, isHost, addNotification, safeTriggerToast]);
 
   // Đóng popover khi click ra ngoài
   useEffect(() => {
