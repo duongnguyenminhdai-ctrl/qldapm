@@ -10,6 +10,24 @@ if (process.platform === "win32") {
 }
 
 let listenersBound = false;
+let keepaliveTimer = null;
+
+const startKeepalivePing = () => {
+  if (keepaliveTimer) return;
+  keepaliveTimer = setInterval(() => {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return;
+    try {
+      Promise.resolve(mongoose.connection.db.admin().ping()).catch((err) => {
+        console.warn("[DB] Keepalive ping failed:", err?.message || err);
+      });
+    } catch (err) {
+      console.warn("[DB] Keepalive ping error:", err?.message || err);
+    }
+  }, 25000);
+  if (typeof keepaliveTimer.unref === "function") {
+    keepaliveTimer.unref();
+  }
+};
 
 /**
  * Kết nối MongoDB qua Mongoose bằng process.env.MONGO_URI.
@@ -41,13 +59,14 @@ const connectDB = async () => {
   try {
     const conn = await mongoose.connect(uri, {
       maxPoolSize: 10,
-      minPoolSize: 0, // Tránh giữ socket TCP half-open qua NAT trên Render Free
-      maxIdleTimeMS: 30000, // Chủ động đóng kết nối nhàn rỗi sau 30s
+      minPoolSize: 1, // Giữ 1 kết nối nóng kết hợp keepalive ping 25s
+      maxIdleTimeMS: 25000, // Chủ động thu hồi socket nhàn rỗi trước ngưỡng NAT drop
       serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 10000,
-      socketTimeoutMS: 20000, // Nhỏ hơn 35s timeout của frontend để tự giải phóng nhanh
+      connectTimeoutMS: 8000,
+      socketTimeoutMS: 10000, // Tự giải phóng nhanh nếu TCP bị rớt âm thầm
       heartbeatFrequencyMS: 10000,
     });
+    startKeepalivePing();
     console.log(
       `✅ MongoDB Connected... Host: ${conn.connection.host} | DB: ${conn.connection.name}`
     );
