@@ -143,7 +143,15 @@ export default function BookShowcaseHome() {
 
   /* ── Dashboard (Rooms) state ───────────────────────────────────────────── */
   const [rooms, setRooms] = useState([]);
+  const [myPendingRoom, setMyPendingRoom] = useState(null);
+  const [roomsError, setRoomsError] = useState("");
   const [loadingRooms, setLoadingRooms] = useState(true);
+  const fetchRoomsTimerRef = useRef(null);
+  const fetchRoomsReqIdRef = useRef(0);
+  const myPendingCodeRef = useRef("");
+  useEffect(() => {
+    myPendingCodeRef.current = (myPendingRoom?.roomCode || myPendingRoom?.inviteCode || "").toUpperCase();
+  }, [myPendingRoom]);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -487,54 +495,108 @@ export default function BookShowcaseHome() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  /* ── Dashboard: Fetch rooms ────────────────────────────────────────────── */
-  const fetchRooms = useCallback(async () => {
-    setLoadingRooms(true);
+  /* ── Dashboard: Fetch rooms (hỗ trợ silent refresh để không nháy/treo skeleton khi có socket event) ── */
+  const fetchRooms = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++fetchRoomsReqIdRef.current;
+    if (!silent) {
+      setLoadingRooms(true);
+    }
     try {
       const params = { page, limit: 8, search: debouncedSearch, category: category === "all" ? undefined : category, sort: sortBy };
       const result = await roomsApi.list(params);
-      setRooms(result?.data?.rooms || []);
+      if (reqId !== fetchRoomsReqIdRef.current) return;
+      const roomList = result?.data?.rooms || [];
+      const pending =
+        result?.data?.myPendingRoom ||
+        roomList.find((r) => r.isMyPendingRoom) ||
+        null;
+      setRooms(roomList);
+      setMyPendingRoom(pending);
+      setRoomsError("");
       const pageMeta = result?.data?.pagination || result?.pagination;
       if (pageMeta) setPagination(pageMeta);
-    } catch { setRooms([]); }
-    finally { setLoadingRooms(false); }
+    } catch (err) {
+      if (reqId !== fetchRoomsReqIdRef.current) return;
+      // Giữ nguyên dữ liệu hiện có khi gặp lỗi mạng / 429 tạm thời, không xóa trắng danh sách
+      if (!silent) {
+        setRoomsError(err?.message || "Không thể tải danh sách phòng lúc này.");
+      }
+    } finally {
+      if (reqId === fetchRoomsReqIdRef.current && !silent) {
+        setLoadingRooms(false);
+      }
+    }
   }, [page, debouncedSearch, category, sortBy]);
 
-  useEffect(() => { fetchRooms(); }, [fetchRooms]);
+  const scheduleSilentFetchRooms = useCallback(() => {
+    if (fetchRoomsTimerRef.current) clearTimeout(fetchRoomsTimerRef.current);
+    fetchRoomsTimerRef.current = setTimeout(() => {
+      fetchRoomsTimerRef.current = null;
+      fetchRooms({ silent: true });
+    }, 500);
+  }, [fetchRooms]);
+
+  useEffect(() => {
+    fetchRooms();
+    return () => {
+      if (fetchRoomsTimerRef.current) {
+        clearTimeout(fetchRoomsTimerRef.current);
+        fetchRoomsTimerRef.current = null;
+      }
+    };
+  }, [fetchRooms]);
 
   /* ── Dashboard: Socket listeners for rooms ─────────────────────────────── */
   useEffect(() => {
     const socket = connectSocket();
     if (!socket) return;
-    const onRoomCreated = ({ room }) => { if (!room || room.isPrivate) return; fetchRooms(); };
+    const onRoomCreated = ({ room }) => {
+      if (!room || room.isPrivate) return;
+      scheduleSilentFetchRooms();
+    };
     const onRoomDeleted = ({ roomCode }) => {
       if (!roomCode) return;
-      setRooms((prev) => prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== roomCode.toUpperCase()));
+      const targetCode = roomCode.toUpperCase();
+      setRooms((prev) => prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== targetCode));
+      setMyPendingRoom((prev) =>
+        prev && (prev.roomCode || prev.inviteCode || "").toUpperCase() === targetCode ? null : prev
+      );
       setPagination((prev) => ({ ...prev, totalItems: Math.max(0, prev.totalItems - 1) }));
     };
     const onMembersSync = ({ participants, roomCode: syncCode }) => {
       if (!syncCode || !Array.isArray(participants)) return;
-      // Nếu số lượng người về 0, loại bỏ card phòng ngay lập tức khỏi sảnh
+      const targetCode = syncCode.toUpperCase();
+      // Không xóa phòng chờ của chính Host khỏi danh sách khi tạm thời về 0 người
       if (participants.length === 0) {
-        setRooms((prev) => prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== syncCode.toUpperCase()));
+        setRooms((prev) =>
+          prev.filter((r) => {
+            const code = (r.roomCode || r.inviteCode || "").toUpperCase();
+            if (code !== targetCode) return true;
+            return Boolean(r.isMyPendingRoom || (myPendingCodeRef.current && code === myPendingCodeRef.current));
+          })
+        );
         return;
       }
       setRooms((prev) => prev.map((r) => {
         const code = (r.roomCode || r.inviteCode || "").toUpperCase();
-        if (code === syncCode.toUpperCase()) return { ...r, participants, participantCount: participants.length };
+        if (code === targetCode) return { ...r, participants, participantCount: participants.length };
         return r;
       }));
     };
     const onRoomListUpdated = ({ roomCode, action }) => {
       if (!roomCode) {
-        fetchRooms();
+        scheduleSilentFetchRooms();
         return;
       }
       if (action === "deleted" || action === "closed") {
-        setRooms((prev) => prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== roomCode.toUpperCase()));
+        const targetCode = roomCode.toUpperCase();
+        setRooms((prev) => prev.filter((r) => (r.roomCode || r.inviteCode || "").toUpperCase() !== targetCode));
+        setMyPendingRoom((prev) =>
+          prev && (prev.roomCode || prev.inviteCode || "").toUpperCase() === targetCode ? null : prev
+        );
         setPagination((prev) => ({ ...prev, totalItems: Math.max(0, prev.totalItems - 1) }));
       } else {
-        fetchRooms();
+        scheduleSilentFetchRooms();
       }
     };
     socket.on("dashboard:room-created", onRoomCreated);
@@ -553,7 +615,7 @@ export default function BookShowcaseHome() {
       socket.off("room_list_updated", onRoomListUpdated);
       socket.off("room:members-sync", onMembersSync);
     };
-  }, [fetchRooms]);
+  }, [scheduleSilentFetchRooms]);
 
   /* ── Chat: Load conversations (phụ thuộc userId ổn định để tránh bắn API lặp khi user object đổi ref) ── */
   const authUserId = String(user?._id || user?.id || "");
@@ -1808,19 +1870,44 @@ export default function BookShowcaseHome() {
                 onWheel={(e) => e.stopPropagation()}
                 onPointerMove={(e) => e.stopPropagation()}
               >
-                {loadingRooms ? (
+                {myPendingRoom && (
+                  <RoomCard key={`pending-${myPendingRoom._id || myPendingRoom.roomCode}`} room={myPendingRoom} />
+                )}
+                {loadingRooms && rooms.length === 0 ? (
                   <div className="bs-loading-rooms">
                     {[1, 2, 3, 4].map((i) => <div key={i} className="bs-room-skeleton"><div className="bs-skel-title" /><div className="bs-skel-desc" /></div>)}
                   </div>
-                ) : rooms.length === 0 ? (
+                ) : rooms.length === 0 && !myPendingRoom ? (
                   <div className="bs-empty-state">
-                    <p>Không tìm thấy phòng phù hợp.</p>
-                    <p className="bs-empty-hint">{searchQuery || category !== "all" ? "Thử xóa bộ lọc hoặc tìm kiếm khác." : "Chưa có phòng nào. Tạo phòng đầu tiên!"}</p>
+                    <p>{roomsError ? "Không tải được danh sách phòng." : "Không tìm thấy phòng phù hợp."}</p>
+                    <p className="bs-empty-hint">
+                      {roomsError
+                        ? roomsError
+                        : searchQuery || category !== "all"
+                          ? "Thử xóa bộ lọc hoặc tìm kiếm khác."
+                          : "Chưa có phòng nào. Tạo phòng đầu tiên!"}
+                    </p>
+                    {roomsError && (
+                      <button
+                        type="button"
+                        onClick={() => fetchRooms()}
+                        className="mt-2 rounded-lg border border-[#b3894e]/50 bg-[#b3894e]/15 px-3 py-1.5 text-xs font-medium text-[#8B622D] hover:bg-[#b3894e]/25 dark:border-[#c3a47b]/40 dark:bg-[#c3a47b]/15 dark:text-[#e8cca4]"
+                      >
+                        Thử lại
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <>
-                    {rooms.map((room) => <RoomCard key={room._id || room.id} room={room} />)}
-                    <PaginationControl currentPage={pagination.currentPage} totalPages={pagination.totalPages} totalItems={pagination.totalItems} limit={pagination.limit} onPageChange={(p) => setPage(p)} className="mt-3" />
+                    {rooms
+                      .filter((r) => {
+                        if (!myPendingRoom) return true;
+                        return (r.roomCode || r.inviteCode || "").toUpperCase() !== (myPendingRoom.roomCode || myPendingRoom.inviteCode || "").toUpperCase();
+                      })
+                      .map((room) => <RoomCard key={room._id || room.id} room={room} />)}
+                    {rooms.length > 0 && (
+                      <PaginationControl currentPage={pagination.currentPage} totalPages={pagination.totalPages} totalItems={pagination.totalItems} limit={pagination.limit} onPageChange={(p) => setPage(p)} className="mt-3" />
+                    )}
                   </>
                 )}
               </div>

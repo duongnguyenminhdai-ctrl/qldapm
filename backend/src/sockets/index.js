@@ -757,11 +757,14 @@ function cancelHostAbsenceTimer(roomCode) {
 /**
  * Bắt đầu đếm ngược 10 phút khi Host tạm rời cuộc gọi hoặc mất kết nối
  */
-function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng") {
+function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng", hostUserId = null) {
   if (!roomCode) return;
   const normalizedCode = roomCode.trim().toUpperCase();
-  if (hostAbsenceTimers.has(normalizedCode)) {
-    clearTimeout(hostAbsenceTimers.get(normalizedCode).timer);
+  const prevEntry = hostAbsenceTimers.get(normalizedCode);
+  const now = Date.now();
+  const recentlyBroadcasted = Boolean(prevEntry && now - (prevEntry.lastBroadcastAt || 0) < 3000);
+  if (prevEntry?.timer) {
+    clearTimeout(prevEntry.timer);
   }
   const hostAbsenceTimeoutMs = 10 * 60 * 1000; // 10 phút
   const timer = setTimeout(async () => {
@@ -776,23 +779,30 @@ function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng") {
     await destroyAndCleanupRoom(normalizedCode, io, "Hệ thống", "Chủ phòng không quay lại sau 10 phút");
   }, hostAbsenceTimeoutMs);
 
-  hostAbsenceTimers.set(normalizedCode, { timer, startedAt: Date.now() });
+  hostAbsenceTimers.set(normalizedCode, {
+    timer,
+    startedAt: prevEntry?.startedAt || now,
+    lastBroadcastAt: recentlyBroadcasted ? prevEntry.lastBroadcastAt : now,
+  });
 
-  if (io) {
-    io.to(normalizedCode).emit("room:host-left-temporary", {
-      message: "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",
-      timeoutMs: hostAbsenceTimeoutMs,
-    });
+  // Tránh bắn trùng 2–4 lần khi cả socket leave-room lẫn REST POST /api/rooms/leave chạy cùng lúc
+  if (io && !recentlyBroadcasted) {
     Room.findOne({ roomCode: normalizedCode })
       .select("isPrivate hostId")
       .lean()
       .then((rDoc) => {
+        const resolvedHostId = String(hostUserId || rDoc?.hostId || "");
+        io.to(normalizedCode).emit("room:host-left-temporary", {
+          message: "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",
+          timeoutMs: hostAbsenceTimeoutMs,
+          hostId: resolvedHostId || null,
+        });
         if (shouldBroadcastRoomGlobally(rDoc)) {
           io.emit("dashboard:room-updated", { roomCode: normalizedCode });
           io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
-        } else if (rDoc?.hostId) {
-          io.to(`user:${rDoc.hostId}`).emit("dashboard:room-updated", { roomCode: normalizedCode });
-          io.to(`user:${rDoc.hostId}`).emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+        } else if (resolvedHostId) {
+          io.to(`user:${resolvedHostId}`).emit("dashboard:room-updated", { roomCode: normalizedCode });
+          io.to(`user:${resolvedHostId}`).emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
         }
       })
       .catch(() => {});
@@ -5050,10 +5060,11 @@ const initSocket = (io) => {
             await destroyAndCleanupRoom(normalizedCode, io, userName, "Chủ phòng đã kết thúc phiên học");
           } else if (isHost) {
             // Đã xác minh ở trên là Host không còn socket sống nào khác trong phòng:
-            // Giữ phòng 10 phút để chờ Host quay lại, đồng thời báo rời phòng & đồng bộ ngay lập tức
+            // Cho socket rời phòng ngay, giữ phòng 10 phút để chờ Host quay lại và đồng bộ tức thì
+            socket.leave(normalizedCode);
             console.log(`[Socket] Host [${userName}] tạm rời cuộc gọi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
             await Room.updateOne({ roomCode: normalizedCode }, { $set: { hostLeftAt: new Date() } });
-            startHostAbsenceTimer(normalizedCode, io, userName);
+            startHostAbsenceTimer(normalizedCode, io, userName, userId);
             emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
 
             const updatedDoc = await Room.findOne({ roomCode: normalizedCode })

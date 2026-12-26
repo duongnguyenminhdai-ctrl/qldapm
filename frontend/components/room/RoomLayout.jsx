@@ -1403,9 +1403,16 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     };
     socket.on("room:alone-cancelled", handleAloneCancelled);
 
-    // Host rời cuộc gọi tạm thời
-    const handleHostLeftTemp = ({ message } = {}) => {
+    // Host rời cuộc gọi tạm thời (ẩn ngay Host khỏi UI phòng và LiveKit fallback để không bao giờ kẹt tile Host)
+    const handleHostLeftTemp = ({ message, hostId: leftHostId } = {}) => {
+      const targetHostId = String(leftHostId || room?.hostId?._id || room?.hostId || "");
+      const selfId = String(currentUserId || "");
+      if (targetHostId && targetHostId !== selfId) {
+        markUserRecentlyLeft(targetHostId);
+        setMembers((prev) => prev.filter((m) => m.isYou || String(m.id) !== targetHostId));
+      }
       addToast({
+        key: "host_left_temporary",
         type: "warning",
         title: "Chủ phòng đã rời cuộc gọi",
         body: message || "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",

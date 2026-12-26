@@ -884,7 +884,7 @@ const leaveRoom = async (req, res, next) => {
       );
       const { startHostAbsenceTimer } = require("../sockets");
       if (typeof startHostAbsenceTimer === "function") {
-        startHostAbsenceTimer(normalizedCode, io, actorName);
+        startHostAbsenceTimer(normalizedCode, io, actorName, uIdStr);
       }
     } else {
       await Room.updateOne(
@@ -897,6 +897,33 @@ const leaveRoom = async (req, res, next) => {
           },
         }
       );
+    }
+
+    // Dọn participant khỏi LiveKit SFU & ép socket rời phòng nếu REST thắng race (chỉ khi user không còn >= 2 socket sống)
+    if (io) {
+      io.in(normalizedCode)
+        .fetchSockets()
+        .then((socks) => {
+          const matching = socks.filter(
+            (s) => String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "") === uIdStr
+          );
+          if (matching.length <= 1) {
+            matching.forEach((s) => {
+              s.leave(normalizedCode);
+              if (s.roomCode === normalizedCode) {
+                s.roomCode = null;
+                s.userData = null;
+              }
+            });
+            try {
+              const { removeParticipantFromLiveKit } = require("../sockets");
+              if (typeof removeParticipantFromLiveKit === "function") {
+                removeParticipantFromLiveKit(normalizedCode, uIdStr).catch(() => {});
+              }
+            } catch (_) {}
+          }
+        })
+        .catch(() => {});
     }
 
     const updatedRoom = await Room.findById(room._id)
