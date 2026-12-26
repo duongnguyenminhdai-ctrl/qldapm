@@ -20,7 +20,7 @@ const { mountApiRoutes } = require("./src/routes/index");
 const seedSuperAdmin = require("./src/utils/seedAdmin");
 const { notFound, errorHandler } = require("./src/middlewares/errorMiddleware");
 const { securityHeaders } = require("./src/middlewares/securityMiddleware");
-const { correlationMiddleware } = require("./src/utils/correlation");
+const { correlationMiddleware, getActiveRequestsSnapshot } = require("./src/utils/correlation");
 const initSocket = require("./src/sockets/index");
 const { setIo } = require("./src/config/socketInstance");
 
@@ -112,6 +112,8 @@ const startServer = async () => {
         message: "OK",
         dbReady: dbState === 1,
         dbState,
+        uptimeSeconds: Math.round(process.uptime()),
+        commit: (process.env.RENDER_GIT_COMMIT || "").slice(0, 7) || null,
         memoryMB: {
           heapUsed: Math.round((mem.heapUsed / 1048576) * 10) / 10,
           heapTotal: Math.round((mem.heapTotal / 1048576) * 10) / 10,
@@ -151,6 +153,27 @@ const startServer = async () => {
     httpServer.listen(PORT, () => {
       console.log(`[Server] Đang lắng nghe tại http://localhost:${PORT}`);
       console.log(`[Server] CORS origin: ${CLIENT_URL}`);
+
+      if (process.env.NODE_ENV !== "test") {
+        let expectedTick = Date.now() + 2000;
+        let prevHeapUsed = process.memoryUsage().heapUsed;
+        const perfWatch = setInterval(() => {
+          const now = Date.now();
+          const lagMs = Math.max(0, now - expectedTick);
+          expectedTick = now + 2000;
+          const mem = process.memoryUsage();
+          const heapUsedMB = Math.round((mem.heapUsed / 1048576) * 10) / 10;
+          const heapDeltaMB = Math.round(((mem.heapUsed - prevHeapUsed) / 1048576) * 10) / 10;
+          const rssMB = Math.round((mem.rss / 1048576) * 10) / 10;
+          prevHeapUsed = mem.heapUsed;
+          if (lagMs >= 500 || heapDeltaMB >= 30) {
+            console.warn(
+              `[PerfWatch] lagMs=${lagMs} heapUsedMB=${heapUsedMB} heapDeltaMB=${heapDeltaMB} rssMB=${rssMB} activeHttp=${JSON.stringify(getActiveRequestsSnapshot())}`
+            );
+          }
+        }, 2000);
+        if (typeof perfWatch.unref === "function") perfWatch.unref();
+      }
     });
 
     const shutdown = () => {

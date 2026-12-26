@@ -10,6 +10,7 @@ if (process.platform === "win32") {
 }
 
 let listenersBound = false;
+let clientListenersBound = false;
 let keepaliveTimer = null;
 
 const startKeepalivePing = () => {
@@ -23,9 +24,41 @@ const startKeepalivePing = () => {
     } catch (err) {
       console.warn("[DB] Keepalive ping error:", err?.message || err);
     }
-  }, 25000);
+  }, 15000);
   if (typeof keepaliveTimer.unref === "function") {
     keepaliveTimer.unref();
+  }
+};
+
+const bindClientDiagnostics = () => {
+  if (clientListenersBound) return;
+  try {
+    const client =
+      typeof mongoose.connection.getClient === "function"
+        ? mongoose.connection.getClient()
+        : null;
+    if (!client || typeof client.on !== "function") return;
+    clientListenersBound = true;
+    client.on("serverHeartbeatFailed", (event) => {
+      console.warn(
+        `[DB] ⚠️ serverHeartbeatFailed (${event?.connectionId || "unknown"}):`,
+        event?.failure?.message || event?.failure || "unknown error"
+      );
+    });
+    client.on("connectionPoolCleared", (event) => {
+      console.warn(
+        `[DB] ⚠️ connectionPoolCleared (${event?.address || "unknown"}):`,
+        event?.serviceId || ""
+      );
+    });
+    client.on("connectionCheckOutFailed", (event) => {
+      console.warn(
+        `[DB] ⚠️ connectionCheckOutFailed (${event?.address || "unknown"}):`,
+        event?.reason || "unknown"
+      );
+    });
+  } catch (err) {
+    console.warn("[DB] Could not bind MongoClient diagnostics:", err?.message || err);
   }
 };
 
@@ -59,13 +92,15 @@ const connectDB = async () => {
   try {
     const conn = await mongoose.connect(uri, {
       maxPoolSize: 10,
-      minPoolSize: 1, // Giữ 1 kết nối nóng kết hợp keepalive ping 25s
-      maxIdleTimeMS: 25000, // Chủ động thu hồi socket nhàn rỗi trước ngưỡng NAT drop
+      minPoolSize: 1, // Giữ 1 kết nối nóng kết hợp keepalive ping 15s
+      maxIdleTimeMS: 45000, // Lớn hơn rõ chu kỳ ping 15s để không thu hồi socket nóng đúng lúc ping
+      waitQueueTimeoutMS: 8000,
       serverSelectionTimeoutMS: 8000,
       connectTimeoutMS: 8000,
       socketTimeoutMS: 10000, // Tự giải phóng nhanh nếu TCP bị rớt âm thầm
       heartbeatFrequencyMS: 10000,
     });
+    bindClientDiagnostics();
     startKeepalivePing();
     console.log(
       `✅ MongoDB Connected... Host: ${conn.connection.host} | DB: ${conn.connection.name}`

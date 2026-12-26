@@ -703,6 +703,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   const recentlyLeftTimersRef = useRef(new Map());
   const recentlyLeftAtRef = useRef(new Map());
   const livekitRoomRef = useRef(null);
+  const handleLiveKitRoomReady = useCallback((lkRoom) => {
+    livekitRoomRef.current = lkRoom;
+  }, []);
 
   const markUserRecentlyLeft = useCallback((id) => {
     const key = String(id || "");
@@ -966,7 +969,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         const pid = String(p?.userId?._id || p?.userId?.id || p?.userId || "");
         if (!pid) return false;
         const leftAt = recentlyLeftAtRef.current.get(pid);
-        if (leftAt && now - leftAt < 5000) {
+        if (leftAt && now - leftAt < 15000) {
           return false;
         }
         return true;
@@ -2508,18 +2511,18 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   // Xử lý khi người dùng chủ động bấm nút "Rời phòng" trên giao diện
   const handleLeave = useCallback(async (options = {}) => {
     isExplicitlyLeavingRef.current = true;
-    // Đóng ngay cửa sổ Document PiP (và chặn tự mở lại)
-    setAutoPipEnabled(false);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("vsr:close-meet-pip"));
-    }
-    // Ngắt kết nối LiveKit chủ động để SFU phát ParticipantDisconnected sang người ở lại tức thì (<150ms)
+    // Ngắt kết nối LiveKit chủ động NGAY lập tức (trước khi setState) để SFU phát ParticipantDisconnected tức thì (<150ms)
     try {
       const disconnectPromise = livekitRoomRef.current?.disconnect(true);
       if (disconnectPromise && typeof disconnectPromise.catch === "function") {
         disconnectPromise.catch(() => {});
       }
     } catch (_) {}
+    // Đóng ngay cửa sổ Document PiP (và chặn tự mở lại)
+    setAutoPipEnabled(false);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("vsr:close-meet-pip"));
+    }
     setLivekitToken(null);
     // Đợi server xác nhận ghi hostLeftAt / xóa participant (tối đa 900ms) trước khi tải Dashboard
     await Promise.race([
@@ -2814,9 +2817,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         }}
       />
       <LiveKitParticipantSyncBridge
-        onRoomReady={(lkRoom) => {
-          livekitRoomRef.current = lkRoom;
-        }}
+        onRoomReady={handleLiveKitRoomReady}
         onRemoteParticipantJoined={handleLiveKitRemoteJoined}
         onRemoteParticipantLeft={handleLiveKitRemoteLeft}
       />
@@ -2850,6 +2851,12 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             title="Về sảnh sách phòng học"
             onClick={() => {
               isExplicitlyLeavingRef.current = true;
+              try {
+                const disconnectPromise = livekitRoomRef.current?.disconnect(true);
+                if (disconnectPromise && typeof disconnectPromise.catch === "function") {
+                  disconnectPromise.catch(() => {});
+                }
+              } catch (_) {}
               setLivekitToken(null);
             }}
             className="shrink-0 hover:opacity-85 transition-opacity"

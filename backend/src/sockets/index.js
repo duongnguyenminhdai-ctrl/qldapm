@@ -767,7 +767,7 @@ function cancelHostAbsenceTimer(roomCode) {
 /**
  * Bắt đầu đếm ngược 10 phút khi Host tạm rời cuộc gọi hoặc mất kết nối
  */
-function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng", hostUserId = null) {
+function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng", hostUserId = null, roomMeta = null) {
   if (!roomCode) return;
   const normalizedCode = roomCode.trim().toUpperCase();
   const prevEntry = hostAbsenceTimers.get(normalizedCode);
@@ -795,27 +795,47 @@ function startHostAbsenceTimer(roomCode, io, userName = "Chủ phòng", hostUser
     lastBroadcastAt: recentlyBroadcasted ? prevEntry.lastBroadcastAt : now,
   });
 
+  const emitAbsenceEvents = (
+    isPrivateFlag,
+    resolvedHostId,
+    { notifyRoom = true, notifyDashboard = true } = {}
+  ) => {
+    if (notifyRoom) {
+      io.to(normalizedCode).emit("room:host-left-temporary", {
+        message: "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",
+        timeoutMs: hostAbsenceTimeoutMs,
+        hostId: resolvedHostId || null,
+      });
+    }
+    if (notifyDashboard) {
+      if (!isPrivateFlag) {
+        io.emit("dashboard:room-updated", { roomCode: normalizedCode });
+        io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+      } else if (resolvedHostId) {
+        io.to(`user:${resolvedHostId}`).emit("dashboard:room-updated", { roomCode: normalizedCode });
+        io.to(`user:${resolvedHostId}`).emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+      }
+    }
+  };
+
   // Tránh bắn trùng 2–4 lần khi cả socket leave-room lẫn REST POST /api/rooms/leave chạy cùng lúc
   if (io && !recentlyBroadcasted) {
-    Room.findOne({ roomCode: normalizedCode })
-      .select("isPrivate hostId")
-      .lean()
-      .then((rDoc) => {
-        const resolvedHostId = String(hostUserId || rDoc?.hostId || "");
-        io.to(normalizedCode).emit("room:host-left-temporary", {
-          message: "Chủ phòng đã rời cuộc gọi. Phiên học sẽ tự đóng sau 10 phút nếu chủ phòng không quay lại.",
-          timeoutMs: hostAbsenceTimeoutMs,
-          hostId: resolvedHostId || null,
-        });
-        if (shouldBroadcastRoomGlobally(rDoc)) {
-          io.emit("dashboard:room-updated", { roomCode: normalizedCode });
-          io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
-        } else if (resolvedHostId) {
-          io.to(`user:${resolvedHostId}`).emit("dashboard:room-updated", { roomCode: normalizedCode });
-          io.to(`user:${resolvedHostId}`).emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
-        }
-      })
-      .catch(() => {});
+    if (roomMeta) {
+      const resolvedHostId = String(hostUserId || roomMeta.hostId || "");
+      emitAbsenceEvents(Boolean(roomMeta.isPrivate), resolvedHostId, {
+        notifyRoom: roomMeta.notifyRoom !== false,
+        notifyDashboard: roomMeta.notifyDashboard !== false,
+      });
+    } else {
+      Room.findOne({ roomCode: normalizedCode })
+        .select("isPrivate hostId")
+        .lean()
+        .then((rDoc) => {
+          const resolvedHostId = String(hostUserId || rDoc?.hostId || "");
+          emitAbsenceEvents(!shouldBroadcastRoomGlobally(rDoc), resolvedHostId);
+        })
+        .catch(() => {});
+    }
   }
 }
 
@@ -1288,6 +1308,25 @@ const initSocket = (io) => {
 
   io.on("connection", (socket) => {
     console.log(`[Socket] Client ket noi: ${socket.id} (authUserId: ${socket.authUserId || "anonymous"})`);
+
+    let floodWindowStart = Date.now();
+    let floodCount = 0;
+    let lastFloodLogAt = 0;
+    socket.onAny((eventName) => {
+      const now = Date.now();
+      if (now - floodWindowStart > 2000) {
+        floodWindowStart = now;
+        floodCount = 1;
+        return;
+      }
+      floodCount += 1;
+      if (floodCount >= 25 && now - lastFloodLogAt >= 5000) {
+        lastFloodLogAt = now;
+        console.warn(
+          `[SocketFlood] socket=${socket.id} authUserId=${socket.authUserId || "anonymous"} event=${eventName} count=${floodCount}/2s`
+        );
+      }
+    });
 
     // BẢO MẬT: Tự động join room cá nhân `user:${authUserId}` ngay khi connect để luôn nhận `session:revoked`
     if (socket.authUserId) {
@@ -4821,6 +4860,11 @@ const initSocket = (io) => {
       }
       socket._inFlightLeaves.add(leaveLockKey);
 
+      let leaveStartedAt = 0;
+      let afterFindAt = 0;
+      let leaveIsPrivate = null;
+      let leaveIsHost = null;
+      let leaveRoomCode = rawLeaveKey.trim().toUpperCase();
       try {
         const passedToken = typeof data === "object" && data !== null ? data.token : null;
         const userId = await verifySocketAuth(passedToken);
@@ -4830,6 +4874,7 @@ const initSocket = (io) => {
           }
           return;
         }
+        leaveStartedAt = Date.now();
 
         let roomCode = socket.roomCode;
         const userName = socket.userData?.name || "Thành viên";
@@ -4856,7 +4901,12 @@ const initSocket = (io) => {
             } catch (_) {}
           }
 
-          const targetRoomDoc = await Room.findOne({ roomCode: normalizedCode });
+          const targetRoomDoc = await Room.findOne({ roomCode: normalizedCode })
+            .select("roomCode title hostId participants isPrivate accessType")
+            .lean();
+          afterFindAt = Date.now();
+          leaveRoomCode = normalizedCode;
+          leaveIsPrivate = targetRoomDoc ? Boolean(targetRoomDoc.isPrivate) : null;
           const isSocketInTarget = isAuthorizedForRoom(normalizedCode);
 
           if (!targetRoomDoc) {
@@ -4872,6 +4922,7 @@ const initSocket = (io) => {
           }
 
           const isHost = String(targetRoomDoc.hostId?._id || targetRoomDoc.hostId) === String(userId);
+          leaveIsHost = isHost;
           const isDbParticipant =
             Array.isArray(targetRoomDoc.participants) &&
             targetRoomDoc.participants.some(
@@ -5059,9 +5110,17 @@ const initSocket = (io) => {
             flushStudyTimeInBg();
           } else if (isHost) {
             // Đã xác minh ở trên là Host không còn socket sống nào khác trong phòng:
-            // Cho socket rời phòng ngay, gộp atomic $set hostLeftAt + $pull participant và phát sự kiện tức thì
+            // Rời socket và phát sự kiện tức thì TRƯỚC khi chờ MongoDB để thành viên còn lại thấy Host rời <50ms
             socket.leave(normalizedCode);
             console.log(`[Socket] Host [${userName}] tạm rời cuộc gọi phòng ${normalizedCode}. Kích hoạt giữ phòng 10 phút để chờ Host quay lại.`);
+            startHostAbsenceTimer(normalizedCode, io, userName, userId, {
+              isPrivate: Boolean(targetRoomDoc.isPrivate),
+              hostId: userId,
+              notifyRoom: true,
+              notifyDashboard: false,
+            });
+            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
+
             const updatedDoc = await Room.findOneAndUpdate(
               { roomCode: normalizedCode },
               {
@@ -5074,8 +5133,14 @@ const initSocket = (io) => {
               .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
               .lean();
 
-            startHostAbsenceTimer(normalizedCode, io, userName, userId);
-            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
+            const notifyDoc = updatedDoc || targetRoomDoc;
+            if (shouldBroadcastRoomGlobally(notifyDoc)) {
+              io.emit("dashboard:room-updated", { roomCode: normalizedCode });
+              io.emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+            } else {
+              io.to(`user:${String(userId)}`).emit("dashboard:room-updated", { roomCode: normalizedCode });
+              io.to(`user:${String(userId)}`).emit("room_list_updated", { roomCode: normalizedCode, action: "updated" });
+            }
 
             const remainingCount = updatedDoc?.participants?.length || 0;
             // Nếu chỉ còn đúng 1 người duy nhất trong phòng -> Kích hoạt đếm ngược 10 phút
@@ -5103,7 +5168,10 @@ const initSocket = (io) => {
             }
             flushStudyTimeInBg();
           } else {
-            // Thành viên thường rời phòng: atomic $pull và lấy danh sách mới nhất trong 1 query
+            // Thành viên thường rời phòng: rời socket và thông báo phòng tức thì TRƯỚC khi chờ MongoDB
+            socket.leave(normalizedCode);
+            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
+
             let updatedDoc = null;
             try {
               updatedDoc = await Room.findOneAndUpdate(
@@ -5117,9 +5185,6 @@ const initSocket = (io) => {
             } catch (dbErr) {
               console.error("[Socket] Loi xoa participant khoi DB:", dbErr.message);
             }
-
-            // Thông báo thành viên thường rời phòng ngay lập tức
-            emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
 
             // Đồng bộ lại số lượng thành viên ra Dashboard và phòng realtime
             try {
@@ -5199,6 +5264,15 @@ const initSocket = (io) => {
           callback({ success: false, error: err.message });
         }
       } finally {
+        if (leaveStartedAt > 0) {
+          const totalMs = Date.now() - leaveStartedAt;
+          if (totalMs >= 1500) {
+            const findMs = afterFindAt > 0 ? afterFindAt - leaveStartedAt : -1;
+            console.warn(
+              `[LeaveTiming] roomCode=${leaveRoomCode} isPrivate=${leaveIsPrivate} isHost=${leaveIsHost} findMs=${findMs} totalMs=${totalMs}`
+            );
+          }
+        }
         if (socket._inFlightLeaves) {
           socket._inFlightLeaves.delete(leaveLockKey);
         }

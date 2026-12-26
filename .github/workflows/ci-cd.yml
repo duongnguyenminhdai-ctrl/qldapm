@@ -28,6 +28,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      ci_changed: ${{ steps.filter.outputs.ci_changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -50,19 +51,30 @@ jobs:
             else
               echo "frontend=false" >> "$GITHUB_OUTPUT"
             fi
+            echo "ci_changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] || [ -z "${{ github.event.before }}" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.sha }}"
+          fi
+
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo "ci_changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          changed=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" || true)
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" || true)
           if [ -z "$changed" ]; then
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo "ci_changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -78,8 +90,16 @@ jobs:
             echo "frontend=false" >> "$GITHUB_OUTPUT"
           fi
 
+          if echo "$changed" | grep -qE '^\.github/'; then
+            echo "ci_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ci_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   backend-ci:
     name: Backend CI (Smoke + MongoDB/Socket Integration)
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.backend == 'true' || needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.ci_changed == 'true'
     runs-on: ubuntu-latest
     services:
       mongodb:
@@ -119,47 +139,9 @@ jobs:
         run: npm run test:integration
 
   frontend-ci:
-    name: Frontend CI (Lint & Production Build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Run Next.js ESLint
-        run: npm run lint
-
-      - name: Build Next.js production bundle
-        env:
-          NEXT_TELEMETRY_DISABLED: "1"
-          NEXT_PUBLIC_API_URL: http://localhost:5000/api
-          NEXT_PUBLIC_SOCKET_URL: http://localhost:5000
-        run: npm run build
-
-      - name: Upload Next.js build artifact for E2E
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-next-build
-          path: frontend/.next
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
-  browser-e2e-ci:
-    name: Browser E2E CI (Playwright)
-    needs: [backend-ci, frontend-ci]
+    name: Frontend CI (Lint, Build & Playwright E2E)
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.ci_changed == 'true'
     runs-on: ubuntu-latest
     services:
       mongodb:
@@ -175,32 +157,69 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
+          cache-dependency-path: backend/package-lock.json
 
-      - name: Install backend & frontend dependencies
-        run: |
-          npm --prefix backend ci
-          npm --prefix frontend ci
-
-      - name: Download Next.js build artifact
-        uses: actions/download-artifact@v4
+      - name: Cache frontend node_modules
+        id: frontend-nm-cache
+        uses: actions/cache@v4
         with:
-          name: frontend-next-build
-          path: frontend/.next
+          path: frontend/node_modules
+          key: ${{ runner.os }}-node20-frontend-nm-${{ hashFiles('frontend/package-lock.json') }}
 
-      - name: Cache Playwright Chromium browser
+      - name: Install frontend dependencies
+        if: steps.frontend-nm-cache.outputs.cache-hit != 'true'
+        run: npm --prefix frontend ci
+
+      - name: Install backend dependencies for E2E
+        run: npm --prefix backend ci
+
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: frontend/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/app/**', 'frontend/components/**', 'frontend/constants/**', 'frontend/context/**', 'frontend/lib/**', 'frontend/next.config.mjs', 'frontend/tailwind.config.js') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+
+      - name: Run Next.js ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build Next.js production bundle
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: http://localhost:5000/api
+          NEXT_PUBLIC_SOCKET_URL: http://localhost:5000
+        run: npm run build
+
+      - name: Cache Playwright & Chromium
         id: playwright-cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium
+          path: |
+            ~/.cache/ms-playwright
+            node_modules
+          key: ${{ runner.os }}-node20-playwright-1.52.0-chromium
 
-      - name: Install Playwright & Chromium
+      - name: Install Playwright & Chromium (on cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: |
-          npm --prefix frontend install --no-save playwright@^1.52.0
-          npx --prefix frontend playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --prefix . playwright@1.52.0
+          ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Verify cached Playwright Chromium dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          CHROME_BIN=$(find ~/.cache/ms-playwright -maxdepth 4 -type f \( -name "chrome" -o -name "headless_shell" -o -name "chrome-headless-shell" \) 2>/dev/null | head -n 1 || true)
+          if [ -z "$CHROME_BIN" ]; then
+            ./node_modules/.bin/playwright install --with-deps chromium
+          elif ldd "$CHROME_BIN" 2>/dev/null | grep -q "not found"; then
+            ./node_modules/.bin/playwright install-deps chromium
+          else
+            echo "Playwright Chromium cache hit and shared libraries verified: $CHROME_BIN"
+          fi
 
       - name: Run Playwright E2E suite
         env:
@@ -210,10 +229,13 @@ jobs:
 
   deploy-render-backend:
     name: CD — Trigger Render Backend Deploy
-    needs: [detect-changes, backend-ci, frontend-ci, browser-e2e-ci]
+    needs: [detect-changes, backend-ci, frontend-ci]
     if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-changes.outputs.backend == 'true') ||
-      (github.event_name == 'workflow_dispatch' && needs.detect-changes.outputs.backend == 'true')
+      !failure() && !cancelled() &&
+      needs.backend-ci.result == 'success' &&
+      (needs.frontend-ci.result == 'success' || needs.frontend-ci.result == 'skipped') &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch') &&
+      needs.detect-changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render Deploy Hook
@@ -228,10 +250,13 @@ jobs:
 
   deploy-vercel-frontend:
     name: CD — Trigger Vercel Frontend Deploy
-    needs: [detect-changes, backend-ci, frontend-ci, browser-e2e-ci]
+    needs: [detect-changes, backend-ci, frontend-ci]
     if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.detect-changes.outputs.frontend == 'true') ||
-      (github.event_name == 'workflow_dispatch' && needs.detect-changes.outputs.frontend == 'true')
+      !failure() && !cancelled() &&
+      needs.backend-ci.result == 'success' &&
+      needs.frontend-ci.result == 'success' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch') &&
+      needs.detect-changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Vercel Deploy Hook

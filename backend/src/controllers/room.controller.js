@@ -911,7 +911,10 @@ const leaveRoom = async (req, res, next) => {
       );
       const { startHostAbsenceTimer } = require("../sockets");
       if (typeof startHostAbsenceTimer === "function") {
-        startHostAbsenceTimer(normalizedCode, io, actorName, uIdStr);
+        startHostAbsenceTimer(normalizedCode, io, actorName, uIdStr, {
+          isPrivate: Boolean(room.isPrivate),
+          hostId: uIdStr,
+        });
       }
     } else {
       await Room.updateOne(
