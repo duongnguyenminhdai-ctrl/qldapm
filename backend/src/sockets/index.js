@@ -173,6 +173,79 @@ const appendUserTranscriptSegment = (state, userId, segment) => {
   return true;
 };
 
+/**
+ * Đối chiếu mảng Room.participants trong MongoDB với các socket thực sự đang sống trong phòng.
+ * Chỉ xóa participant "ma" khi:
+ *  - Không có socket đang kết nối trong room
+ *  - Không nằm trong extraKeepUserIds (người đang vào/đọc phòng)
+ *  - Không nằm trong disconnectGraceTimers (đang F5 / reconnect)
+ *  - joinedAt đã quá 30 giây (không đụng người vừa gọi REST join trên 4G chậm)
+ *  - Server đã chạy >= 20 giây (tránh quét nhầm trong tích tắc restart)
+ */
+async function pruneStaleParticipants(io, roomDoc, extraKeepUserIds = []) {
+  if (!roomDoc || !Array.isArray(roomDoc.participants) || roomDoc.participants.length === 0) {
+    return roomDoc?.participants || [];
+  }
+  const normalizedCode = String(roomDoc.roomCode || "").trim().toUpperCase();
+  if (!io || !normalizedCode || process.uptime() < 20) {
+    return roomDoc.participants;
+  }
+
+  let liveUserIds = new Set();
+  try {
+    const socketsInRoom = await io.in(normalizedCode).fetchSockets();
+    for (const s of socketsInRoom) {
+      const sid = String(s.userData?.id || s.userData?._id || s.userId || s.authUserId || "");
+      if (sid) liveUserIds.add(sid);
+    }
+  } catch (_) {
+    return roomDoc.participants;
+  }
+
+  const keepSet = new Set((extraKeepUserIds || []).map((id) => String(id || "")).filter(Boolean));
+  const now = Date.now();
+  const kept = [];
+  const staleUserIds = [];
+  const seen = new Set();
+
+  for (const p of roomDoc.participants) {
+    const pUid = String(p?.userId?._id || p?.userId || "");
+    if (!pUid || seen.has(pUid)) continue;
+    seen.add(pUid);
+
+    const joinedMs = p?.joinedAt ? new Date(p.joinedAt).getTime() : 0;
+    const isRecentlyJoined = joinedMs > 0 && now - joinedMs < 30000;
+    const inGrace = disconnectGraceTimers.has(`${normalizedCode}_${pUid}`);
+
+    if (liveUserIds.has(pUid) || keepSet.has(pUid) || inGrace || isRecentlyJoined) {
+      kept.push(p);
+    } else {
+      staleUserIds.push(pUid);
+    }
+  }
+
+  if (staleUserIds.length > 0) {
+    try {
+      await Room.updateOne(
+        { _id: roomDoc._id },
+        { $pull: { participants: { userId: { $in: staleUserIds } } } }
+      );
+      staleUserIds.forEach((uid) => {
+        removeParticipantFromLiveKit(normalizedCode, uid).catch(() => {});
+      });
+      console.log(
+        `[RoomReconcile] Đã dọn ${staleUserIds.length} user ma khỏi phòng ${normalizedCode}:`,
+        staleUserIds
+      );
+    } catch (err) {
+      console.warn(`[RoomReconcile] Lỗi dọn user ma phòng ${normalizedCode}:`, err.message);
+    }
+    roomDoc.participants = kept;
+  }
+
+  return kept;
+}
+
 const removeParticipantFromLiveKit = async (roomCode, targetUserId) => {
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
@@ -2231,6 +2304,8 @@ const initSocket = (io) => {
             Room.updateOne({ _id: currentRoom._id }, { $set: { participants: cleanParticipants } }).catch(() => {});
           }
           currentRoom.participants = cleanParticipants;
+          // Đối chiếu và tự dọn user "ma" (mất kết nối từ phiên trước / restart server) trước khi broadcast
+          currentRoom.participants = await pruneStaleParticipants(io, currentRoom, uIdStr ? [uIdStr] : []);
         }
 
         // Nếu phòng có nhiều hơn 1 người -> Hủy bỏ timer đếm ngược phòng 1 người
@@ -6057,6 +6132,7 @@ initSocket.startHostAbsenceTimer = startHostAbsenceTimer;
 initSocket.cancelHostAbsenceTimer = cancelHostAbsenceTimer;
 initSocket.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 initSocket.deleteLiveKitRoom = deleteLiveKitRoom;
+initSocket.pruneStaleParticipants = pruneStaleParticipants;
 
 module.exports = initSocket;
 module.exports.destroyAndCleanupRoom = destroyAndCleanupRoom;
@@ -6066,4 +6142,5 @@ module.exports.startHostAbsenceTimer = startHostAbsenceTimer;
 module.exports.cancelHostAbsenceTimer = cancelHostAbsenceTimer;
 module.exports.removeParticipantFromLiveKit = removeParticipantFromLiveKit;
 module.exports.deleteLiveKitRoom = deleteLiveKitRoom;
+module.exports.pruneStaleParticipants = pruneStaleParticipants;
 

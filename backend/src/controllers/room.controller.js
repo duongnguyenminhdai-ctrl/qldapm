@@ -102,7 +102,7 @@ const createRoom = async (req, res, next) => {
     const userId = req.user.id;
     const finalAccessType = accessType === "APPROVAL_REQUIRED" ? "APPROVAL_REQUIRED" : "OPEN";
     const io = getIo();
-    const { destroyAndCleanupRoom } = require("../sockets");
+    const { destroyAndCleanupRoom, pruneStaleParticipants } = require("../sockets");
 
     // RÀNG BUỘC: Kiểm tra trong DB nếu user đã là Host của một phòng đang 'active' hoặc 'waiting_host' (còn trong hạn 10 phút)
     const existingActiveRoom = await Room.findOne({
@@ -111,7 +111,23 @@ const createRoom = async (req, res, next) => {
     });
 
     if (existingActiveRoom) {
-      if (existingActiveRoom.hostLeftAt) {
+      const oldCode = (existingActiveRoom.roomCode || "").toUpperCase();
+      // Dọn các user "ma" (không còn socket sống) khỏi phòng cũ trước khi chặn tạo phòng mới
+      const liveParticipants =
+        typeof pruneStaleParticipants === "function"
+          ? await pruneStaleParticipants(io, existingActiveRoom)
+          : existingActiveRoom.participants || [];
+
+      if (!liveParticipants || liveParticipants.length === 0) {
+        if (typeof destroyAndCleanupRoom === "function") {
+          await destroyAndCleanupRoom(oldCode, io, "Hệ thống", "Tự động dọn phòng trống/mồ côi");
+        } else {
+          await Room.updateOne(
+            { _id: existingActiveRoom._id },
+            { $set: { status: "closed", isActive: false, hostLeftAt: null, participants: [] } }
+          );
+        }
+      } else if (existingActiveRoom.hostLeftAt) {
         const elapsedMs = Date.now() - new Date(existingActiveRoom.hostLeftAt).getTime();
         if (elapsedMs < 10 * 60 * 1000) {
           return res.status(400).json({
@@ -121,7 +137,6 @@ const createRoom = async (req, res, next) => {
           });
         } else {
           // Đã quá 10 phút: dọn dẹp phòng cũ đã hết hạn
-          const oldCode = (existingActiveRoom.roomCode || "").toUpperCase();
           if (typeof destroyAndCleanupRoom === "function") {
             await destroyAndCleanupRoom(oldCode, io, "Hệ thống", "Hết thời gian chờ phòng cũ");
           } else {
@@ -132,7 +147,7 @@ const createRoom = async (req, res, next) => {
           }
         }
       } else {
-        // Phòng đang thực sự hoạt động và host chưa rời
+        // Phòng đang thực sự có người hoạt động và host chưa rời
         return res.status(400).json({
           success: false,
           message: "Bạn đang có phòng học đang hoạt động, không thể tạo thêm phòng mới.",
@@ -486,6 +501,20 @@ const getRoomByCode = async (req, res, next) => {
 
     // Xác thực userId từ req.user (hoặc verify đầy đủ tokenVersion/lock/deleted qua helper dùng chung)
     const currentUserId = await resolveOptionalVerifiedUserId(req);
+
+    // Tự động dọn user "ma" (không còn socket sống) khỏi phòng trước khi trả về client
+    if (room && Array.isArray(room.participants) && room.participants.length > 0) {
+      try {
+        const { pruneStaleParticipants } = require("../sockets");
+        if (typeof pruneStaleParticipants === "function") {
+          room.participants = await pruneStaleParticipants(
+            getIo(),
+            room,
+            currentUserId ? [currentUserId] : []
+          );
+        }
+      } catch (_) {}
+    }
 
     if (!currentUserId) {
       return res.status(401).json({
