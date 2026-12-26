@@ -106,11 +106,17 @@ const startServer = async () => {
 
     app.get("/api/health", (req, res) => {
       const dbState = mongoose.connection.readyState;
+      const mem = process.memoryUsage();
       res.status(200).json({
         success: true,
         message: "OK",
         dbReady: dbState === 1,
         dbState,
+        memoryMB: {
+          heapUsed: Math.round((mem.heapUsed / 1048576) * 10) / 10,
+          heapTotal: Math.round((mem.heapTotal / 1048576) * 10) / 10,
+          rss: Math.round((mem.rss / 1048576) * 10) / 10,
+        },
         timestamp: new Date().toISOString(),
       });
     });

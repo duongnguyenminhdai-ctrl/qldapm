@@ -350,14 +350,16 @@ export function FloatingDock({
             </Tooltip>
 
             {participantsCount <= 1 ? (
-              /* Khi chỉ có 1 người duy nhất trong phòng (dù là Host hay Thành viên còn lại): Ẩn 'Chỉ rời cuộc gọi', hiển thị ĐÚNG 1 lựa chọn 'Kết thúc phiên học' */
+              /* Khi chỉ còn 1 người duy nhất: chỉ Host mới được gửi terminate_room, thành viên thường gửi leave_only */
               <DialogContent className="sm:max-w-[420px]">
                 <DialogHeader>
                   <DialogTitle className="text-base sm:text-lg font-serif">
-                    Kết thúc phiên học?
+                    {isHost ? "Kết thúc phiên học?" : "Rời phòng học?"}
                   </DialogTitle>
                   <DialogDescription className="text-xs sm:text-sm text-stone-500 dark:text-[#a89887]">
-                    Bạn là người duy nhất trong phòng. Khi bạn rời đi, phiên học sẽ kết thúc và giải phóng tài nguyên.
+                    {isHost
+                      ? "Bạn là người duy nhất trong phòng. Khi bạn rời đi, phiên học sẽ kết thúc và giải phóng tài nguyên."
+                      : "Bạn có chắc muốn rời khỏi phiên học này không?"}
                   </DialogDescription>
                 </DialogHeader>
 
@@ -375,11 +377,15 @@ export function FloatingDock({
                     type="button"
                     onClick={() => {
                       setLeaveDialogOpen(false);
-                      onLeave?.({ terminate: true, action: "terminate" });
+                      onLeave?.(
+                        isHost
+                          ? { terminate: true, action: "terminate" }
+                          : { terminate: false, action: "leave_only" }
+                      );
                     }}
                     className="text-xs sm:text-sm"
                   >
-                    Kết thúc phiên học
+                    {isHost ? "Kết thúc phiên học" : "Rời phòng"}
                   </Button>
                 </DialogFooter>
               </DialogContent>

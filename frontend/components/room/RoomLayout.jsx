@@ -2417,7 +2417,12 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     const rId = room?._id || code;
     const uId = currentUserId;
     const terminate = Boolean(options?.terminate);
-    const action = options?.action || (terminate ? "terminate" : "leave_only");
+    const effectiveTerminate = Boolean(terminate && isHost);
+    const action = effectiveTerminate
+      ? "terminate"
+      : options?.action === "terminate"
+        ? "leave_only"
+        : options?.action || "leave_only";
 
     const socket = socketRef.current;
     const token = getAuthToken();
@@ -2436,7 +2441,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         };
         const timer = setTimeout(done, 900);
         try {
-          if (terminate) {
+          if (effectiveTerminate) {
             socket.emit("terminate_room", { roomCode: code, roomId: rId, userId: uId, token }, done);
           } else {
             socket.emit("leave-room", { roomCode: code, roomId: rId, userId: uId, action, terminate: false, token }, done);
@@ -2454,7 +2459,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           roomCode: code,
           roomId: rId,
           userId: uId,
-          terminate,
+          terminate: effectiveTerminate,
           action,
         };
         const keepalivePayload = JSON.stringify(basePayload);
@@ -2494,7 +2499,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     }
 
     return leaveAckPromise;
-  }, [roomCode, room, currentUserId]);
+  }, [roomCode, room, currentUserId, isHost]);
 
   useEffect(() => {
     leaveRoomNowRef.current = leaveRoomNow;

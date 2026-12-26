@@ -246,15 +246,29 @@ async function pruneStaleParticipants(io, roomDoc, extraKeepUserIds = []) {
   return kept;
 }
 
-const removeParticipantFromLiveKit = async (roomCode, targetUserId) => {
+let cachedLiveKitRoomService = null;
+let cachedLiveKitKey = "";
+
+const getLiveKitRoomService = () => {
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
   const rawUrl = process.env.LIVEKIT_URL;
-  if (!apiKey || !apiSecret || !rawUrl || !roomCode || !targetUserId) return;
+  if (!apiKey || !apiSecret || !rawUrl) return null;
+
+  const key = `${rawUrl}|${apiKey}|${apiSecret}`;
+  if (!cachedLiveKitRoomService || cachedLiveKitKey !== key) {
+    const hostUrl = rawUrl.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://");
+    cachedLiveKitRoomService = new RoomServiceClient(hostUrl, apiKey, apiSecret);
+    cachedLiveKitKey = key;
+  }
+  return cachedLiveKitRoomService;
+};
+
+const removeParticipantFromLiveKit = async (roomCode, targetUserId) => {
+  const roomService = getLiveKitRoomService();
+  if (!roomService || !roomCode || !targetUserId) return;
 
   try {
-    const hostUrl = rawUrl.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://");
-    const roomService = new RoomServiceClient(hostUrl, apiKey, apiSecret);
     const uid = String(targetUserId);
     const participants = await roomService.listParticipants(roomCode);
     const matchingIdentities = (participants || [])
@@ -270,14 +284,10 @@ const removeParticipantFromLiveKit = async (roomCode, targetUserId) => {
 };
 
 const deleteLiveKitRoom = async (roomCode) => {
-  const apiKey = process.env.LIVEKIT_API_KEY;
-  const apiSecret = process.env.LIVEKIT_API_SECRET;
-  const rawUrl = process.env.LIVEKIT_URL;
-  if (!apiKey || !apiSecret || !rawUrl || !roomCode) return;
+  const roomService = getLiveKitRoomService();
+  if (!roomService || !roomCode) return;
 
   try {
-    const hostUrl = rawUrl.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://");
-    const roomService = new RoomServiceClient(hostUrl, apiKey, apiSecret);
     await roomService.deleteRoom(String(roomCode).trim().toUpperCase());
   } catch (lkErr) {
     console.warn("[LiveKit] Không thể đóng phòng trên LiveKit SFU:", lkErr.message);
@@ -2294,7 +2304,8 @@ const initSocket = (io) => {
         // Lấy thông tin phòng và danh sách participants mới nhất từ DB (không lấy email)
         const currentRoom = await Room.findOne({ roomCode: normalizedCode })
           .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-          .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+          .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+          .lean();
 
         // Khử trùng triệt để mảng participants (ngăn ngừa tuyệt đối 1 user hiển thị thành 2 người)
         if (currentRoom?.participants && Array.isArray(currentRoom.participants)) {
@@ -2446,7 +2457,8 @@ const initSocket = (io) => {
 
         const currentRoom = await Room.findOne({ roomCode: code })
           .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-          .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+          .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+          .lean();
 
         if (currentRoom) {
           const roomState = getOrCreateRoomState(code);
@@ -5059,7 +5071,8 @@ const initSocket = (io) => {
               { new: true }
             )
               .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-              .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+              .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+              .lean();
 
             startHostAbsenceTimer(normalizedCode, io, userName, userId);
             emitUserLeftSafely(io, normalizedCode, userId, socket.id, userName);
@@ -5099,7 +5112,8 @@ const initSocket = (io) => {
                 { new: true }
               )
                 .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+                .lean();
             } catch (dbErr) {
               console.error("[Socket] Loi xoa participant khoi DB:", dbErr.message);
             }
@@ -6075,7 +6089,8 @@ const initSocket = (io) => {
             try {
               const updatedDoc = await Room.findOne({ roomCode: normalizedCode })
                 .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+                .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+                .lean();
               if (updatedDoc) {
                 // Nếu sau khi ngắt kết nối mà phòng không còn ai:
                 // Nếu Host đang vắng mặt tạm thời (10 phút), KHÔNG dọn sạch phòng

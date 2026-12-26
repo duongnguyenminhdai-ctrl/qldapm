@@ -4,7 +4,7 @@
   "description": "Backend API & Socket.io cho Nền tảng phòng học nhóm trực tuyến (Virtual Study Room)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node --max-old-space-size=384 server.js",
     "dev": "node --watch server.js",
     "test": "node scripts/smoke-check.js",
     "test:integration": "node scripts/integration-test.js",

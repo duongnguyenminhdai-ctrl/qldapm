@@ -43,7 +43,8 @@ exports.getNotifications = async (req, res, next) => {
       ],
     })
       .sort({ createdAt: -1 })
-      .select("_id");
+      .select("_id")
+      .lean();
 
     if (dupPhoneReminders.length > 1) {
       const [, ...redundantIds] = dupPhoneReminders;
@@ -59,7 +60,8 @@ exports.getNotifications = async (req, res, next) => {
         .sort({ createdAt: -1, updatedAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
-        .populate("sender", "name avatar"),
+        .populate("sender", "name avatar")
+        .lean(),
     ]);
 
     // Lọc trùng lặp STREAK_ALERT trong cùng ngày, SYSTEM reminder và gộp MESSAGE theo người gửi

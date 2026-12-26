@@ -955,7 +955,8 @@ const leaveRoom = async (req, res, next) => {
 
     const updatedRoom = await Room.findById(room._id)
       .populate("hostId", PUBLIC_ROOM_USER_SELECT)
-      .populate("participants.userId", PUBLIC_ROOM_USER_SELECT);
+      .populate("participants.userId", PUBLIC_ROOM_USER_SELECT)
+      .lean();
 
     // Nếu không còn thành viên nào trong phòng -> Chỉ dọn sạch khi Host KHÔNG đang trong 10 phút ân hạn vắng mặt
     const isHostAbsentGrace =
