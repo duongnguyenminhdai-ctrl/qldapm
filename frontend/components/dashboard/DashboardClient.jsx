@@ -34,6 +34,7 @@ import {
 const CATEGORIES = [
   { id: "all", label: "Tất cả" },
   { id: "general", label: "Tự học" },
+  { id: "chess", label: "Cờ vua" },
   { id: "tech", label: "Lập trình" },
   { id: "languages", label: "Ngoại ngữ" },
   { id: "math", label: "Toán & KH" },

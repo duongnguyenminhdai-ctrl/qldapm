@@ -62,7 +62,9 @@ const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname || "").toLowerCase();
   const mime = String(file.mimetype || "").toLowerCase();
   if (ext === ".svg" || mime === "image/svg+xml" || mime.includes("svg")) {
-    return cb(new Error("Định dạng SVG không được phép tải lên vì lý do bảo mật."), false);
+    const err = new Error("Định dạng SVG không được phép tải lên vì lý do bảo mật.");
+    err.statusCode = 400;
+    return cb(err, false);
   }
   // Cho phép mọi file âm thanh chuẩn (kể cả audio/mp4 từ Safari/iOS hoặc audio/webm;codecs=opus)
   if (mime.startsWith("audio/")) {
@@ -71,12 +73,11 @@ const fileFilter = (req, file, cb) => {
   if (ALLOWED_EXTENSIONS.includes(ext)) {
     cb(null, true);
   } else {
-    cb(
-      new Error(
-        `Định dạng file không được hỗ trợ (${ext || "không rõ"}). Cho phép: ảnh, âm thanh, pdf, docx, txt, zip, code.`
-      ),
-      false
+    const err = new Error(
+      `Định dạng file không được hỗ trợ (${ext || "không rõ"}). Cho phép: ảnh, âm thanh, pdf, docx, txt, zip, code.`
     );
+    err.statusCode = 400;
+    cb(err, false);
   }
 };
 

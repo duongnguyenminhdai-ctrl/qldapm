@@ -1111,7 +1111,7 @@ export function RoomSidePanel({
                               {p.name || "Người dùng"}
                             </p>
                             <p className="truncate text-xs text-[#6B5E53] dark:text-zinc-500 font-mono">
-                              {p.email || "Đang chờ duyệt vào phòng"}
+                              Đang chờ duyệt vào phòng
                             </p>
                           </div>
                         </div>

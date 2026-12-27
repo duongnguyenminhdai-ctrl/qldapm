@@ -20,6 +20,12 @@ function getVnOffsetStr(daysAgo) {
   return `${y}-${m}-${d}`;
 }
 
+function getVnWeekStartStr() {
+  const vn = new Date(Date.now() + 7 * 3600 * 1000);
+  const diffToMonday = (vn.getUTCDay() + 6) % 7;
+  return getVnOffsetStr(diffToMonday);
+}
+
 export function AdminRevenueAnalytics() {
   const [startDate, setStartDate] = useState(() => getVnOffsetStr(29));
   const [endDate, setEndDate] = useState(() => getVnTodayStr());
@@ -56,8 +62,8 @@ export function AdminRevenueAnalytics() {
     if (presetId === "today") {
       setStartDate(today);
       setEndDate(today);
-    } else if (presetId === "7d") {
-      setStartDate(getVnOffsetStr(6));
+    } else if (presetId === "week") {
+      setStartDate(getVnWeekStartStr());
       setEndDate(today);
     } else if (presetId === "30d") {
       setStartDate(getVnOffsetStr(29));
@@ -111,7 +117,7 @@ export function AdminRevenueAnalytics() {
           <div className="flex items-center gap-1 p-1 rounded-xl bg-amber-50/70 dark:bg-[#161311] border border-amber-200/70 dark:border-[#3a3128] text-[11px]">
             {[
               { id: "today", label: "Hôm nay" },
-              { id: "7d", label: "7 ngày" },
+              { id: "week", label: "Tuần này" },
               { id: "30d", label: "30 ngày" },
               { id: "month", label: "Tháng này" },
               { id: "year", label: "Năm nay" },
