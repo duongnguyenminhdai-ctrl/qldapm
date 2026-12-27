@@ -17,7 +17,6 @@ import {
   Crown,
   LogOut,
   Users,
-  PictureInPicture2,
   LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,9 +72,6 @@ export function FloatingDock({
   // Host status
   isHost = false,
   participantsCount = 1,
-  // Picture-in-Picture props
-  onTogglePip,
-  isPipActive = false,
   // Google Meet Layout Settings
   onOpenLayoutSettings,
 }) {
@@ -292,28 +288,6 @@ export function FloatingDock({
 
           {/* Widget Không gian âm thanh tập trung (Ambient Sounds) */}
           <AmbientSoundWidget />
-
-          {/* Nút Thu nhỏ dạng thanh dọc Meet (Picture-in-Picture) */}
-          <DockButton
-            label={isPipActive ? "Đóng cửa sổ thu nhỏ" : "Thu nhỏ thanh dọc (Meet PiP)"}
-            id="btn-dock-meet-pip"
-            pressed={isPipActive}
-            onClick={() => {
-              if (onTogglePip) {
-                onTogglePip();
-              } else if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("vsr:toggle-meet-pip"));
-              }
-            }}
-            className={cn(
-              "relative transition-all duration-200",
-              isPipActive
-                ? "bg-[#9C7440]/20 text-[#8B622D] border border-[#9C7440]/50 dark:bg-[#c3a47b]/25 dark:text-[#f5ede3] dark:border-[#c3a47b]/50 shadow-[0_0_10px_rgba(156,116,64,0.2)] dark:shadow-[0_0_10px_rgba(195,164,123,0.3)]"
-                : "hover:text-[#8B622D] hover:border-[#9C7440]/40 dark:hover:text-[#c3a47b] dark:hover:border-[#c3a47b]/40"
-            )}
-          >
-            <PictureInPicture2 className="h-[18px] w-[18px]" strokeWidth={ICON_STROKE} />
-          </DockButton>
 
           {/* Nút Điều chỉnh chế độ xem (Google Meet Change Layout) */}
           <DockButton

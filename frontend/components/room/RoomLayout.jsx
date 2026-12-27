@@ -1062,6 +1062,13 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       if (focusStatuses && currentUserId && focusStatuses[String(currentUserId)] !== undefined) {
         setMyFocusStatus(focusStatuses[String(currentUserId)]);
       }
+      if (titleVisibility && currentUserId && titleVisibility[String(currentUserId)] !== undefined) {
+        const nextVis = Boolean(titleVisibility[String(currentUserId)]);
+        setShowTitle(nextVis);
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem("vsr_show_title", String(nextVis));
+        }
+      }
     };
 
     // Emit join-room ngay sau khi connect (hỗ trợ cờ allowMultiDevice khi tham gia đồng thời 2 thiết bị)
@@ -1328,6 +1335,13 @@ export default function RoomLayout({ roomCode, initialRoom }) {
             : m
         )
       );
+      if (currentUserId && String(userId) === String(currentUserId)) {
+        const nextVis = Boolean(isVisible);
+        setShowTitle(nextVis);
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem("vsr_show_title", String(nextVis));
+        }
+      }
     };
     socket.on("room:user-title-visibility", handleTitleVisibilityUpdated);
 

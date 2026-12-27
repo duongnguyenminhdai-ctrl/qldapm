@@ -100,30 +100,69 @@ export function LiveKitVideoStage({
   );
 
   // Hợp nhất dữ liệu giữa Socket.io members và LiveKit participants
-  // Quan trọng: Nếu LiveKit SFU đã có participant (VD điện thoại vừa vào, âm thanh đã có)
-  // nhưng Socket.io trên Render chưa kịp sync `members`, vẫn dựng tile tức thì từ LiveKit metadata + video track!
+  // Quan trọng: Nếu 1 user tham gia đồng thời trên nhiều thiết bị (id & id_dev_*),
+  // phải gom TẤT CẢ participants cùng userId, ưu tiên luồng camera đang bật và hợp (OR) trạng thái mic/cam/speaking.
+  const getParticipantBaseId = (p) => {
+    if (!p) return "";
+    if (p.metadata) {
+      try {
+        const parsed = JSON.parse(p.metadata);
+        if (parsed?.userId) return String(parsed.userId).split("_dev_")[0];
+      } catch (_) {}
+    }
+    return String(p.identity || "").split("_dev_")[0];
+  };
+
+  const pickActiveCameraTrack = (tracks) =>
+    tracks.find((t) => t.participant?.isCameraEnabled && !t.publication?.isMuted && t.publication?.track) ||
+    tracks.find((t) => t.participant?.isCameraEnabled && !t.publication?.isMuted) ||
+    tracks.find((t) => t.participant?.isCameraEnabled) ||
+    tracks[0];
+
   const matchedLkIdentities = new Set();
 
   const enrichedFromSocket = members.map((member) => {
-    const lkParticipant = participants.find(
-      (p) =>
-        String(p.identity) === String(member.id) ||
-        String(p.identity).startsWith(`${member.id}_dev_`) ||
+    const memberIdStr = String(member.id || "");
+    const matchedParticipants = participants.filter((p) => {
+      const pId = String(p.identity || "");
+      const baseId = getParticipantBaseId(p);
+      return (
+        (baseId && baseId === memberIdStr) ||
+        pId === memberIdStr ||
+        pId.startsWith(`${memberIdStr}_dev_`) ||
         (p.name && member.name && p.name.trim() === member.name.trim())
-    );
-    if (lkParticipant?.identity) {
-      matchedLkIdentities.add(String(lkParticipant.identity));
+      );
+    });
+
+    const matchedIdentities = new Set();
+    for (const p of matchedParticipants) {
+      if (p?.identity) {
+        const pidStr = String(p.identity);
+        matchedLkIdentities.add(pidStr);
+        matchedIdentities.add(pidStr);
+      }
     }
 
-    const camTrack = cameraTracks.find(
-      (t) =>
-        String(t.participant.identity) === String(member.id) ||
-        String(t.participant.identity).startsWith(`${member.id}_dev_`) ||
-        (lkParticipant && t.participant.identity === lkParticipant.identity)
-    );
+    const matchedCameraTracks = cameraTracks.filter((t) => {
+      const tid = String(t.participant?.identity || "");
+      const tBase = getParticipantBaseId(t.participant);
+      return (
+        matchedIdentities.has(tid) ||
+        (tBase && tBase === memberIdStr) ||
+        tid === memberIdStr ||
+        tid.startsWith(`${memberIdStr}_dev_`)
+      );
+    });
+    const camTrack = pickActiveCameraTrack(matchedCameraTracks);
+
+    const lkParticipant =
+      matchedParticipants.find((p) => p.isCameraEnabled) ||
+      matchedParticipants.find((p) => p.isMicrophoneEnabled) ||
+      matchedParticipants.find((p) => p.metadata) ||
+      matchedParticipants[0];
 
     const isSpeaking = Boolean(
-      lkParticipant?.isSpeaking ||
+      matchedParticipants.some((p) => Boolean(p.isSpeaking)) ||
         member.isSpeaking ||
         speakingId === member.id
     );
@@ -136,13 +175,13 @@ export function LiveKitVideoStage({
     }
 
     const micOn =
-      lkParticipant !== undefined
-        ? lkParticipant.isMicrophoneEnabled
+      matchedParticipants.length > 0
+        ? matchedParticipants.some((p) => Boolean(p.isMicrophoneEnabled))
         : member.micOn;
 
     const cameraOn =
-      lkParticipant !== undefined
-        ? lkParticipant.isCameraEnabled
+      matchedParticipants.length > 0
+        ? matchedParticipants.some((p) => Boolean(p.isCameraEnabled))
         : member.cameraOn;
 
     const isTitleVisible =
@@ -167,54 +206,62 @@ export function LiveKitVideoStage({
   });
 
   // Bổ sung ngay các LiveKit participants chưa có trong Socket.io `members` (khắc phục "có tiếng nhưng chưa hiện khung camera")
-  // Đồng thời bỏ qua các userId vừa rời phòng (hiddenUserIds) để không dựng lại ô video "ma" khi WebRTC chưa timeout xong
+  // Gom theo baseId để nhiều thiết bị cùng user không tạo 2 ô trùng lặp và luôn ưu tiên track camera đang bật.
   const hiddenSet = useMemo(
     () => new Set((hiddenUserIds || []).map((id) => String(id))),
     [hiddenUserIds]
   );
-  const liveKitOnlyMembers = participants
-    .filter((p) => {
-      if (!p?.identity || matchedLkIdentities.has(String(p.identity))) return false;
-      let metaUid = "";
-      if (p.metadata) {
-        try {
-          metaUid = JSON.parse(p.metadata)?.userId || "";
-        } catch (_) {}
-      }
-      const baseId = String(metaUid || p.identity).split("_dev_")[0];
-      return !hiddenSet.has(baseId);
-    })
-    .map((p) => {
-      let lkMetadata = null;
-      if (p.metadata) {
-        try {
-          lkMetadata = JSON.parse(p.metadata);
-        } catch (_) {}
-      }
-      const baseId = String(lkMetadata?.userId || p.identity).split("_dev_")[0];
-      const camTrack = cameraTracks.find(
-        (t) =>
-          String(t.participant.identity) === String(p.identity) ||
-          String(t.participant.identity) === baseId ||
-          String(t.participant.identity).startsWith(`${baseId}_dev_`)
+  const lkGroupsByBaseId = new Map();
+  for (const p of participants) {
+    if (!p?.identity || matchedLkIdentities.has(String(p.identity))) continue;
+    const baseId = getParticipantBaseId(p);
+    if (!baseId || hiddenSet.has(baseId)) continue;
+    if (!lkGroupsByBaseId.has(baseId)) {
+      lkGroupsByBaseId.set(baseId, []);
+    }
+    lkGroupsByBaseId.get(baseId).push(p);
+  }
+
+  const liveKitOnlyMembers = Array.from(lkGroupsByBaseId.entries()).map(([baseId, group]) => {
+    const groupIdentities = new Set(group.map((p) => String(p.identity || "")));
+    const metaSource =
+      group.find((p) => p.isCameraEnabled && p.metadata) ||
+      group.find((p) => p.metadata) ||
+      group[0];
+    let lkMetadata = null;
+    if (metaSource?.metadata) {
+      try {
+        lkMetadata = JSON.parse(metaSource.metadata);
+      } catch (_) {}
+    }
+    const groupTracks = cameraTracks.filter((t) => {
+      const tid = String(t.participant?.identity || "");
+      const tBase = getParticipantBaseId(t.participant);
+      return (
+        groupIdentities.has(tid) ||
+        (tBase && tBase === baseId) ||
+        tid === baseId ||
+        tid.startsWith(`${baseId}_dev_`)
       );
-      return {
-        id: baseId,
-        name: p.name || "Thành viên",
-        avatar: lkMetadata?.avatar || "",
-        isHost: false,
-        isYou: Boolean(p.isLocal),
-        isPro: Boolean(lkMetadata?.isPro),
-        equippedTitle: lkMetadata?.equippedTitle || "Nhập môn học giả",
-        isTitleVisible: lkMetadata?.isTitleVisible !== undefined ? lkMetadata.isTitleVisible : true,
-        isHandRaised: false,
-        focusStatus: null,
-        micOn: Boolean(p.isMicrophoneEnabled),
-        cameraOn: Boolean(p.isCameraEnabled),
-        trackRef: camTrack,
-        isSpeaking: Boolean(p.isSpeaking),
-      };
     });
+    const camTrack = pickActiveCameraTrack(groupTracks);
+    return {
+      id: baseId,
+      name: metaSource?.name || group[0]?.name || "Thành viên",
+      avatar: lkMetadata?.avatar || "",
+      isHost: false,
+      isYou: group.some((p) => Boolean(p.isLocal)),
+      isPro: Boolean(lkMetadata?.isPro),
+      equippedTitle: lkMetadata?.equippedTitle || "Nhập môn học giả",
+      isTitleVisible: lkMetadata?.isTitleVisible !== undefined ? lkMetadata.isTitleVisible : true,
+      isHandRaised: false,
+      focusStatus: null,
+      micOn: group.some((p) => Boolean(p.isMicrophoneEnabled)),
+      cameraOn: group.some((p) => Boolean(p.isCameraEnabled)),
+      trackRef: camTrack,
+      isSpeaking: group.some((p) => Boolean(p.isSpeaking)),
+    };
+  });
 
   const enrichedMembers = [...enrichedFromSocket, ...liveKitOnlyMembers];
 
