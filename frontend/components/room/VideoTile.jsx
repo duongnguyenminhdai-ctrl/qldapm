@@ -42,6 +42,10 @@ export function VideoTile({
   const isVideoActive = Boolean(
     hasLiveTrack && (member?.cameraOn || member?.trackRef?.publication?.track)
   );
+  const shouldMirror =
+    member?.isLocalCamera !== undefined
+      ? Boolean(member.isLocalCamera)
+      : Boolean(member?.isYou);
 
   return (
     <div
@@ -99,9 +103,9 @@ export function VideoTile({
             trackRef={member.trackRef}
             className={cn(
               "h-full w-full object-cover",
-              member.isYou && "-scale-x-100"
+              shouldMirror && "-scale-x-100"
             )}
-            style={member.isYou ? { transform: "scaleX(-1)" } : undefined}
+            style={shouldMirror ? { transform: "scaleX(-1)" } : undefined}
           />
         ) : (
           <div className={cn("flex flex-col items-center text-[#6B5E53] dark:text-[#a89b8d]", compact ? "gap-1" : "gap-2")}>
@@ -176,6 +180,7 @@ export function VideoTile({
             >
               {member.name}
               {member.isYou ? " (Bạn)" : ""}
+              {member.deviceLabel ? ` • ${member.deviceLabel}` : ""}
             </p>
             {member.isHost ? (
               <p

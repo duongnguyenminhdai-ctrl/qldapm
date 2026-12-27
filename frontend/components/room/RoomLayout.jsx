@@ -30,6 +30,8 @@ import {
   ArrowLeft,
   MoreVertical,
   LayoutGrid,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ICON_STROKE } from "@/lib/constants";
@@ -771,6 +773,13 @@ export default function RoomLayout({ roomCode, initialRoom }) {
   const [deviceConflictData, setDeviceConflictData] = useState(null);
   const [isForceEvicted, setIsForceEvicted] = useState(false);
   const [evictedReason, setEvictedReason] = useState("");
+  // Chế độ thiết bị phụ (Companion Mode chuẩn Google Meet): tự tắt loa & mic khi đồng thời tham gia
+  const [isCompanionMode, setIsCompanionMode] = useState(false);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
+  // Chỉ kết nối LiveKit sau khi join-room xác nhận không xung đột (hoặc người dùng đã chọn chế độ)
+  const [livekitJoinMode, setLivekitJoinMode] = useState(null); // null | "single" | "multi"
+  const isMultiDeviceRef = useRef(false);
+  const fetchedLivekitModeRef = useRef(null);
 
   // Quản lý trạng thái Giơ tay phát biểu & Thả cảm xúc nổi
   const [isHandRaised, setIsHandRaised] = useState(false);
@@ -935,13 +944,26 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
   const speakingId = members.find((m) => m.isSpeaking)?.id ?? null;
 
-  // Lấy LiveKit Token từ backend khi vào phòng
+  // Lấy LiveKit Token từ backend sau khi join-room xác nhận không xung đột (tránh kick thiết bị 1 sớm)
   useEffect(() => {
+    if (!roomCode || !livekitJoinMode || deviceConflictData || isForceEvicted) {
+      return;
+    }
+    const modeKey = `${roomCode}:${livekitJoinMode}`;
+    if (fetchedLivekitModeRef.current === modeKey) {
+      return;
+    }
+
     let isMounted = true;
     const fetchToken = async () => {
       try {
-        const res = await livekitApi.getToken(roomCode, currentUser?.name);
+        const res = await livekitApi.getToken(
+          roomCode,
+          currentUser?.name,
+          livekitJoinMode === "multi"
+        );
         if (isMounted && res?.token) {
+          fetchedLivekitModeRef.current = modeKey;
           setLivekitToken(res.token);
           if (res.livekitUrl) setLivekitUrl(res.livekitUrl);
         }
@@ -950,13 +972,11 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       }
     };
 
-    if (roomCode) {
-      fetchToken();
-    }
+    fetchToken();
     return () => {
       isMounted = false;
     };
-  }, [roomCode, currentUser?.name]);
+  }, [roomCode, currentUser?.name, livekitJoinMode, deviceConflictData, isForceEvicted]);
 
   // Thiết lập kết nối Socket.io và lắng nghe events
   useEffect(() => {
@@ -1080,7 +1100,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
         socket.emit("user:authenticate", { userId: uId, token: getAuthToken() });
       }
 
-      const allowMultiDevice = Boolean(options?.allowMultiDevice);
+      const allowMultiDevice = Boolean(options?.allowMultiDevice || isMultiDeviceRef.current);
       const tabId = getTabSessionId();
 
       socket.emit(
@@ -1105,6 +1125,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           if (res?.deviceConflict || res?.code === "DEVICE_CONFLICT") {
             setDeviceConflictData(res);
             return;
+          }
+          if (res?.success) {
+            setLivekitJoinMode((prev) => prev || (allowMultiDevice ? "multi" : "single"));
           }
           if (res?.success && res?.participants) {
             handleSync(res.participants, res.hostId, res.titleVisibility, res.raisedHands, res.focusStatuses);
@@ -2654,6 +2677,8 @@ export default function RoomLayout({ roomCode, initialRoom }) {
 
   // Xử lý xác nhận chuyển phiên học sang thiết bị này (Google Meet: Chuyển qua thiết bị này)
   const handleConfirmSwitchDevice = useCallback(() => {
+    isMultiDeviceRef.current = false;
+    fetchedLivekitModeRef.current = null;
     const socket = socketRef.current;
     if (socket && socket.connected) {
       const targetRoomCode = roomCode || deviceConflictData?.targetRoomCode || deviceConflictData?.currentRoomCode;
@@ -2682,19 +2707,21 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     const targetRoomCode = roomCode || deviceConflictData?.targetRoomCode || deviceConflictData?.currentRoomCode;
     const targetRoomId = room?._id || deviceConflictData?.targetRoomId || deviceConflictData?.currentRoomId || targetRoomCode;
 
-    // 1. Lấy LiveKit Token mới có cờ isMultiDevice=true để LiveKit Server không kick phiên của thiết bị cũ
-    try {
-      const userDoc = getStoredUser() || currentUser;
-      const res = await livekitApi.getToken(targetRoomCode, userDoc?.name, true);
-      if (res?.token) {
-        setLivekitToken(res.token);
-        if (res.livekitUrl) setLivekitUrl(res.livekitUrl);
-      }
-    } catch (err) {
-      console.warn("[MultiDevice] Không thể lấy token LiveKit đa thiết bị:", err);
-    }
+    isMultiDeviceRef.current = true;
+    fetchedLivekitModeRef.current = null;
 
-    // 2. Thông báo cho Socket backend biết đây là kết nối thiết bị đồng thời
+    // Bật chế độ Companion Mode (chống vọng/hú âm giống Google Meet): tự tắt loa & mic trên thiết bị thứ 2
+    setIsCompanionMode(true);
+    setIsSpeakerMuted(true);
+    forceMuteActionRef.current?.();
+    addToast({
+      key: "companion_mode_audio",
+      type: "info",
+      title: "Chế độ thiết bị phụ (Companion)",
+      body: "Đã tự động tắt mic & loa trên thiết bị này để tránh vọng âm. Bạn có thể bật lại loa trên thanh đầu trang.",
+    });
+
+    // Thông báo cho Socket backend biết đây là kết nối thiết bị đồng thời rồi mới kích hoạt LiveKit token đa thiết bị
     const socket = socketRef.current;
     if (socket && socket.connected) {
       socket.emit(
@@ -2708,6 +2735,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
           if (emitJoinRef.current) {
             emitJoinRef.current({ allowMultiDevice: true });
           }
+          setLivekitJoinMode("multi");
         }
       );
     } else {
@@ -2715,8 +2743,9 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       if (emitJoinRef.current) {
         emitJoinRef.current({ allowMultiDevice: true });
       }
+      setLivekitJoinMode("multi");
     }
-  }, [room, deviceConflictData, roomCode, currentUser]);
+  }, [room, deviceConflictData, roomCode, addToast]);
 
   const handleCancelSwitchDevice = useCallback(() => {
     setDeviceConflictData(null);
@@ -2828,7 +2857,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
     <LiveKitRoom
       token={livekitToken}
       serverUrl={livekitUrl}
-      connect={Boolean(livekitToken && livekitUrl)}
+      connect={Boolean(livekitToken && livekitUrl && !deviceConflictData && !isForceEvicted)}
       options={livekitRoomOptions}
       onDisconnected={(reason) => {
         console.log("[LiveKit] Ngat ket noi:", reason);
@@ -2838,7 +2867,7 @@ export default function RoomLayout({ roomCode, initialRoom }) {
       data-lk-theme="default"
       suppressHydrationWarning={true}
     >
-      <RoomAudioRenderer />
+      {!isSpeakerMuted && <RoomAudioRenderer />}
       <LiveKitRemoteMuteController
         onRegisterMuteHandler={(fn) => {
           forceMuteActionRef.current = fn;
@@ -2968,6 +2997,40 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                 <>
                   <Unlock className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
                   <span className="hidden sm:inline">Khóa phòng</span>
+                </>
+              )}
+            </Button>
+          )}
+
+          {/* Nút bật/tắt loa nhanh khi đang ở chế độ thiết bị phụ (Companion Mode) */}
+          {isCompanionMode && (
+            <Button
+              variant={isSpeakerMuted ? "outline" : "secondary"}
+              size="sm"
+              type="button"
+              onClick={() => setIsSpeakerMuted((prev) => !prev)}
+              id="btn-toggle-companion-audio"
+              className={cn(
+                "gap-1.5 text-xs transition-colors",
+                isSpeakerMuted
+                  ? "border-amber-600/45 bg-amber-500/15 text-amber-900 hover:bg-amber-500/25 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200 dark:hover:bg-amber-900/45"
+                  : "border-[#CFC3AE] bg-[#F2EDE2]/75 text-[#2E2620] hover:bg-[#E3DCCD] dark:border-[#3a3128] dark:bg-[#201b18] dark:text-[#d8c8b4] dark:hover:text-[#f5ede3]"
+              )}
+              title={
+                isSpeakerMuted
+                  ? "Đang tắt loa trên thiết bị phụ để chống vọng âm. Bấm để bật loa"
+                  : "Đang bật loa trên thiết bị phụ. Bấm để tắt loa chống vọng âm"
+              }
+            >
+              {isSpeakerMuted ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
+                  <span className="hidden sm:inline">Loa: Tắt (Phụ)</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-[#8B622D] dark:text-[#c3a47b]" />
+                  <span className="hidden sm:inline">Loa: Bật (Phụ)</span>
                 </>
               )}
             </Button>
@@ -3487,12 +3550,13 @@ export default function RoomLayout({ roomCode, initialRoom }) {
                     onClick={handleConfirmJoinBothDevices}
                     className="w-full py-3.5 px-6 rounded-full bg-[#9C7440] hover:bg-[#8B622D] active:scale-[0.98] text-[#F7F4EC] dark:bg-[#c3a47b] dark:hover:bg-[#d6b88f] dark:text-[#161311] font-medium text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-[#9C7440]/20 dark:shadow-[#c3a47b]/20"
                     id="btn-confirm-join-multi-device"
+                    title="Tham gia thêm trên thiết bị này (tự tắt mic & loa tránh vọng âm như Google Meet Companion)"
                   >
                     <Video className="w-5 h-5 fill-current" />
                     <span className="font-semibold tracking-tight">Đồng thời tham gia tại đây</span>
                   </button>
                   <p className="text-[11px] text-center text-[#6B5E53] dark:text-[#a89b8d] leading-tight">
-                    2 thiết bị dùng 1 tài khoản, hiển thị là 1 user và cùng tham gia cuộc họp
+                    Tự tắt mic & loa tránh vọng âm; 2 camera cùng bật sẽ hiện thành 2 ô riêng
                   </p>
                 </div>
 

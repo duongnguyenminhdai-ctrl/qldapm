@@ -119,9 +119,28 @@ export function LiveKitVideoStage({
     tracks.find((t) => t.participant?.isCameraEnabled) ||
     tracks[0];
 
+  const getActiveCameraTracksByDevice = (tracks) => {
+    const byIdentity = new Map();
+    for (const t of tracks) {
+      const pub = t?.publication;
+      const p = t?.participant;
+      const id = String(p?.identity || "");
+      if (!id || !p?.isCameraEnabled || !pub || pub.isMuted) continue;
+      if (!pub.track && pub.isSubscribed === false) continue;
+      if (!byIdentity.has(id) || (pub.track && !byIdentity.get(id)?.publication?.track)) {
+        byIdentity.set(id, t);
+      }
+    }
+    return Array.from(byIdentity.values()).sort((a, b) => {
+      if (a.participant?.isLocal && !b.participant?.isLocal) return -1;
+      if (!a.participant?.isLocal && b.participant?.isLocal) return 1;
+      return 0;
+    });
+  };
+
   const matchedLkIdentities = new Set();
 
-  const enrichedFromSocket = members.map((member) => {
+  const enrichedFromSocket = members.flatMap((member) => {
     const memberIdStr = String(member.id || "");
     const matchedParticipants = participants.filter((p) => {
       const pId = String(p.identity || "");
@@ -153,7 +172,8 @@ export function LiveKitVideoStage({
         tid.startsWith(`${memberIdStr}_dev_`)
       );
     });
-    const camTrack = pickActiveCameraTrack(matchedCameraTracks);
+    const activeCamTracks = getActiveCameraTracksByDevice(matchedCameraTracks);
+    const camTrack = activeCamTracks[0] || pickActiveCameraTrack(matchedCameraTracks);
 
     const lkParticipant =
       matchedParticipants.find((p) => p.isCameraEnabled) ||
@@ -161,18 +181,55 @@ export function LiveKitVideoStage({
       matchedParticipants.find((p) => p.metadata) ||
       matchedParticipants[0];
 
-    const isSpeaking = Boolean(
-      matchedParticipants.some((p) => Boolean(p.isSpeaking)) ||
-        member.isSpeaking ||
-        speakingId === member.id
-    );
-
     let lkMetadata = null;
     if (lkParticipant?.metadata) {
       try {
         lkMetadata = JSON.parse(lkParticipant.metadata);
       } catch (_) {}
     }
+
+    const isTitleVisible =
+      member.isTitleVisible !== undefined
+        ? member.isTitleVisible
+        : lkMetadata?.isTitleVisible !== undefined
+          ? lkMetadata.isTitleVisible
+          : true;
+
+    const equippedTitle =
+      member.equippedTitle ||
+      lkMetadata?.equippedTitle ||
+      "Nhập môn học giả";
+
+    // Google Meet style: nếu >= 2 thiết bị cùng 1 user ĐỒNG THỜI bật camera -> hiển thị thành các ô video riêng
+    if (activeCamTracks.length >= 2) {
+      return activeCamTracks.map((trackRef, idx) => {
+        const p = trackRef.participant;
+        const isExtra = idx > 0;
+        const pId = String(p?.identity || idx + 1);
+        return {
+          ...member,
+          id: isExtra ? `${member.id}__cam_${pId}` : member.id,
+          baseUserId: member.id,
+          isExtraCameraTile: isExtra,
+          deviceLabel: isExtra ? `Thiết bị ${idx + 1}` : "",
+          isLocalCamera: Boolean(p?.isLocal),
+          isTitleVisible,
+          equippedTitle,
+          micOn: Boolean(p?.isMicrophoneEnabled),
+          cameraOn: true,
+          trackRef,
+          isSpeaking: Boolean(
+            p?.isSpeaking || (!isExtra && (member.isSpeaking || speakingId === member.id))
+          ),
+        };
+      });
+    }
+
+    const isSpeaking = Boolean(
+      matchedParticipants.some((p) => Boolean(p.isSpeaking)) ||
+        member.isSpeaking ||
+        speakingId === member.id
+    );
 
     const micOn =
       matchedParticipants.length > 0
@@ -184,29 +241,25 @@ export function LiveKitVideoStage({
         ? matchedParticipants.some((p) => Boolean(p.isCameraEnabled))
         : member.cameraOn;
 
-    const isTitleVisible =
-      member.isTitleVisible !== undefined
-        ? member.isTitleVisible
-        : lkMetadata?.isTitleVisible !== undefined
-          ? lkMetadata.isTitleVisible
-          : true;
-
-    return {
-      ...member,
-      isTitleVisible,
-      equippedTitle:
-        member.equippedTitle ||
-        lkMetadata?.equippedTitle ||
-        "Nhập môn học giả",
-      micOn,
-      cameraOn,
-      trackRef: camTrack,
-      isSpeaking,
-    };
+    return [
+      {
+        ...member,
+        baseUserId: member.id,
+        isExtraCameraTile: false,
+        deviceLabel: "",
+        isLocalCamera: Boolean(camTrack?.participant?.isLocal),
+        isTitleVisible,
+        equippedTitle,
+        micOn,
+        cameraOn,
+        trackRef: camTrack,
+        isSpeaking,
+      },
+    ];
   });
 
   // Bổ sung ngay các LiveKit participants chưa có trong Socket.io `members` (khắc phục "có tiếng nhưng chưa hiện khung camera")
-  // Gom theo baseId để nhiều thiết bị cùng user không tạo 2 ô trùng lặp và luôn ưu tiên track camera đang bật.
+  // Gom theo baseId: 0–1 cam thì gộp 1 ô ưu tiên luồng đang bật, >=2 cam thì tách ô như Google Meet.
   const hiddenSet = useMemo(
     () => new Set((hiddenUserIds || []).map((id) => String(id))),
     [hiddenUserIds]
@@ -222,7 +275,7 @@ export function LiveKitVideoStage({
     lkGroupsByBaseId.get(baseId).push(p);
   }
 
-  const liveKitOnlyMembers = Array.from(lkGroupsByBaseId.entries()).map(([baseId, group]) => {
+  const liveKitOnlyMembers = Array.from(lkGroupsByBaseId.entries()).flatMap(([baseId, group]) => {
     const groupIdentities = new Set(group.map((p) => String(p.identity || "")));
     const metaSource =
       group.find((p) => p.isCameraEnabled && p.metadata) ||
@@ -244,9 +297,8 @@ export function LiveKitVideoStage({
         tid.startsWith(`${baseId}_dev_`)
       );
     });
-    const camTrack = pickActiveCameraTrack(groupTracks);
-    return {
-      id: baseId,
+    const activeCamTracks = getActiveCameraTracksByDevice(groupTracks);
+    const baseInfo = {
       name: metaSource?.name || group[0]?.name || "Thành viên",
       avatar: lkMetadata?.avatar || "",
       isHost: false,
@@ -256,11 +308,43 @@ export function LiveKitVideoStage({
       isTitleVisible: lkMetadata?.isTitleVisible !== undefined ? lkMetadata.isTitleVisible : true,
       isHandRaised: false,
       focusStatus: null,
-      micOn: group.some((p) => Boolean(p.isMicrophoneEnabled)),
-      cameraOn: group.some((p) => Boolean(p.isCameraEnabled)),
-      trackRef: camTrack,
-      isSpeaking: group.some((p) => Boolean(p.isSpeaking)),
     };
+
+    if (activeCamTracks.length >= 2) {
+      return activeCamTracks.map((trackRef, idx) => {
+        const p = trackRef.participant;
+        const isExtra = idx > 0;
+        const pId = String(p?.identity || idx + 1);
+        return {
+          ...baseInfo,
+          id: isExtra ? `${baseId}__cam_${pId}` : baseId,
+          baseUserId: baseId,
+          isExtraCameraTile: isExtra,
+          deviceLabel: isExtra ? `Thiết bị ${idx + 1}` : "",
+          isLocalCamera: Boolean(p?.isLocal),
+          micOn: Boolean(p?.isMicrophoneEnabled),
+          cameraOn: true,
+          trackRef,
+          isSpeaking: Boolean(p?.isSpeaking),
+        };
+      });
+    }
+
+    const camTrack = activeCamTracks[0] || pickActiveCameraTrack(groupTracks);
+    return [
+      {
+        ...baseInfo,
+        id: baseId,
+        baseUserId: baseId,
+        isExtraCameraTile: false,
+        deviceLabel: "",
+        isLocalCamera: Boolean(camTrack?.participant?.isLocal),
+        micOn: group.some((p) => Boolean(p.isMicrophoneEnabled)),
+        cameraOn: group.some((p) => Boolean(p.isCameraEnabled)),
+        trackRef: camTrack,
+        isSpeaking: group.some((p) => Boolean(p.isSpeaking)),
+      },
+    ];
   });
 
   const enrichedMembers = [...enrichedFromSocket, ...liveKitOnlyMembers];
@@ -284,14 +368,15 @@ export function LiveKitVideoStage({
       const idKey = m.id ? String(m.id) : "";
       const nameKey = m.name ? String(m.name).trim().toLowerCase() : "";
       const trackSid = m.trackRef?.publication?.trackSid || m.trackRef?.track?.sid || null;
+      const isExtraCam = Boolean(m.isExtraCameraTile);
 
       if (idKey && seenIds.has(idKey)) continue;
       if (trackSid && seenTracks.has(trackSid)) continue;
-      if (nameKey && seenNames.has(nameKey) && !m.isYou) continue;
+      if (!isExtraCam && nameKey && seenNames.has(nameKey) && !m.isYou) continue;
 
       if (idKey) seenIds.add(idKey);
       if (trackSid) seenTracks.add(trackSid);
-      if (nameKey && !m.isYou) seenNames.add(nameKey);
+      if (!isExtraCam && nameKey && !m.isYou) seenNames.add(nameKey);
       list.push(m);
     }
     return list;
