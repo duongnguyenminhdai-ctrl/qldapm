@@ -42,6 +42,25 @@ export function TranscriptionOverlay({
   const [isCopied, setIsCopied] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [speechStatus, setSpeechStatus] = useState({ mode: "idle", error: null });
+
+  // Reset trạng thái đóng khi người dùng bật lại chép lời
+  useEffect(() => {
+    if (isActive) {
+      setIsDismissed(false);
+    }
+  }, [isActive]);
+
+  // Lắng nghe trạng thái nhận diện giọng nói từ LiveKitSpeechBridge
+  useEffect(() => {
+    const handleSpeechStatus = (e) => {
+      if (e?.detail) {
+        setSpeechStatus(e.detail);
+      }
+    };
+    window.addEventListener("vsr:speech-status", handleSpeechStatus);
+    return () => window.removeEventListener("vsr:speech-status", handleSpeechStatus);
+  }, []);
 
   // Trạng thái tóm tắt buổi học bằng Gemini AI
   const [isSummarizing, setIsSummarizing] = useState(false);
@@ -458,7 +477,11 @@ export function TranscriptionOverlay({
                 <p className="italic text-[11px]">
                   {isSessionEnded
                     ? "Không có bản chép lời nào được ghi lại."
-                    : "Đang lắng nghe phòng học... Bản thân hoặc người khác nói sẽ tự động chép tại đây."}
+                    : speechStatus.mode === "error" && speechStatus.error
+                      ? speechStatus.error
+                      : speechStatus.mode === "gemini-fallback"
+                        ? "Đang lắng nghe qua chế độ dự phòng Gemini AI (cập nhật mỗi 6 giây khi bạn nói)..."
+                        : "Đang lắng nghe phòng học... Hãy bật micro và nói để tự động chép lời tại đây."}
                 </p>
               </div>
             ) : (
@@ -530,7 +553,13 @@ export function TranscriptionOverlay({
             </span>
             <span className="flex items-center gap-1 text-[#8B622D] dark:text-amber-400/80">
               <Sparkles className="h-2.5 w-2.5" />
-              <span>Tích hợp Gemini Flash AI</span>
+              <span>
+                {speechStatus.mode === "gemini-fallback"
+                  ? "Dự phòng Gemini AI (6s)"
+                  : speechStatus.mode === "webspeech"
+                    ? "Web Speech + Gemini AI"
+                    : "Tích hợp Gemini Flash AI"}
+              </span>
             </span>
           </div>
         )}
