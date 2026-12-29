@@ -100,3 +100,9 @@ Realtime phòng học (Pomodoro, Whiteboard, Cờ vua, Chat, `totalStudySeconds`
 ## Kế hoạch kiểm thử và đảm bảo chất lượng (Bước 13 - PTTK HTTT)
 
 * Xem chi tiết chiến lược kim tự tháp kiểm thử, 30 Test Cases (giá trị biên, bảng quyết định, chuyển trạng thái, RBAC), Ma trận truy vết RTM, DoD và kịch bản UAT tại: [BUOC_13_KE_HOACH_KIEM_THU.md](./BUOC_13_KE_HOACH_KIEM_THU.md)
+* Chạy nhanh bộ Unit Test cho các tiện ích lõi của Backend (Node.js built-in test runner, không cần MongoDB):
+
+```bash
+cd backend
+npm run test:unit
+```
