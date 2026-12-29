@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X, ChevronDown } from "lucide-react";
+import { Check, X, ChevronDown, PencilLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -11,7 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 
 export const FOCUS_STATUS_PRESETS = [
   { id: "code", icon: "💻", label: "Đang code" },
@@ -19,6 +18,9 @@ export const FOCUS_STATUS_PRESETS = [
   { id: "lecture", icon: "🎧", label: "Đang nghe giảng" },
   { id: "afk", icon: "☕", label: "Tạm vắng (AFK)" },
 ];
+
+export const FOCUS_STATUS_CUSTOM_ICONS = ["🎯", "✍️", "📚", "🧠", "⚡", "🎵"];
+const MAX_CUSTOM_STATUS_LENGTH = 30;
 
 /**
  * Capsule badge nhỏ xinh hiển thị trạng thái tập trung
@@ -43,7 +45,7 @@ export function FocusStatusBadge({ status, className, overVideo = false }) {
 }
 
 /**
- * Popover chọn trạng thái tập trung cá nhân
+ * Popover chọn trạng thái tập trung cá nhân (hỗ trợ preset & nhập tùy chỉnh)
  */
 export function FocusStatusSelector({
   currentStatus,
@@ -51,22 +53,54 @@ export function FocusStatusSelector({
   className,
 }) {
   const [open, setOpen] = useState(false);
+  const [customIcon, setCustomIcon] = useState(FOCUS_STATUS_CUSTOM_ICONS[0]);
+  const [customLabel, setCustomLabel] = useState("");
+
+  const handleOpenChange = (nextOpen) => {
+    setOpen(nextOpen);
+    if (nextOpen) {
+      const isExistingPreset =
+        currentStatus &&
+        FOCUS_STATUS_PRESETS.some((p) => p.label === currentStatus.label);
+      if (currentStatus && !isExistingPreset) {
+        setCustomIcon(currentStatus.icon || FOCUS_STATUS_CUSTOM_ICONS[0]);
+        setCustomLabel(currentStatus.label || "");
+      } else {
+        setCustomLabel("");
+      }
+    }
+  };
 
   const handleSelect = (preset) => {
     onSelectStatus(preset);
     setOpen(false);
   };
 
+  const handleSubmitCustom = (e) => {
+    e.preventDefault();
+    const trimmed = customLabel.trim().slice(0, MAX_CUSTOM_STATUS_LENGTH);
+    if (!trimmed) return;
+    onSelectStatus({
+      id: "custom",
+      icon: customIcon || FOCUS_STATUS_CUSTOM_ICONS[0],
+      label: trimmed,
+    });
+    setOpen(false);
+  };
+
   const handleClear = () => {
     onSelectStatus(null);
+    setCustomLabel("");
     setOpen(false);
   };
 
   const isPresetActive = (preset) =>
     currentStatus && currentStatus.label === preset.label;
 
+  const trimmedCustomLength = customLabel.trim().length;
+
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu open={open} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -98,7 +132,7 @@ export function FocusStatusSelector({
       <DropdownMenuContent
         align="start"
         sideOffset={6}
-        className="w-52 p-1.5 border-[#D4C9B6] bg-[#F2EDE2] dark:bg-[#1c1815] dark:border-[#3a3128] backdrop-blur-md shadow-xl"
+        className="w-60 p-1.5 border-[#D4C9B6] bg-[#F2EDE2] dark:bg-[#1c1815] dark:border-[#3a3128] backdrop-blur-md shadow-xl"
       >
         <DropdownMenuLabel className="px-2 py-1 text-[11px] font-semibold text-[#6B5E53] dark:text-[#75695e] uppercase tracking-wider">
           Trạng thái tập trung
@@ -130,6 +164,65 @@ export function FocusStatusSelector({
             );
           })}
         </div>
+
+        <DropdownMenuSeparator className="bg-[#D4C9B6] dark:bg-[#2d2620]" />
+
+        <form
+          onSubmit={handleSubmitCustom}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") e.stopPropagation();
+          }}
+          className="px-1.5 py-1.5 space-y-2"
+        >
+          <div className="flex items-center justify-between text-[10px] font-medium text-[#6B5E53] dark:text-[#8c7f72]">
+            <span className="inline-flex items-center gap-1">
+              <PencilLine className="h-3 w-3" />
+              Trạng thái tùy chỉnh
+            </span>
+            <span className="font-mono tabular-nums">
+              {trimmedCustomLength}/{MAX_CUSTOM_STATUS_LENGTH}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {FOCUS_STATUS_CUSTOM_ICONS.map((icon) => (
+              <button
+                key={icon}
+                type="button"
+                onClick={() => setCustomIcon(icon)}
+                aria-label={`Chọn biểu tượng ${icon}`}
+                className={cn(
+                  "flex h-6 w-6 items-center justify-center rounded-md text-xs transition",
+                  customIcon === icon
+                    ? "bg-[#E3DCCD] ring-1 ring-[#9C7440]/60 dark:bg-[#2d2620] dark:ring-[#c3a47b]/60"
+                    : "hover:bg-[#E7E0D2] dark:hover:bg-[#26201c]"
+                )}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={customLabel}
+              onChange={(e) => setCustomLabel(e.target.value)}
+              maxLength={MAX_CUSTOM_STATUS_LENGTH}
+              placeholder="VD: Ôn thi giữa kỳ..."
+              aria-label="Nhập trạng thái tập trung tùy chỉnh"
+              className="min-w-0 flex-1 rounded-lg border border-[#CFC3AE] bg-[#FAF7F1] px-2 py-1 text-xs text-[#2E2620] placeholder:text-[#8A7D70] focus:border-[#9C7440] focus:outline-none dark:border-[#3a3128] dark:bg-[#14110f] dark:text-[#f5ede3] dark:placeholder:text-[#6f6358] dark:focus:border-[#c3a47b]"
+            />
+            <button
+              type="submit"
+              disabled={trimmedCustomLength === 0}
+              title="Lưu trạng thái tùy chỉnh"
+              className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-[#9C7440] px-2 text-xs font-medium text-[#FAF7F1] transition hover:bg-[#866235] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#c3a47b] dark:text-[#1c1815] dark:hover:bg-[#d4b68d]"
+            >
+              <Check className="h-3.5 w-3.5" strokeWidth={2.3} />
+            </button>
+          </div>
+        </form>
 
         {currentStatus && (
           <>
