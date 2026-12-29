@@ -39,3 +39,25 @@ Cấu trúc trả về mô tả các khóa quan sát được trong controller. 
 2. Nếu đổi schema, kiểm tra thuộc tính của phần tử mảng, chỉ mục duy nhất có điều kiện, dữ liệu cũ và trường thời gian. Cần đối chiếu môi trường cụ thể để xác nhận chỉ mục nào đang tồn tại.
 3. Nếu đổi sự kiện, kiểm tra bên gửi, bên nhận, quyền và thao tác gỡ listener. Đối chiếu cả các sự kiện phát từ REST controller.
 4. Trước khi ghi kết quả kiểm thử, lưu phiên bản, môi trường và bằng chứng đã loại thông tin nhạy cảm. Tách kết quả kiểm tra tài liệu khỏi kết quả chạy hệ thống.
+
+## Tra cứu theo luồng nghiệp vụ
+
+Các tài liệu bổ sung đối chiếu với [mốc tích hợp 0d4de82](https://github.com/duongnguyenminhdai-ctrl/qldapm/tree/0d4de823844070c4d34ada93f52242c48ef0778a). Bảng cũ vẫn dẫn đến 9e27edb để giữ đúng số dòng nguồn. Các mẫu JSON dùng dữ liệu minh họa, có thể lược bớt trường trong phản hồi.
+
+| Nghiệp vụ | Giao tiếp HTTP | Trình tự xử lý | Kịch bản liên quan |
+|---|---|---|---|
+| Đăng ký | [Gửi mã và xác nhận](./examples/REGISTRATION.md) | [Mã OTP dùng một lần](./sequences/REGISTRATION.mmd) | A-01 đến A-07 |
+| Đổi mật khẩu và khóa phiên | [Quản trị tài khoản](./examples/ADMIN.md) | [Thu hồi theo phiên bản JWT](./sequences/SESSION_REVOCATION.mmd) | A-13 và M-07 |
+| Chia sẻ tài liệu | [Quyền đọc và ghi tệp](./examples/ROOM_FILES.md) | [Lưu tệp và phát sự kiện](./sequences/ROOM_FILES.mmd) | R-03 đến R-05 |
+| Thanh toán | [URL thanh toán, Return và IPN](./examples/PAYMENT.md) | [Đồng bộ hai kênh](./VNPAY.mmd) | P-02 đến P-15 |
+| Xét duyệt | [Danh mục phòng học](./API_ENDPOINTS.md) | [Đăng ký hàng chờ và vào phòng](./ROOM_APPROVAL.mmd) | R-01 và R-06 |
+
+### Ba góc nhìn dữ liệu
+
+- [Truy vấn và chỉ mục](./database/INDEX_QUERIES.md) giúp chọn phép đo khi trang danh sách chậm. Tài liệu phân biệt chỉ mục khai báo với kế hoạch thực thi.
+- [Vòng đời dữ liệu](./database/LIFECYCLE.md) phân biệt lúc mã hết hiệu lực, lúc bản ghi biến mất khỏi giao diện và lúc đủ điều kiện dọn.
+- [Tính nhất quán](./database/CONSISTENCY.md) chỉ ra những bản ghi cần đối chiếu khi trạng thái hiển thị khác với kết quả sau khi tải lại.
+
+### Cách kiểm chứng
+
+Tra mã ca trong [kế hoạch kiểm thử](./TEST_CASES.md). Phần đối chiếu kiểm thử tự động liệt kê lệnh chạy riêng, phạm vi giả lập và các bước còn cần môi trường tích hợp. Với các tệp Mermaid, mở ở trình xem hỗ trợ .mmd. Sơ đồ mô tả thứ tự logic, không biểu thị thời gian phản hồi đo được.
