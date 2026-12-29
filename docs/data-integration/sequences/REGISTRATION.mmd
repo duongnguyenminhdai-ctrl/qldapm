@@ -1,0 +1,40 @@
+sequenceDiagram
+    %% backend/src/controllers/authController.js — registerRequestOtp và registerVerifyOtp
+    autonumber
+    actor U as Người đăng ký
+    participant API as Auth controller
+    participant Mail as Dịch vụ thư
+    participant OTP as OtpVerification
+    participant DB as User
+    U->>API: POST /api/auth/register-request-otp
+    API->>DB: Tra email chuẩn hóa
+    API->>OTP: Kiểm tra thời gian chờ theo email và REGISTER
+    alt Đã có tài khoản hoặc còn trong thời gian chờ
+        API-->>U: 409 hoặc 429
+    else Đủ điều kiện gửi mã
+        API->>Mail: Gửi mã xác minh
+        opt Dịch vụ thư chấp nhận
+            API->>OTP: Xóa mã REGISTER cũ, lưu mã băm và dữ liệu tạm
+            API-->>U: 200 và email
+        end
+    end
+    Note over U,OTP: Bước sau chỉ diễn ra khi có phiên xác minh
+    U->>API: POST /api/auth/register-verify-otp
+    API->>OTP: Giữ lượt thử khi còn hạn và còn lượt
+    alt Không có phiên hợp lệ hoặc mã sai
+        API-->>U: 400
+    else Mã khớp
+        API->>OTP: findOneAndDelete phiên tương ứng
+        alt Yêu cầu khác đã dùng mã
+            API-->>U: 400
+        else Tiêu thụ được mã
+            API->>DB: Kiểm tra lại email
+            alt Email đã được sử dụng
+                API-->>U: 409
+            else Email còn trống
+                API->>DB: Tạo hồ sơ từ dữ liệu đã xác minh
+                API->>OTP: Dọn phiên REGISTER còn lại
+                API-->>U: 201, hồ sơ và JWT
+            end
+        end
+    end
