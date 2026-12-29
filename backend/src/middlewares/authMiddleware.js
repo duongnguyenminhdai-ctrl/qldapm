@@ -171,6 +171,7 @@ const protect = async (req, res, next) => {
         if (decoded && decoded.id && isWithinGracePeriod) {
           const user = await User.findById(decoded.id);
           if (user) {
+            // Khi cấp lại JWT, vẫn phải đối chiếu phiên bản để tránh khôi phục phiên đã bị thu hồi.
             if ((Number(decoded.tv) || 0) !== (Number(user.tokenVersion) || 0)) {
               return res.status(401).json({
                 success: false,

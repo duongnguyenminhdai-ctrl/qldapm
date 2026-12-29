@@ -121,6 +121,7 @@ function parseVnDateRange(rawStart, rawEnd) {
   const [sy, sm, sd] = effectiveStart.split("-").map(Number);
   const [fy, fm, fd] = effectiveEnd.split("-").map(Number);
   const startUtc = new Date(Date.UTC(sy, sm - 1, sd) - 7 * 3600 * 1000);
+  // Bộ lọc bao gồm cả ngày cuối. Dùng $lt với 0 giờ ngày kế tiếp theo giờ Việt Nam.
   const endExclusiveUtc = new Date(Date.UTC(fy, fm - 1, fd + 1) - 7 * 3600 * 1000);
 
   const daySpan = Math.max(
@@ -911,6 +912,7 @@ const lockUser = async (req, res, next) => {
       });
     }
 
+    // Khi mở khóa, giữ nguyên tokenVersion đã tăng để JWT cấp trước lúc khóa vẫn bị từ chối.
     if (action === "unlock") {
       user.status = "ACTIVE";
       user.isBanned = false;

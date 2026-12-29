@@ -80,6 +80,7 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
       }
     };
 
+    // Cả phòng chờ nhận room:check-approval, nên chỉ chuyển màn hình cho đúng người được duyệt.
     const handleCheckApproval = ({ approvedUserId, roomCode: approvedCode }) => {
       if (
         String(approvedUserId) === String(userId) &&

@@ -714,6 +714,7 @@ const resetPassword = async (req, res, next) => {
       });
     }
 
+    // MongoDB dọn bản ghi hết hạn theo đợt, nên phải kiểm tra expiresAt ngay khi dùng token.
     const validResetRecord = await OtpVerification.findOneAndDelete({
       email: cleanEmail,
       type: "RESET_TOKEN",

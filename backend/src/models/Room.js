@@ -136,6 +136,8 @@ const roomSchema = new mongoose.Schema(
         },
       },
     ],
+    // Danh sách này lưu quyền vào phòng. Người đã được duyệt chỉ xuất hiện
+    // trong participants sau khi thực sự tham gia.
     approvedUsers: [
       {
         type: mongoose.Schema.Types.ObjectId,
