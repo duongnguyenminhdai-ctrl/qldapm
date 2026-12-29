@@ -1,0 +1,29 @@
+flowchart LR
+    subgraph UI["Trình duyệt"]
+        Lobby["WaitingLobby.jsx"]
+        View["RoomLayout.jsx"]
+        Client["lib/socket.js"]
+        Http["lib/api.js"]
+        Lobby --> Client
+        View --> Client
+        View --> Http
+    end
+    subgraph Node["Máy chủ Node.js"]
+        API["Express và middleware"]
+        Hub["Socket.IO · sockets/index.js"]
+        WB["whiteboard.socket.js"]
+        Cache["Map trong tiến trình<br/>roomStates và bộ đếm"]
+        Lk["livekit.controller.js"]
+        API --> Lk
+        Hub --> WB
+        Hub <--> Cache
+        API -->|"Thông báo cập nhật"| Hub
+    end
+    Mongo[("MongoDB")]
+    Media["LiveKit"]
+    Http <-->|"HTTP và Bearer"| API
+    Client <-->|"Kết nối và sự kiện"| Hub
+    API <--> Mongo
+    Hub <-->|"Quyền, phòng và thành viên"| Mongo
+    Lk -->|"Cấp token qua HTTP"| Http
+    View <-->|"Âm thanh, video"| Media

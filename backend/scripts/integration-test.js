@@ -49,6 +49,8 @@ async function apiJson(route, { method = "GET", token = null, body = undefined, 
 }
 
 async function run() {
+  // Kịch bản gọi dropDatabase cả khi khởi tạo lẫn khi dọn dữ liệu.
+  // Kiểm tra hậu tố trước khi kết nối để tránh xóa nhầm cơ sở dữ liệu đang dùng.
   const dbName = MONGO_URI.split("/").pop().split("?")[0];
   if (!dbName.endsWith("_test")) {
     throw new Error(`Refusing to run integration tests against non-test DB "${dbName}"`);
@@ -258,6 +260,7 @@ async function run() {
     });
     assert.strictEqual(adminStatsRes.status, 200);
     assert.strictEqual(adminStatsRes.headers.get("x-correlation-id"), "vsr-ci-trace-001");
+    // Đọc trực tiếp MongoDB để phân biệt đơn EXPIRED với đơn chỉ bị ẩn bởi bộ lọc.
     const staleTx = await Transaction.findOne({ userId: userB._id });
     assert(staleTx, "Stale PENDING transaction must remain in DB for audit");
     assert.strictEqual(staleTx.status, "EXPIRED");
@@ -389,6 +392,8 @@ async function run() {
     socketA.disconnect();
 
     // 9. Full Multi-Client E2E Realtime Suite (Friends, DM + Voice + Reaction + Recall, Room Approval + Chat + Voice + Pin + Reply + Recall + Poll + Settings + Whiteboard + Pomodoro)
+    // Đăng ký trước khi gửi yêu cầu vì sự kiện có thể tới trước phản hồi HTTP.
+    // Nếu nhiều thao tác phát cùng một sự kiện, predicate chọn đúng dữ liệu cần kiểm tra.
     const waitForEvent = (sock, eventName, timeoutMs = 4000, predicate = null) =>
       new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -542,6 +547,7 @@ async function run() {
     assert.strictEqual(bumpedNotif.unreadMessageCount, 3);
     assert.strictEqual(unreadConvPayload.unreadCount, 3);
 
+    // Đối chiếu thứ tự và số tin chưa đọc khi tải lại với sự kiện B vừa nhận.
     const notifsAfterRes = await apiJson("/api/notifications?page=1&limit=10", {
       method: "GET",
       token: freshTokenB,
@@ -596,6 +602,7 @@ async function run() {
     rtA.emit("room:handle-join-request", { roomCode, targetUserId: String(userB._id), action: "APPROVE" });
     await pApprovedB;
 
+    // Sau khi được duyệt, B vẫn phải gọi join-room để trở thành thành viên.
     const joinMemberAck = await new Promise((resolve) => rtB.emit("join-room", { roomCode }, resolve));
     assert.strictEqual(joinMemberAck.success, true);
 
@@ -616,6 +623,7 @@ async function run() {
     });
     await pReplyA;
 
+    // Ngoài ACK cho A, B phải nhận đủ sự kiện thu hồi, bỏ ghim và gỡ thông báo.
     const pRoomRecalledB = waitForEvent(rtB, "chat:message-recalled", 4000, (p) => String(p.messageId) === String(roomMsg.id));
     const pUnpinnedB = waitForEvent(rtB, "chat:item-unpinned");
     const pNotifRemovedB = waitForEvent(rtB, "room:notification-removed");

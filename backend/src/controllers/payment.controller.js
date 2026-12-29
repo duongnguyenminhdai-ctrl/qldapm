@@ -12,6 +12,8 @@ const { ALL_TITLES } = require("../constants/titles");
  */
 async function grantProFromTransaction(updatedTx) {
   const proDays = Number(updatedTx.days) || parseInt(process.env.VNP_PRO_DAYS || "30", 10);
+  // proMonths là số tháng quy đổi. Hạn sử dụng tính theo số ngày của đơn
+  // để việc làm tròn tháng không làm thay đổi thời gian khách đã mua.
   const addedMonths = Math.max(1, Math.round(proDays / 30));
   const durationMs = proDays * 24 * 60 * 60 * 1000;
 
@@ -51,6 +53,8 @@ async function grantProFromTransaction(updatedTx) {
 
   const proExpiresAt = updatedUser?.proExpiresAt || new Date(Date.now() + durationMs);
   const io = getIo?.();
+  // isPro và isVip cùng biểu thị một quyền. Dùng chung proExpiresAt
+  // cho cả hai tên trường để các màn hình hiển thị cùng một hạn sử dụng.
   const vipPayload = {
     isPro: true,
     isVip: true,
@@ -99,6 +103,8 @@ function sortObject(obj) {
   return sorted;
 }
 
+// sortObject đã mã hóa các giá trị và đổi khoảng trắng thành dấu cộng.
+// Ghép trực tiếp để chuỗi gửi trên URL giống hệt chuỗi dùng để ký.
 function buildSignData(sortedObj) {
   return Object.entries(sortedObj)
     .map(([k, v]) => `${k}=${v}`)
@@ -167,6 +173,8 @@ const createPaymentUrl = async (req, res) => {
     let pkgCode = "PRO_1M";
     let pkgDays = 30;
 
+    // Máy khách chỉ chọn mã gói. Nếu mã không khớp gói đang mở bán,
+    // đơn vẫn sử dụng giá và thời hạn của gói mặc định ở trên.
     const { packageCode } = req.body;
     if (packageCode) {
       const selectedPkg = await ServicePackage.findOne({
@@ -184,7 +192,8 @@ const createPaymentUrl = async (req, res) => {
     // Tạo orderId duy nhất: userId_timestamp
     const orderId = `${userId.toString().slice(-6)}_${Date.now()}`;
 
-    // Lưu transaction với trạng thái PENDING
+    // Lưu giá và số ngày tại thời điểm tạo đơn. Nếu quản trị viên sửa gói
+    // trong lúc khách thanh toán, việc đối soát và cộng hạn vẫn dựa trên đơn này.
     await Transaction.create({
       userId,
       orderId,
@@ -321,6 +330,8 @@ const vnpayReturn = async (req, res) => {
         { new: true }
       );
 
+      // Một callback khác có thể đã cập nhật đơn sau lần đọc đầu tiên.
+      // Đọc lại kết quả đã lưu thay vì cấp quyền Pro lần thứ hai.
       if (!updatedTx) {
         const currentTx = await Transaction.findOne({ orderId });
         return res.status(200).json({
@@ -383,6 +394,8 @@ const vnpayReturn = async (req, res) => {
  * Webhook Server-to-Server từ VNPay (chuẩn chính thức VNPay IPN)
  * ========================================================= */
 const vnpayIpn = async (req, res) => {
+  // IPN trả HTTP 200 cho cả lỗi đối soát. VNPay đọc RspCode để biết kết quả
+  // xử lý thông báo. RspCode 00 vẫn có thể đi kèm một đơn thanh toán thất bại.
   try {
     const vnpParams = { ...req.query };
     const secureHash = vnpParams["vnp_SecureHash"];

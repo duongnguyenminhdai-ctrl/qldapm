@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+// Mỗi lượt tham gia gắn thời điểm vào phòng với tài khoản. Các thao tác
+// thêm và loại thành viên đối chiếu userId nên phần tử nhúng không cần _id riêng.
 const participantSchema = new mongoose.Schema(
   {
     userId: {
@@ -50,6 +52,8 @@ const roomSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    // Phòng có thể vẫn hoạt động khi chủ phòng tạm rời đi. Máy chủ dùng
+    // mốc này để tính thời gian vắng mặt và xóa mốc khi chủ phòng quay lại.
     hostLeftAt: {
       type: Date,
       default: null,
@@ -65,6 +69,8 @@ const roomSchema = new mongoose.Schema(
       trim: true,
       maxlength: [500, "Mô tả không được vượt quá 500 ký tự"],
     },
+    // Phòng riêng không xuất hiện trong danh sách công khai. Việc có cần
+    // chủ phòng duyệt khi tham gia hay không do accessType quy định riêng.
     isPrivate: {
       type: Boolean,
       default: false,
@@ -124,6 +130,8 @@ const roomSchema = new mongoose.Schema(
       enum: ["OPEN", "APPROVAL_REQUIRED"],
       default: "OPEN",
     },
+    // Khi kết nối lại, cùng tài khoản có thể gửi yêu cầu bằng socket mới.
+    // Máy chủ đối chiếu pendingMembers.user để tránh thêm trùng người chờ.
     pendingMembers: [
       {
         user: {
@@ -158,7 +166,8 @@ const roomSchema = new mongoose.Schema(
   }
 );
 
-// Compound indexes for public active room queries on Dashboard & Host pending check
+// Hai chỉ mục đầu phục vụ danh sách phòng mới nhất, có hoặc không lọc
+// theo chủ đề. Chỉ mục cuối dùng để tìm phòng đang hoạt động của một chủ phòng.
 roomSchema.index({ isActive: 1, status: 1, isPrivate: 1, createdAt: -1 });
 roomSchema.index({ isActive: 1, status: 1, isPrivate: 1, category: 1, createdAt: -1 });
 roomSchema.index({ hostId: 1, status: 1, isActive: 1 });

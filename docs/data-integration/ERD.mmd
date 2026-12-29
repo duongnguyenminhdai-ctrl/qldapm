@@ -1,0 +1,73 @@
+erDiagram
+    %% Mô hình logic. Các liên kết roomCode và packageCode là đối chiếu nghiệp vụ.
+    User ||--o{ Room : "hostId"
+    User }o--o{ Room : "participants.userId"
+    User }o--o{ Room : "pendingMembers.user"
+    User }o--o{ Room : "approvedUsers va bannedUsers"
+    User }o--o{ User : "friends"
+    User }o--o{ Conversation : "participants"
+    Conversation ||--o{ Message : "conversationId"
+    User ||--o{ Message : "sender"
+    User ||--o{ Notification : "recipient"
+    User o|--o{ Notification : "sender"
+    User o|--o{ RoomFile : "senderId"
+    Room o|..o{ RoomFile : "roomCode"
+    User ||--o{ Transaction : "userId"
+    ServicePackage o|..o{ Transaction : "packageCode"
+    User {
+        ObjectId _id PK
+        String email UK
+        String role
+        String status
+        Number tokenVersion
+    }
+    OtpVerification {
+        ObjectId _id PK
+        String email
+        String type
+        String otpHash
+        Date expiresAt
+    }
+    Room {
+        ObjectId _id PK
+        String roomCode UK
+        ObjectId hostId
+        String accessType
+    }
+    RoomFile {
+        ObjectId _id PK
+        String roomCode
+        ObjectId senderId
+        String fileUrl
+    }
+    Conversation {
+        ObjectId _id PK
+        Boolean isGroup
+        Map unreadCounts
+    }
+    Message {
+        ObjectId _id PK
+        ObjectId conversationId
+        ObjectId sender
+        Boolean isRevoked
+    }
+    Notification {
+        ObjectId _id PK
+        ObjectId recipient
+        ObjectId sender
+        String type
+    }
+    Transaction {
+        ObjectId _id PK
+        ObjectId userId
+        String orderId UK
+        String status
+        Number amount
+        String packageCode
+    }
+    ServicePackage {
+        ObjectId _id PK
+        String code UK
+        Number days
+        Number amount
+    }

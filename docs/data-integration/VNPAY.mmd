@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    participant UI as Trình duyệt
+    participant API as payment.controller
+    participant DB as MongoDB
+    participant Pay as VNPay
+    UI->>API: POST /api/payment/create-payment-url
+    API->>DB: Lưu đơn PENDING, amount và days
+    API-->>UI: paymentUrl và orderId
+    UI->>Pay: Chuyển sang cổng thanh toán
+    par Return qua trình duyệt
+        Pay-->>UI: Trả kết quả
+        UI->>API: GET /api/payment/vnpay-return
+    and IPN nếu cổng gửi thông báo
+        Pay->>API: GET /api/payment/vnpay-ipn
+    end
+    Note over API,DB: Hai đường vào có thể đến khác thứ tự
+    API->>API: Đối chiếu chữ ký và mã điểm bán theo cấu hình
+    API->>DB: Tìm orderId, so sánh số tiền
+    alt Hợp lệ và thanh toán thành công
+        API->>DB: Đổi PENDING hoặc EXPIRED sang SUCCESS có điều kiện
+        opt Chỉ bên cập nhật được đơn
+            API->>DB: Cộng thời hạn Pro cho User
+            API-->>UI: user:pro-updated nếu có Socket.IO
+        end
+    else Cổng báo thất bại trên đơn chờ hợp lệ
+        API->>DB: Đổi PENDING thành FAILED
+    else Đối soát không hợp lệ
+        Note over API: Không cấp quyền Pro
+    end
+    Note over API,DB: Cập nhật đơn và cộng hạn là hai lần ghi riêng
