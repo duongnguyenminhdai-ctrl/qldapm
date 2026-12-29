@@ -9,6 +9,8 @@ const otpVerificationSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    // REGISTER và RESET_PASSWORD lưu mã OTP đã băm. RESET_TOKEN lưu jti của JWT,
+    // còn FIREBASE_PHONE_USED lưu giá trị băm của phiên xác minh điện thoại.
     otpHash: {
       type: String,
       required: true,

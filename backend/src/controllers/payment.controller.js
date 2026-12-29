@@ -15,6 +15,8 @@ async function grantProFromTransaction(updatedTx) {
   const addedMonths = Math.max(1, Math.round(proDays / 30));
   const durationMs = proDays * 24 * 60 * 60 * 1000;
 
+  // Dùng bản đọc trước để phân biệt mua mới với gia hạn. MongoDB tính hạn mới
+  // từ giá trị lúc ghi để hai đơn thanh toán đồng thời vẫn cộng dồn đủ số ngày.
   const prevUser = await User.findById(updatedTx.userId).select("isPro proExpiresAt");
   const isRenewal = Boolean(
     prevUser?.isPro && prevUser?.proExpiresAt && new Date(prevUser.proExpiresAt) > new Date()
@@ -439,6 +441,7 @@ const vnpayIpn = async (req, res) => {
         { new: true }
       );
 
+      // IPN có thể đến sau vnpay-return. Chỉ luồng chuyển được đơn sang SUCCESS mới cộng hạn Pro.
       if (updatedTx) {
         await grantProFromTransaction(updatedTx);
       }

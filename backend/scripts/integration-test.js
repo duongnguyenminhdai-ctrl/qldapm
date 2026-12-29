@@ -208,6 +208,8 @@ async function run() {
     const unauthRoomRes = await apiJson(`/api/rooms/${roomCode}`);
     assert.strictEqual(unauthRoomRes.status, 401);
 
+    // Người chưa được duyệt có thể xem thông tin cơ bản của phòng (200),
+    // nhưng chưa được xem danh sách thành viên, tải danh sách tệp hay lấy token LiveKit.
     const outsiderRoomRes = await apiJson(`/api/rooms/${roomCode}`, { token: tokenB });
     assert.strictEqual(outsiderRoomRes.status, 200);
     assert.deepStrictEqual(
