@@ -49,6 +49,8 @@ async function evictParticipantFromLiveKit(roomCode, targetUserId) {
 async function cleanupExpiredPendingTransactions() {
   try {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+    // Quét cả hai cách ghi PENDING và pending. Sau khi chuyển sang EXPIRED,
+    // đơn vẫn có thể được vnpayReturn hoặc vnpayIpn xác nhận thành công.
     const result = await Transaction.updateMany(
       {
         status: { $in: ["PENDING", "pending"] },
@@ -172,6 +174,8 @@ async function autoUnbanExpiredUsers() {
 
 async function purgeExpiredDeletedUsers() {
   try {
+    // Khi khôi phục tài khoản, restoreUser xóa mốc scheduledPurgeAt.
+    // Kiểm tra cả trạng thái và hạn ngay lúc xóa để bỏ qua tài khoản đã khôi phục.
     await User.deleteMany({
       status: "DELETED",
       scheduledPurgeAt: { $ne: null, $lte: new Date() },
@@ -278,6 +282,8 @@ const getRevenueAnalytics = async (req, res, next) => {
     const granularity = daySpan <= 62 ? "day" : "month";
     const dateFormat = granularity === "day" ? "%Y-%m-%d" : "%Y-%m";
 
+    // Doanh thu được tính theo ngày tạo đơn (createdAt), kể cả khi VNPay
+    // xác nhận vào ngày hôm sau. Chỉ các đơn SUCCESS mới được cộng vào tổng.
     const [todayRes, monthRes, yearRes, rangeRes, seriesRaw, packageBreakdown] = await Promise.all([
       Transaction.aggregate([
         { $match: { status: "SUCCESS", createdAt: { $gte: todayStart } } },
@@ -325,6 +331,8 @@ const getRevenueAnalytics = async (req, res, next) => {
       ]),
     ]);
 
+    // MongoDB chỉ trả về các kỳ có giao dịch khớp bộ lọc. Duyệt đủ từng ngày
+    // hoặc tháng để biểu đồ vẫn có điểm 0 ở những kỳ không phát sinh doanh thu.
     const seriesMap = new Map(seriesRaw.map((item) => [item._id, item]));
     const series = [];
 
@@ -407,7 +415,8 @@ const getRevenueAnalytics = async (req, res, next) => {
  * ========================================================================== */
 const getTransactions = async (req, res, next) => {
   try {
-    // 1. Quét dọn các đơn PENDING quá hạn 15 phút
+    // Bộ lọc bên dưới chỉ hiển thị đơn PENDING trong 15 phút đầu.
+    // Khi quét, chỉ đơn đã chờ quá 30 phút mới được chuyển sang EXPIRED.
     await cleanupExpiredPendingTransactions();
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -434,7 +443,7 @@ const getTransactions = async (req, res, next) => {
       ];
     }
 
-    // Lọc theo Trạng thái giao dịch (bảng chỉ hiển thị đơn hợp lệ: thành công hoặc chờ thanh toán còn hạn)
+    // Bộ lọc ALL vẫn loại đơn hết hạn. Có thể lọc riêng đơn FAILED hoặc CANCELLED.
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
     if (status && status !== "ALL") {
       const upper = status.toUpperCase();
@@ -640,6 +649,8 @@ const handleAccountBannedRealtime = async (user, reason, { isDeleted = false } =
           { $pull: { participants: { userId: user._id } } }
         );
 
+        // Đọc lại danh sách sau khi loại người bị khóa. Nếu đó là chủ phòng,
+        // thành viên đầu tiên còn lại sẽ tiếp quản. Nếu phòng trống, máy chủ dọn tệp và đóng phòng.
         const updatedRoom = await Room.findById(r._id).populate(
           "participants.userId",
           "name avatar"

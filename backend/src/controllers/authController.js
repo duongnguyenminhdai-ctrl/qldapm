@@ -156,6 +156,8 @@ const checkOtpEmailCooldown = async (cleanEmail, type, cooldownMs = OTP_EMAIL_CO
  * Tiêu thụ nguyên tử một lần duy nhất Firebase Phone ID Token / phiên SMS (chặn replay & cross-flow reuse).
  */
 const consumeFirebasePhoneTokenOnce = async ({ idToken, fb, purpose }) => {
+  // Firebase có thể cấp lại ID token cho cùng một lần xác thực SMS.
+  // Dùng uid và authTime để nhận ra phiên đó ngay cả khi chuỗi token thay đổi.
   const sessionKeyHash = crypto
     .createHash("sha256")
     .update(`fb_phone:${fb.uid}:${fb.authTime}`)
@@ -191,6 +193,8 @@ const consumeFirebasePhoneTokenOnce = async ({ idToken, fb, purpose }) => {
       expiresAt: new Date(Date.now() + FIREBASE_CONSUMED_TTL_MS),
     });
   } catch (err) {
+    // Hai yêu cầu có thể cùng vượt qua bước tìm kiếm. Nếu chỉ mục duy nhất
+    // từ chối lần ghi thứ hai, xử lý như một phiên đã được sử dụng.
     if (err?.code === 11000) {
       return { consumed: false };
     }
@@ -762,6 +766,8 @@ const resetPassword = async (req, res, next) => {
     user.failedLoginAttempts = 0;
     user.lockUntil = null;
     await user.save();
+    // JWT cũ bị thu hồi qua tokenVersion khi gọi API. Các kết nối đang mở
+    // cần nhận thêm sự kiện thu hồi vì chúng có thể chưa gửi yêu cầu HTTP mới.
     invalidateUserStatusCache(user._id);
     emitSessionRevoked({
       userId: user._id,
@@ -832,6 +838,8 @@ const resendOtp = async (req, res, next) => {
     });
     if (!sent) return;
 
+    // Chỉ thay mã và đặt lại số lần thử sau khi gửi thư thành công.
+    // Cập nhật cùng bản ghi để giữ dữ liệu đăng ký đã nhập ở bước đầu.
     lastRecord.otpHash = otpHash;
     lastRecord.attempts = 0;
     lastRecord.expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -1404,6 +1412,8 @@ const changePassword = async (req, res, next) => {
       disconnectSockets: true,
     });
 
+    // Người đổi mật khẩu đã xác thực nên thiết bị này nhận JWT theo phiên bản mới.
+    // Luồng đặt lại mật khẩu qua OTP yêu cầu người dùng đăng nhập lại.
     const freshToken = generateToken(user._id, user.tokenVersion);
 
     return res.status(200).json({

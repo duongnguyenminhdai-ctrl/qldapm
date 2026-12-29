@@ -42,6 +42,8 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
 
     if (!socket || !userId || !roomCode) return;
 
+    // Đọc lại JWT khi kết nối vì phiên có thể đã được gia hạn trong lúc chờ.
+    // Gửi lại yêu cầu để máy chủ gắn socket mới với hàng chờ của phòng.
     const syncAuthAndRequest = () => {
       const token = getAuthToken();
       socket.emit("user:authenticate", { userId, token });
@@ -68,7 +70,8 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
     }
     socket.on("connect", syncAuthAndRequest);
 
-    // Lắng nghe khi được chủ phòng duyệt
+    // Máy chủ gửi room:join-approved cho một tài khoản hoặc cho cả hàng chờ
+    // khi chủ phòng duyệt tất cả. Cả hai trường hợp đều cần kiểm tra mã phòng.
     const handleApproved = ({ roomCode: approvedCode } = {}) => {
       if (
         !approvedCode ||
@@ -116,6 +119,8 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
     socket.on("room:join-rejected", handleRejected);
     socket.on("room:check-rejection", handleCheckRejection);
 
+    // Các màn hình dùng chung socket từ lib/socket. Chỉ gỡ các hàm xử lý
+    // của phòng chờ để màn hình tiếp theo vẫn dùng được kết nối hiện tại.
     return () => {
       socket.off("connect", syncAuthAndRequest);
       socket.off("room:join-approved", handleApproved);
@@ -126,6 +131,8 @@ export function WaitingLobby({ room, roomCode, user, onApproved }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomCode, userId, onApproved, router]);
 
+  // Chỉ nút Hủy mới chủ động rút yêu cầu. Gỡ giao diện cũng xảy ra khi
+  // người dùng được duyệt, nên không gửi lệnh hủy trong phần dọn dẹp của effect.
   const handleCancel = () => {
     const socket = socketRef.current;
     if (socket && socket.connected && roomCode && userId) {

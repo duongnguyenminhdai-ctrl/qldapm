@@ -49,6 +49,8 @@ async function apiJson(route, { method = "GET", token = null, body = undefined, 
 }
 
 async function run() {
+  // Kịch bản gọi dropDatabase cả khi khởi tạo lẫn khi dọn dữ liệu.
+  // Kiểm tra hậu tố trước khi kết nối để tránh xóa nhầm cơ sở dữ liệu đang dùng.
   const dbName = MONGO_URI.split("/").pop().split("?")[0];
   if (!dbName.endsWith("_test")) {
     throw new Error(`Refusing to run integration tests against non-test DB "${dbName}"`);
@@ -258,6 +260,8 @@ async function run() {
     });
     assert.strictEqual(adminStatsRes.status, 200);
     assert.strictEqual(adminStatsRes.headers.get("x-correlation-id"), "vsr-ci-trace-001");
+    // Đơn biến mất khỏi bảng quản trị cũng có thể do bộ lọc. Đọc trực tiếp MongoDB
+    // để kiểm tra đơn vẫn còn và trạng thái đã thực sự chuyển sang EXPIRED.
     const staleTx = await Transaction.findOne({ userId: userB._id });
     assert(staleTx, "Stale PENDING transaction must remain in DB for audit");
     assert.strictEqual(staleTx.status, "EXPIRED");
@@ -389,6 +393,8 @@ async function run() {
     socketA.disconnect();
 
     // 9. Full Multi-Client E2E Realtime Suite (Friends, DM + Voice + Reaction + Recall, Room Approval + Chat + Voice + Pin + Reply + Recall + Poll + Settings + Whiteboard + Pomodoro)
+    // Đăng ký trước khi gửi yêu cầu vì sự kiện có thể tới trước phản hồi HTTP.
+    // Nếu nhiều thao tác phát cùng một sự kiện, predicate chọn đúng dữ liệu cần kiểm tra.
     const waitForEvent = (sock, eventName, timeoutMs = 4000, predicate = null) =>
       new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -542,6 +548,8 @@ async function run() {
     assert.strictEqual(bumpedNotif.unreadMessageCount, 3);
     assert.strictEqual(unreadConvPayload.unreadCount, 3);
 
+    // Đọc lại danh sách như khi tải lại trang để kiểm tra thứ tự thông báo
+    // và đối chiếu số tin chưa đọc với sự kiện mà B vừa nhận qua Socket.IO.
     const notifsAfterRes = await apiJson("/api/notifications?page=1&limit=10", {
       method: "GET",
       token: freshTokenB,
@@ -596,6 +604,8 @@ async function run() {
     rtA.emit("room:handle-join-request", { roomCode, targetUserId: String(userB._id), action: "APPROVE" });
     await pApprovedB;
 
+    // Thông báo duyệt chỉ xác nhận quyền vào phòng. B vẫn cần gọi join-room
+    // để kiểm tra máy chủ chấp nhận kết nối với tư cách thành viên.
     const joinMemberAck = await new Promise((resolve) => rtB.emit("join-room", { roomCode }, resolve));
     assert.strictEqual(joinMemberAck.success, true);
 
@@ -616,6 +626,8 @@ async function run() {
     });
     await pReplyA;
 
+    // Phản hồi cho A chỉ xác nhận thao tác của người gửi. Phía B phải nhận đủ
+    // ba sự kiện thu hồi tin, bỏ ghim và gỡ thông báo, theo thứ tự bất kỳ.
     const pRoomRecalledB = waitForEvent(rtB, "chat:message-recalled", 4000, (p) => String(p.messageId) === String(roomMsg.id));
     const pUnpinnedB = waitForEvent(rtB, "chat:item-unpinned");
     const pNotifRemovedB = waitForEvent(rtB, "room:notification-removed");

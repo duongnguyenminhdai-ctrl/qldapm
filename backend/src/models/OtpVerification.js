@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const otpVerificationSchema = new mongoose.Schema(
   {
+    // Với FIREBASE_PHONE_USED, email chứa địa chỉ nội bộ tạo từ số điện thoại.
+    // Địa chỉ này chỉ dùng để lưu bản ghi xác minh, không dùng để gửi thư.
     email: {
       type: String,
       required: true,
@@ -21,10 +23,14 @@ const otpVerificationSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    // REGISTER giữ tên và mật khẩu đã băm cho tới khi xác minh thành công.
+    // FIREBASE_PHONE_USED lưu thông tin phiên và tokenHash để phát hiện dùng lại.
     data: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    // Mỗi lần xác minh OTP chiếm một lượt trước khi so khớp mã.
+    // Gửi lại mã thành công sẽ đặt số lượt đã dùng về 0.
     attempts: {
       type: Number,
       default: 0,
@@ -40,7 +46,8 @@ const otpVerificationSchema = new mongoose.Schema(
   }
 );
 
-// Hỗ trợ truy vấn nhanh theo email + type
+// Lọc theo email và type để tách mã đăng ký khỏi mã quên mật khẩu.
+// Trong mỗi nhóm, createdAt giảm dần đưa bản ghi mới nhất lên đầu khi gửi lại mã.
 otpVerificationSchema.index({ email: 1, type: 1, createdAt: -1 });
 // Đảm bảo mỗi Firebase Phone ID Token / phiên SMS chỉ được tiêu thụ duy nhất 1 lần
 otpVerificationSchema.index(

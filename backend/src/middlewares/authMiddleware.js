@@ -21,6 +21,8 @@ const getJwtSecret = () => {
   return ephemeralDevSecret;
 };
 
+// tv ghi lại tokenVersion lúc cấp JWT. Khi protect đọc được phiên bản
+// mới của tài khoản, các JWT mang phiên bản cũ sẽ bị từ chối.
 const generateToken = (userId, tokenVersion = 0) => {
   return jwt.sign({ id: String(userId), tv: Number(tokenVersion) || 0 }, getJwtSecret(), {
     algorithm: "HS256",
@@ -51,6 +53,8 @@ const getUserCachedStatus = async (userId) => {
 
 const resolveActiveLockStatus = async (userId, userDoc) => {
   if (!userDoc) return { isBlocked: false, isDeleted: false };
+  // Ưu tiên trạng thái xóa mềm để việc hết hạn khóa tạm thời
+  // không tự chuyển một tài khoản đang chờ xóa về ACTIVE.
   const isDeleted = userDoc.status === "DELETED" || Boolean(userDoc.deletedAt);
   if (isDeleted) {
     return { isBlocked: false, isDeleted: true };
@@ -67,6 +71,8 @@ const resolveActiveLockStatus = async (userId, userDoc) => {
   return { isBlocked: hasLock, isDeleted: false };
 };
 
+// Map chỉ nằm trong tiến trình hiện tại. Khi đổi quyền hoặc thu hồi phiên,
+// xóa mục này sau khi ghi MongoDB để yêu cầu kế tiếp đọc lại trạng thái.
 const invalidateUserStatusCache = (userId) => {
   if (userId) {
     userStatusCache.delete(String(userId));
@@ -208,6 +214,8 @@ const protect = async (req, res, next) => {
               ),
             };
             const newToken = generateToken(user._id, user.tokenVersion || 0);
+            // Cho phép trình duyệt đọc header khi frontend và API khác nguồn.
+            // frontend/lib/api.js lưu JWT mới để dùng cho yêu cầu tiếp theo.
             res.setHeader("Access-Control-Expose-Headers", "x-refreshed-token");
             res.setHeader("x-refreshed-token", newToken);
             return next();
@@ -240,6 +248,8 @@ const requireAdmin = async (req, res, next) => {
       });
     }
 
+    // Đọc lại vai trò từ MongoDB để việc hạ quyền quản trị có hiệu lực
+    // ngay cả khi protect vừa lấy trạng thái từ bộ nhớ đệm.
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({
