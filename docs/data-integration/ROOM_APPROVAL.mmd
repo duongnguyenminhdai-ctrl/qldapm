@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    participant B as Người xin vào
+    participant S as Socket.IO
+    participant DB as MongoDB
+    participant A as Chủ phòng
+    B->>S: user:authenticate
+    B->>S: room:request-join (roomCode, token)
+    S->>DB: Kiểm tra tài khoản và phòng
+    alt Phòng cho phép vào ngay
+        S-->>B: room:join-approved
+    else Phòng cần duyệt và B đủ điều kiện chờ
+        S->>S: Gắn socket vào waiting và ghi pendingRequests
+        S->>DB: Thêm pendingMembers nếu chưa có
+        S-->>A: room:join-requested
+        A->>S: room:handle-join-request (targetUserId, action)
+        S->>DB: Kiểm tra hostId của phòng đang mở
+        alt Chủ phòng chấp thuận
+            S->>DB: Thêm approvedUsers, gỡ pendingMembers
+            S-->>B: room:join-approved qua kênh riêng
+            S-->>B: room:check-approval qua hàng chờ
+            Note over B: Lọc đúng approvedUserId và phòng
+        else Chủ phòng từ chối
+            S-->>B: room:join-rejected hoặc room:check-rejection
+        end
+    end
+    opt Khi người dùng đã có quyền vào
+        B->>S: join-room (roomCode)
+        S->>DB: Kiểm tra lại quyền và sức chứa
+        alt Còn đủ điều kiện
+            S->>S: Tham gia kênh phòng
+            S-->>B: ACK thành công và dữ liệu đồng bộ
+        else Điều kiện đã thay đổi
+            S-->>B: Trả lỗi hoặc từ chối tham gia
+        end
+    end

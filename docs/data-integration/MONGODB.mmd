@@ -1,0 +1,43 @@
+flowchart LR
+    %% Mũi tên liền chỉ phần nhúng. Mũi tên nét đứt chỉ ref và liên kết nghiệp vụ.
+    Conversation[("conversations")]
+    Conversation -. "participants · ref" .-> User
+    Conversation --> Conversation_lastMessage["lastMessage · đối tượng"]
+    Conversation -. "lastMessage.sender · ref" .-> User
+    Conversation --> Conversation_clearedBy["clearedBy · mảng nhúng"]
+    Conversation -. "clearedBy.userId · ref" .-> User
+    Message[("messages")]
+    Message -. "conversationId · ref" .-> Conversation
+    Message -. "sender · ref" .-> User
+    Message --> Message_reactions["reactions · mảng nhúng"]
+    Message -. "reactions.userId · ref" .-> User
+    Message -. "deletedFor · ref" .-> User
+    Notification[("notifications")]
+    Notification -. "recipient · ref" .-> User
+    Notification -. "sender · ref" .-> User
+    OtpVerification[("otpverifications")]
+    Room[("rooms")]
+    Room -. "hostId · ref" .-> User
+    Room --> Room_participants["participants · mảng nhúng"]
+    Room -. "participants.userId · ref" .-> User
+    Room --> Room_chessState["chessState · đối tượng"]
+    Room -. "chessState.whitePlayerId · ref" .-> User
+    Room -. "chessState.blackPlayerId · ref" .-> User
+    Room --> Room_pendingMembers["pendingMembers · mảng nhúng"]
+    Room -. "pendingMembers.user · ref" .-> User
+    Room -. "approvedUsers · ref" .-> User
+    Room -. "bannedUsers · ref" .-> User
+    RoomFile[("roomfiles")]
+    RoomFile -. "senderId · ref" .-> User
+    ServicePackage[("servicepackages")]
+    Transaction[("transactions")]
+    Transaction -. "userId · ref" .-> User
+    User[("users")]
+    User -. "friends · ref" .-> User
+    User --> User_friendRequests["friendRequests · mảng nhúng"]
+    User -. "friendRequests.from · ref" .-> User
+    User --> User_cardInventory["cardInventory · mảng nhúng"]
+    RoomFile -. "roomCode" .-> Room
+    Transaction -. "packageCode" .-> ServicePackage
+    OtpVerification --> otpData["data · Mixed theo type"]
+    Notification --> meta["metadata · Mixed"]

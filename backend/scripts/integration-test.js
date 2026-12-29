@@ -260,8 +260,7 @@ async function run() {
     });
     assert.strictEqual(adminStatsRes.status, 200);
     assert.strictEqual(adminStatsRes.headers.get("x-correlation-id"), "vsr-ci-trace-001");
-    // Đơn biến mất khỏi bảng quản trị cũng có thể do bộ lọc. Đọc trực tiếp MongoDB
-    // để kiểm tra đơn vẫn còn và trạng thái đã thực sự chuyển sang EXPIRED.
+    // Đọc trực tiếp MongoDB để phân biệt đơn EXPIRED với đơn chỉ bị ẩn bởi bộ lọc.
     const staleTx = await Transaction.findOne({ userId: userB._id });
     assert(staleTx, "Stale PENDING transaction must remain in DB for audit");
     assert.strictEqual(staleTx.status, "EXPIRED");
@@ -548,8 +547,7 @@ async function run() {
     assert.strictEqual(bumpedNotif.unreadMessageCount, 3);
     assert.strictEqual(unreadConvPayload.unreadCount, 3);
 
-    // Đọc lại danh sách như khi tải lại trang để kiểm tra thứ tự thông báo
-    // và đối chiếu số tin chưa đọc với sự kiện mà B vừa nhận qua Socket.IO.
+    // Đối chiếu thứ tự và số tin chưa đọc khi tải lại với sự kiện B vừa nhận.
     const notifsAfterRes = await apiJson("/api/notifications?page=1&limit=10", {
       method: "GET",
       token: freshTokenB,
@@ -604,8 +602,7 @@ async function run() {
     rtA.emit("room:handle-join-request", { roomCode, targetUserId: String(userB._id), action: "APPROVE" });
     await pApprovedB;
 
-    // Thông báo duyệt chỉ xác nhận quyền vào phòng. B vẫn cần gọi join-room
-    // để kiểm tra máy chủ chấp nhận kết nối với tư cách thành viên.
+    // Sau khi được duyệt, B vẫn phải gọi join-room để trở thành thành viên.
     const joinMemberAck = await new Promise((resolve) => rtB.emit("join-room", { roomCode }, resolve));
     assert.strictEqual(joinMemberAck.success, true);
 
@@ -626,8 +623,7 @@ async function run() {
     });
     await pReplyA;
 
-    // Phản hồi cho A chỉ xác nhận thao tác của người gửi. Phía B phải nhận đủ
-    // ba sự kiện thu hồi tin, bỏ ghim và gỡ thông báo, theo thứ tự bất kỳ.
+    // Ngoài ACK cho A, B phải nhận đủ sự kiện thu hồi, bỏ ghim và gỡ thông báo.
     const pRoomRecalledB = waitForEvent(rtB, "chat:message-recalled", 4000, (p) => String(p.messageId) === String(roomMsg.id));
     const pUnpinnedB = waitForEvent(rtB, "chat:item-unpinned");
     const pNotifRemovedB = waitForEvent(rtB, "room:notification-removed");
