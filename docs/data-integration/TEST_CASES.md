@@ -2,6 +2,29 @@
 
 **Trạng thái chung** — Đây là kế hoạch kiểm tra thủ công suy từ mã. Chưa thực thi trong lần lập tài liệu này. Dòng dẫn tới integration-test.js xác nhận có assertion liên quan, có thể chỉ bao phủ một phần kịch bản. Chưa có kết luận đạt hay không đạt.
 
+## Đối chiếu với kiểm thử tự động
+
+Bảng này liên kết các ca bên dưới với kiểm thử cô lập bổ sung sau mốc 9e27edb. Cột cuối giúp xác định phần phải chạy trên môi trường tích hợp trước khi kết luận cho cả kịch bản.
+
+| Ca liên quan | Mã kiểm thử | Phần được kiểm tra trong bộ nhớ | Phần cần kiểm tra tích hợp |
+|---|---|---|---|
+| A-13, M-07 | [session.test.cjs](../../tests/data-integration/session.test.cjs) | Nhận sự kiện một lần trên mỗi socket, xóa cache, giữ phiên vừa kết nối và ngắt phiên cũ | Đăng nhập, đổi mật khẩu hoặc khóa qua HTTP, kiểm tra JWT và sự kiện ở trình duyệt |
+| M-02, M-03 | [transactions.test.cjs](../../tests/data-integration/transactions.test.cjs) | Điều kiện cập nhật sau 30 phút, bộ lọc 15 phút, phân trang và sắp xếp do controller tạo | Thực thi trên MongoDB thử, đọc lại các đơn để xác nhận dữ liệu và thời điểm |
+| R-03 | [room-files.test.cjs](../../tests/data-integration/room-files.test.cjs) | So sánh quyền chủ phòng, thành viên, người ngoài và quản trị, kiểm tra phòng đã đóng | Phiên thật, trạng thái tham gia từ Socket.IO và tệp đã lưu |
+| R-04, R-05 | [room-files.test.cjs](../../tests/data-integration/room-files.test.cjs) | Tên tệp, giao thức URL, đối chiếu chủ tài sản, ID người gửi khi tạo bản ghi | Tải tệp trên dịch vụ thử và xác minh danh sách sau khi nhận room:file-shared |
+
+### Chạy lại bộ kiểm thử cô lập
+
+Từ thư mục gốc với Node.js 20, chạy lệnh sau. Đường dẫn tường minh giúp cùng lệnh dùng được trên PowerShell và shell Unix.
+
+```sh
+node --test tests/data-integration/session.test.cjs tests/data-integration/transactions.test.cjs tests/data-integration/room-files.test.cjs
+```
+
+[fixture.cjs](../../tests/data-integration/fixture.cjs) nạp mã CommonJS từ thư mục backend/src của bản đang kiểm tra. Mỗi ca khai báo các phụ thuộc giả lập dùng trong bộ nhớ. Ca thiếu phụ thuộc sẽ dừng với lỗi Missing test dependency. Không cần máy chủ, tài khoản, tệp cấu hình bí mật hoặc kết nối MongoDB.
+
+Khi ghi kết quả, giữ riêng số ca của lệnh trên và kết quả 50 kịch bản thủ công. Không cộng hai số này thành tỷ lệ bao phủ. Lệnh trên chạy độc lập với bộ test:unit trong backend.
+
 ## Điều kiện và bằng chứng
 
 - Dùng môi trường thử độc lập, tài khoản tạm do đội kiểm thử quản lý, MongoDB riêng và bộ mô phỏng dịch vụ ngoài. Không dùng tài khoản, email hoặc đơn hàng đang vận hành. Không chạy integration-test.js trên dữ liệu cần giữ vì script có dropDatabase.

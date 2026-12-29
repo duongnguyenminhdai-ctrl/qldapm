@@ -1,0 +1,38 @@
+sequenceDiagram
+    %% backend/src/controllers/upload.controller.js — saveRoomFile
+    autonumber
+    actor A as Người chia sẻ
+    participant API as Upload controller
+    participant R as Room
+    participant F as RoomFile
+    participant S as Socket.IO
+    actor B as Thành viên khác
+    Note over A,API: A đã có URL tài liệu và JWT
+    A->>API: POST /api/upload/rooms/{roomCode}/files
+    alt Thiếu tên, mã phòng hoặc URL hợp lệ
+        API-->>A: 400
+    else Dữ liệu hợp lệ
+        API->>R: Tìm phòng đang hoạt động và danh sách thành viên
+        alt Không tìm thấy phòng
+            API-->>A: 404
+        else Thiếu quyền truy cập phòng
+            API-->>A: 403
+        else Chủ phòng, thành viên hoặc ADMIN
+            API->>API: Xác định chủ tài sản từ liên kết khi nhận diện được
+            alt Tài sản thuộc người dùng khác
+                API-->>A: 403
+            else Được phép lưu
+                API->>F: Ghi tài liệu với ID người gửi từ phiên
+                API->>F: Đọc lại và populate senderId
+                opt Socket.IO khả dụng
+                    API->>S: Phát tới kênh mã phòng
+                    S-->>B: room:file-shared
+                end
+                API-->>A: 201 và bản ghi tài liệu
+                B->>API: GET /api/upload/rooms/{roomCode}/files
+                API->>R: Kiểm tra quyền của B
+                API->>F: Tìm theo phòng và phân trang nếu B đủ quyền
+                API-->>B: 200 khi được phép đọc
+            end
+        end
+    end
