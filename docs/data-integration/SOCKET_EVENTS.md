@@ -85,957 +85,325 @@ Gộp các tên trỏ tới cùng hàm. Các trường liệt kê là tên đư�
 
 ## Máy chủ → máy khách
 
-Mỗi dòng dưới đây là một điểm phát. Đích nhận ghi theo biểu thức của mã, trong đó io là phát toàn bộ, io.to chọn kênh hoặc socket, socket.to loại chính bên gửi. Tên biến ở cột dữ liệu chỉ đối tượng chuyển tiếp khi chưa suy ra được các khóa. Dấu … biểu thị có phần trải từ đối tượng khác. Đường dẫn tính từ backend/src/.
-
-### `account:banned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `s` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:723` |
-| `io.to(user:${uidStr})` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:728` |
-| `s` | `legacyBanPayload` | `utils/sessionRevocation.js:90` |
-| `io.to(user:${uidStr})` | `legacyBanPayload` | `utils/sessionRevocation.js:103` |
-
-### `account_banned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `s` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:722` |
-| `io.to(user:${uidStr})` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:727` |
-| `s` | `legacyBanPayload` | `utils/sessionRevocation.js:89` |
-| `io.to(user:${uidStr})` | `legacyBanPayload` | `utils/sessionRevocation.js:102` |
-
-### `board:add-image`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `cleanImage` | `sockets/whiteboard.socket.js:270` |
-
-### `board:delete-image`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `{ id }` | `sockets/whiteboard.socket.js:323` |
-
-### `board:sync-images`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `images` | `sockets/index.js:2464` |
-| `socket` | `images` | `sockets/whiteboard.socket.js:357` |
-
-### `board:update-image`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `updatePayload { id, roomCode }` | `sockets/whiteboard.socket.js:305` |
-
-### `card:reward-available`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${user._id})` | `{ cardDraws, message }` | `controllers/admin.controller.js:1739` |
-| `activeIo.to(user:${user._id})` | `{ cardDraws, message }` | `sockets/index.js:573` |
-
-### `card:updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${user._id})` | `{ cardDraws, cardInventory }` | `controllers/admin.controller.js:1735` |
-| `io.to(user:${userId})` | `{ cardDraws, cardInventory, lastDrawnCardId }` | `controllers/card.controller.js:122` |
-| `io.to(user:${updatedUser._id})` | `vipUpdatePayload { cardDraws, cardInventory, isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:273` |
-| `activeIo.to(user:${user._id})` | `{ cardDraws, dailyStudyMinutes }` | `sockets/index.js:577` |
-
-### `chat:conversation-created`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${pId})` | `populated` | `controllers/message.controller.js:259` |
-| `io.to(user:${pId})` | `conversation` | `controllers/message.controller.js:369` |
-
-### `chat:conversation-deleted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${currentUserId})` | `{ conversationId }` | `controllers/message.controller.js:1109` |
-
-### `chat:conversation-read`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${uIdStr})` | `{ conversationId, userId }` | `controllers/message.controller.js:448` |
-| `io.to(user:${currentUserId})` | `{ conversationId, userId }` | `controllers/message.controller.js:507` |
-
-### `chat:conversation-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, unreadCount, message }` | `controllers/message.controller.js:688` |
-| `io.to(user:${uidStr})` | `convUpdatePayload` | `controllers/message.controller.js:902` |
-| `io.to(user:${uidStr})` | `{ conversationId, lastMessage, unreadCount, message }` | `sockets/index.js:1880` |
-| `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, isRecalled }` | `sockets/index.js:3269` |
-
-### `chat:item-pinned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ pinnedItem, roomCode }` | `sockets/index.js:4302` |
-
-### `chat:item-unpinned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, messageId }` | `sockets/index.js:3433` |
-| `io.to(roomCode)` | `{ roomCode }` | `sockets/index.js:4340` |
-| `io.to(roomCode)` | `{ roomCode, messageId }` | `sockets/index.js:4801` |
-
-### `chat:message`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:669` |
-| `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:680` |
-| `io.to(conversation:${convId})` | `populatedMsg` | `sockets/index.js:1872` |
-
-### `chat:message-reaction-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1011` |
-| `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1024` |
-| `io.to(conversation:${targetConvId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1730` |
-| `io.to(user:${pId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1736` |
-
-### `chat:message-recalled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:890` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:899` |
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3257` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3266` |
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3469` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4834` |
-| `io.to(normalizedCode)` | `{ roomCode, messageId, recalledAt, recalledBy }` | `sockets/index.js:6317` |
-
-### `chat:message-revoked`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:889` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:898` |
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3256` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3265` |
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3470` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4835` |
-
-### `chat:new-message`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `sysMsg { id, text, sender, time, system }` | `sockets/index.js:1108` |
-| `io.to(roomCode)` | `newMsg` | `sockets/index.js:3014` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:3833` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:3953` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:4054` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:4132` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:4200` |
-| `io.to(roomCode)` | `sysMsg` | `sockets/index.js:4314` |
-| `io.to(roomCode)` | `pollMsg { id, type, poll, text, author, sender, time, system, createdAt }` | `sockets/index.js:4427` |
-
-### `chat:sync-messages`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `roomState.messages` | `sockets/index.js:2442` |
-| `socket` | `roomState.messages &#124;&#124; []` | `sockets/index.js:2559` |
-
-### `chess:closing_countdown`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1194` |
-| `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1200` |
-
-### `chess:game_over`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `ioInstance.to(code)` | `gameOverData { winner, reason, message, result, chessState }` | `sockets/index.js:1265` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5708` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5816` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5855` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5910` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5952` |
-
-### `chess:game_started`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5681` |
-
-### `chess:move`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `movePayload { move, fen, history }` | `sockets/index.js:5825` |
-
-### `chess:ready_update`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `readyData { readyPlayers, readyUserIds, chessState }` | `sockets/index.js:5018` |
-| `io.to(code)` | `{ readyPlayers }` | `sockets/index.js:5684` |
-| `io.to(code)` | `readyData` | `sockets/index.js:5741` |
-| `io.to(roomCode.trim().toUpperCase())` | `readyData` | `sockets/index.js:6035` |
-
-### `chess:roll_start`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `rollPayload { whiteUserId, blackUserId, whitePlayerName, blackPlayerName }` | `sockets/index.js:5660` |
-
-### `chess:state_update`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5678` |
-| `io.to(code)` | `readyData.chessState` | `sockets/index.js:5743` |
-| `socket` | `cleanState` | `sockets/index.js:5970` |
-
-### `chess:timer_tick`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5691` |
-| `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5799` |
-
-### `chess_closing_countdown`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1195` |
-| `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1201` |
-
-### `chess_game_over`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `ioInstance.to(code)` | `gameOverData { winner, reason, message, result, chessState }` | `sockets/index.js:1266` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5709` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5817` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5856` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5911` |
-| `io.to(code)` | `gameOverData` | `sockets/index.js:5953` |
-
-### `chess_game_started`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5683` |
-
-### `chess_move`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `movePayload { move, fen, history }` | `sockets/index.js:5824` |
-
-### `chess_ready_update`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `readyData { readyPlayers, readyUserIds, chessState }` | `sockets/index.js:5019` |
-| `io.to(code)` | `{ readyPlayers }` | `sockets/index.js:5685` |
-| `io.to(code)` | `readyData` | `sockets/index.js:5742` |
-| `io.to(roomCode.trim().toUpperCase())` | `readyData` | `sockets/index.js:6036` |
-
-### `chess_roll_start`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `rollPayload { whiteUserId, blackUserId, whitePlayerName, blackPlayerName }` | `sockets/index.js:5659` |
-
-### `chess_started`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5682` |
-
-### `chess_state`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5679` |
-| `io.to(code)` | `readyData.chessState` | `sockets/index.js:5744` |
-| `socket` | `cleanState` | `sockets/index.js:5971` |
-
-### `chess_timer_tick`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5692` |
-| `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5800` |
-
-### `clear-board`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `Không đối số` | `sockets/whiteboard.socket.js:338` |
-
-### `conversation:deleted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${currentUserId})` | `{ conversationId }` | `controllers/message.controller.js:1110` |
-
-### `conversation:new`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${pId})` | `populated` | `controllers/message.controller.js:260` |
-| `io.to(user:${pId})` | `conversation` | `controllers/message.controller.js:370` |
-
-### `conversation:updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, unreadCount, message }` | `controllers/message.controller.js:689` |
-| `io.to(user:${uidStr})` | `convUpdatePayload` | `controllers/message.controller.js:903` |
-| `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, isRecalled }` | `sockets/index.js:3270` |
-
-### `dashboard:room-created`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ room }` | `controllers/room.controller.js:225` |
-
-### `dashboard:room-deleted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ roomCode }` | `controllers/admin.controller.js:1486` |
-| `io` | `{ roomCode }` | `controllers/room.controller.js:884` |
-| `io` | `{ roomCode }` | `controllers/room.controller.js:976` |
-| `io` | `{ roomCode }` | `sockets/index.js:1038` |
-| `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1055` |
-
-### `dashboard:room-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ roomCode }` | `controllers/room.controller.js:1110` |
-| `io` | `{ roomCode }` | `sockets/index.js:844` |
-| `io.to(user:${resolvedHostId})` | `{ roomCode }` | `sockets/index.js:847` |
-| `io` | `{ roomCode }` | `sockets/index.js:2345` |
-| `io.to(user:${roomHostStr})` | `{ roomCode }` | `sockets/index.js:2348` |
-| `io` | `{ roomCode, isLocked }` | `sockets/index.js:4040` |
-| `io` | `{ roomCode }` | `sockets/index.js:5172` |
-| `io.to(user:${String(userId)})` | `{ roomCode }` | `sockets/index.js:5175` |
-
-### `draw-line`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `cleanStroke` | `sockets/whiteboard.socket.js:186` |
-
-### `error`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `string` | `sockets/index.js:1936` |
-| `socket` | `string` | `sockets/index.js:1951` |
-
-### `friend:accepted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${recipient._id})` | `{ friend, friendId }` | `controllers/friend.controller.js:144` |
-| `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:395` |
-| `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:413` |
-| `io.to(user:${fromUserId})` | `{ friend, friendId }` | `sockets/index.js:1617` |
-
-### `friend:removed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:578` |
-| `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:584` |
-
-### `friend:request-received`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:221` |
-
-### `friend:status-change`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ userId, isOnline, lastSeen }` | `controllers/admin.controller.js:731` |
-| `io.to(user:${friend._id})` | `{ userId, isOnline, lastSeen }` | `sockets/index.js:1512` |
-| `io.to(user:${friend._id})` | `{ userId, isOnline, lastSeen }` | `sockets/index.js:6264` |
-
-### `friend:status-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:398` |
-| `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:412` |
-| `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:580` |
-| `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:586` |
-
-### `friend_accepted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:396` |
-
-### `friend_removed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:577` |
-| `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:583` |
-
-### `friend_status_updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${currentUserId})` | `{ friendId, isFriend }` | `controllers/friend.controller.js:151` |
-| `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:397` |
-| `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:411` |
-| `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:579` |
-| `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:585` |
-| `io.to(user:${currentUserId})` | `{ friendId, isFriend }` | `sockets/index.js:1626` |
-
-### `game_update`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `cleanState` | `sockets/index.js:5680` |
-| `socket` | `cleanState` | `sockets/index.js:5972` |
-
-### `message:new`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:670` |
-| `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:681` |
-
-### `message:reaction`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1015` |
-| `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1025` |
-
-### `message:recalled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:891` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:900` |
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3258` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3267` |
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3472` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4837` |
-
-### `message_reaction_updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1007` |
-| `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1023` |
-| `io.to(conversation:${targetConvId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1729` |
-| `io.to(user:${pId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1735` |
-
-### `message_recalled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:892` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:901` |
-| `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3259` |
-| `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `sockets/index.js:3268` |
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3471` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4836` |
-
-### `new_poll_created`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, poll, message }` | `sockets/index.js:4428` |
-
-### `new_voice_message`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:674` |
-| `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:691` |
-| `io.to(conversation:${convId})` | `populatedMsg` | `sockets/index.js:1874` |
-| `io.to(user:${uidStr})` | `populatedMsg` | `sockets/index.js:1893` |
-
-### `notification:new`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${recipient._id})` | `acceptPayload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, createdAt }` | `controllers/friend.controller.js:148` |
-| `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:222` |
-| `io.to(user:${fromUserId})` | `acceptNotifForA { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, createdAt }` | `controllers/friend.controller.js:401` |
-| `io.to(user:${recipientId})` | `payload` | `services/notification.service.js:124` |
-| `io.to(user:${userId})` | `notif` | `sockets/index.js:671` |
-| `io.to(user:${fromUserId})` | `acceptNotifForA { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, createdAt }` | `sockets/index.js:1623` |
-
-### `poll:locked`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4601` |
-
-### `poll:recalled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3475` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4839` |
-
-### `poll:vote-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:3476` |
-| `io.to(roomCode)` | `updatePayload { pollId, options, totalVotes, isClosed, poll }` | `sockets/index.js:4534` |
-| `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4602` |
-| `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4675` |
-| `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:4840` |
-
-### `poll_recalled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3474` |
-| `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4838` |
-
-### `poll_updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:3484` |
-| `io.to(roomCode)` | `updatePayload { pollId, options, totalVotes, isClosed, poll }` | `sockets/index.js:4535` |
-| `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4603` |
-| `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4676` |
-| `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:4848` |
-
-### `pomodoro:completed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `Không đối số` | `sockets/index.js:1115` |
-
-### `pomodoro:sync`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1082` |
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1109` |
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1119` |
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1135` |
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1153` |
-| `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1175` |
-| `socket` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:2453` |
-
-### `receive_friend_request`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:220` |
-
-### `room:all-force-muted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ hostId, hostName }` | `sockets/index.js:4119` |
-
-### `room:alone-cancelled`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `Không đối số` | `sockets/index.js:745` |
-
-### `room:alone-warning`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `{ message, remainingSeconds, expiresAt }` | `sockets/index.js:728` |
-
-### `room:check-approval`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(waiting:${code})` | `{ approvedUserId, roomCode }` | `sockets/index.js:2748` |
-
-### `room:check-rejection`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(waiting:${code})` | `{ rejectedUserId, roomCode, message }` | `sockets/index.js:2771` |
-
-### `room:closed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(r.roomCode)` | `{ roomCode, reason }` | `controllers/admin.controller.js:682` |
-| `io` | `{ roomCode }` | `sockets/index.js:1045` |
-| `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1062` |
-
-### `room:deleted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ roomCode }` | `controllers/admin.controller.js:1488` |
-| `io` | `{ roomCode }` | `controllers/room.controller.js:886` |
-| `io` | `{ roomCode }` | `controllers/room.controller.js:978` |
-| `io` | `{ roomCode }` | `sockets/index.js:1044` |
-| `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1061` |
-
-### `room:device-conflict`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `conflictPayload { currentRoomId, currentRoomCode, targetRoomCode, targetRoomTitle, membersCount, previewParticipants, user }` | `sockets/index.js:2145` |
-
-### `room:file-deleted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ fileId, fileUrl, messageId }` | `controllers/upload.controller.js:410` |
-| `io.to(roomCode)` | `{ fileId, fileUrl, messageId }` | `controllers/upload.controller.js:417` |
-| `io.to(roomCode)` | `{ fileUrl, messageId }` | `sockets/index.js:3386` |
-| `io.to(normalizedCode)` | `{ fileId, fileUrl, messageId }` | `sockets/index.js:6328` |
-
-### `room:file-shared`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `populated` | `controllers/upload.controller.js:272` |
-| `io.to(roomCode)` | `savedFile` | `sockets/index.js:3052` |
-
-### `room:focus-status-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ userId, status }` | `sockets/index.js:4259` |
-
-### `room:force-evicted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(oldSid)` | `{ reason, message }` | `sockets/index.js:5333` |
-
-### `room:hand-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:2897` |
-| `io.to(roomCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:3838` |
-| `io.to(roomCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:3958` |
-| `io.to(normalizedCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:5003` |
-| `io.to(normalizedCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:6062` |
-
-### `room:host-closed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ hostName, message }` | `sockets/index.js:1018` |
-
-### `room:host-left-temporary`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ message, timeoutMs, hostId }` | `sockets/index.js:836` |
-
-### `room:host-returned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(formattedCode)` | `{ message }` | `controllers/room.controller.js:319` |
-| `io.to(room.roomCode)` | `{ message }` | `controllers/room.controller.js:562` |
-| `io.to(normalizedCode)` | `{ message }` | `sockets/index.js:2341` |
-
-### `room:host-transferred`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(r.roomCode)` | `{ roomCode, newHostId, newHostName }` | `controllers/admin.controller.js:671` |
-| `io.to(roomCode)` | `{ roomCode, previousHostId, newHostId, newHostName, oldHostName }` | `sockets/index.js:4180` |
-
-### `room:join-approved`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `{ roomCode }` | `sockets/index.js:2620` |
-| `io.to(user:${targetUIdStr})` | `{ roomCode }` | `sockets/index.js:2747` |
-| `io.to(user:${p.userId})` | `{ roomCode }` | `sockets/index.js:2796` |
-| `io.to(waiting:${code})` | `{ roomCode }` | `sockets/index.js:2798` |
-
-### `room:join-multi-device-success`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `{ success }` | `sockets/index.js:5429` |
-
-### `room:join-rejected`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(waiting:${normalizedCode})` | `{ roomCode, message }` | `sockets/index.js:1022` |
-| `socket` | `{ roomCode, message }` | `sockets/index.js:2590` |
-| `socket` | `{ roomCode, message }` | `sockets/index.js:2597` |
-| `socket` | `{ roomCode, isLocked, message }` | `sockets/index.js:2606` |
-| `io.to(user:${targetUIdStr})` | `{ roomCode, message }` | `sockets/index.js:2767` |
-
-### `room:join-requested`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${hostIdStr})` | `{ roomCode, pendingUser, pendingList }` | `sockets/index.js:2668` |
-
-### `room:lock-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ isLocked, roomCode }` | `sockets/index.js:4038` |
-
-### `room:members-sync`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId }` | `controllers/room.controller.js:1003` |
-| `io` | `{ roomCode, participants, membersCount }` | `controllers/room.controller.js:1013` |
-| `io.except(normalizedCode)` | `{ roomCode, participants, membersCount }` | `sockets/index.js:90` |
-| `io.except(normalizedCode)` | `{ roomCode, membersCount }` | `sockets/index.js:97` |
-| `io.to(user:${hostIdStr}).except(normalizedCode)` | `{ roomCode, participants, membersCount }` | `sockets/index.js:105` |
-| `io` | `{ roomCode, participants, membersCount }` | `sockets/index.js:1047` |
-| `socket` | `membersSyncPayload { roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2434` |
-| `socket.to(normalizedCode)` | `membersSyncPayload { roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2436` |
-| `socket` | `{ roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2548` |
-| `io.to(roomCode)` | `{ roomCode, participants, hostId }` | `sockets/index.js:3871` |
-| `io.to(roomCode)` | `{ roomCode, participants, hostId }` | `sockets/index.js:3991` |
-| `io.to(roomCode)` | `{ roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:4215` |
-| `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId, titleVisibility, raisedHands }` | `sockets/index.js:5188` |
-| `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId, titleVisibility, raisedHands }` | `sockets/index.js:5235` |
-| `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId, titleVisibility, raisedHands }` | `sockets/index.js:6163` |
-| `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId, titleVisibility, raisedHands }` | `sockets/index.js:6231` |
-
-### `room:notification-new`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `roomNotif { id, type, senderId, senderName, senderAvatar, title, message, fileUrl, fileName, fileType, createdAt }` | `controllers/upload.controller.js:294` |
-| `io.to(roomCode)` | `roomNotif { id, type, senderId, senderName, senderAvatar, title, message, fileUrl, fileName, fileType, createdAt }` | `controllers/upload.controller.js:297` |
-| `io.to((roomCode &#124;&#124; "").trim().toUpperCase())` | `notif` | `sockets/index.js:489` |
-| `io.to(user:${hostIdStr})` | `joinNotif { id, type, senderId, senderName, senderAvatar, title, message, body, createdAt, hostOnly, targetUserId }` | `sockets/index.js:2688` |
-
-### `room:notification-removed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, messageId, pollId, fileUrl }` | `sockets/index.js:3504` |
-| `io.to(roomCode)` | `{ roomCode, messageId, pollId }` | `sockets/index.js:4815` |
-
-### `room:notifications-sync`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `roomState.notifications &#124;&#124; []` | `sockets/index.js:2467` |
-| `socket` | `roomState.notifications &#124;&#124; []` | `sockets/index.js:2560` |
-
-### `room:participants-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(r.roomCode)` | `{ roomCode, participants }` | `controllers/admin.controller.js:698` |
-
-### `room:pending-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${hostIdStr})` | `{ roomCode, pendingList }` | `sockets/index.js:139` |
-| `socket` | `{ roomCode, pendingList }` | `sockets/index.js:2317` |
-| `io.to(user:${uId})` | `{ roomCode, pendingList }` | `sockets/index.js:4203` |
-| `io.to(user:${newHostId})` | `{ roomCode, pendingList }` | `sockets/index.js:4204` |
-
-### `room:ping-check-alive`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `targetSocket` | `{  }` | `sockets/index.js:352` |
-
-### `room:pinned-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ pinnedItem }` | `sockets/index.js:6295` |
-
-### `room:receive-reaction`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(roomCode)` | `{ emoji, senderName, reactionId, senderSocketId }` | `sockets/index.js:2926` |
-
-### `room:receive-transcript`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `segment { id, roomCode, text, speakerName, speakerId, userId, time, createdAt }` | `sockets/index.js:3562` |
-| `io.to(normalizedCode)` | `segment` | `sockets/index.js:3651` |
-
-### `room:receive-transcript-interim`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(normalizedCode)` | `{ roomCode, speakerId, userId, speakerName, text }` | `sockets/index.js:3586` |
-
-### `room:settings-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ roomCode, maxMembers, accessType, title, description }` | `controllers/room.controller.js:1101` |
-
-### `room:switch-device-success`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `{ success, roomId, roomCode }` | `sockets/index.js:5377` |
-
-### `room:sync-files`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `files` | `sockets/index.js:2448` |
-
-### `room:transcription-status-changed`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `{ hasActiveListener }` | `sockets/index.js:2471` |
-| `io.to(normalizedCode)` | `{ hasActiveListener }` | `sockets/index.js:3680` |
-| `io.to(normalizedCode)` | `{ hasActiveListener }` | `sockets/index.js:6077` |
-
-### `room:user-banned`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `sockets/index.js:3966` |
-
-### `room:user-force-muted`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(roomCode)` | `{ targetUserId, hostName }` | `sockets/index.js:4088` |
-| `io.to(user:${targetUserId})` | `{ targetUserId, hostName }` | `sockets/index.js:4089` |
-
-### `room:user-joined`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket.to(normalizedCode)` | `socket.userData` | `sockets/index.js:2385` |
-
-### `room:user-kicked`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(r.roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `controllers/admin.controller.js:638` |
-| `io.to(roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `sockets/index.js:3846` |
-
-### `room:user-left`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ userId, name }` | `controllers/room.controller.js:998` |
-| `io.to(normalizedCode)` | `{ userId, socketId, name }` | `sockets/index.js:697` |
-
-### `room:user-title-visibility`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(code)` | `{ userId, isVisible }` | `sockets/index.js:2851` |
-
-### `room_created`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ room }` | `controllers/room.controller.js:226` |
-
-### `room_list_updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ roomCode, action }` | `controllers/admin.controller.js:687` |
-| `io` | `{ roomCode, action }` | `controllers/admin.controller.js:1487` |
-| `io` | `{ roomCode, action, room }` | `controllers/room.controller.js:227` |
-| `io` | `{ roomCode, action }` | `controllers/room.controller.js:885` |
-| `io` | `{ roomCode, action }` | `controllers/room.controller.js:977` |
-| `io` | `{ roomCode, action }` | `controllers/room.controller.js:1109` |
-| `io` | `{ roomCode, action }` | `sockets/index.js:845` |
-| `io.to(user:${resolvedHostId})` | `{ roomCode, action }` | `sockets/index.js:848` |
-| `io` | `{ roomCode, action, status }` | `sockets/index.js:1039` |
-| `io.to(hostTarget)` | `{ roomCode, action, status }` | `sockets/index.js:1056` |
-| `io` | `{ roomCode, action }` | `sockets/index.js:2346` |
-| `io.to(user:${roomHostStr})` | `{ roomCode, action }` | `sockets/index.js:2349` |
-| `io` | `{ roomCode, action }` | `sockets/index.js:5173` |
-| `io.to(user:${String(userId)})` | `{ roomCode, action }` | `sockets/index.js:5176` |
-
-### `room_terminated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(normalizedCode)` | `{ message, reason, hostName }` | `controllers/admin.controller.js:1481` |
-| `io.to(normalizedCode)` | `{ message, reason }` | `controllers/room.controller.js:882` |
-| `io.to(code)` | `{ message, reason }` | `sockets/index.js:719` |
-| `io.to(code)` | `{ message, reason }` | `sockets/index.js:762` |
-| `io.to(code)` | `{ message, reason }` | `sockets/index.js:775` |
-| `io.to(normalizedCode)` | `{ message, reason }` | `sockets/index.js:816` |
-| `io.to(normalizedCode)` | `{ hostName, message, reason }` | `sockets/index.js:1013` |
-| `io.to(code)` | `{ message, reason }` | `sockets/index.js:1330` |
-| `io.to(normalizedCode)` | `{ message, reason, hostName }` | `sockets/index.js:5138` |
-
-### `session:revoked`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `{ userId, code, reason, revokedAt }` | `sockets/index.js:1370` |
-| `s` | `payload { userId, code, reason, newTokenVersion, banExpiresAt, revokedAt }` | `utils/sessionRevocation.js:87` |
-| `io.to(user:${uidStr})` | `payload { userId, code, reason, newTokenVersion, banExpiresAt, revokedAt }` | `utils/sessionRevocation.js:100` |
-
-### `user:pro-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${updatedUser._id})` | `{ isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:274` |
-| `io.to(user:${updatedTx.userId})` | `vipPayload { isPro, isVip, proExpiresAt, vipExpiresAt, title }` | `controllers/payment.controller.js:66` |
-
-### `user:title-updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io` | `{ userId, equippedTitle, activeTitle, title }` | `controllers/title.controller.js:351` |
-
-### `user:updated`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `io.to(user:${userId})` | `{ cardDraws, cardInventory }` | `controllers/card.controller.js:127` |
-| `io.to(user:${updatedUser._id})` | `vipUpdatePayload { cardDraws, cardInventory, isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:280` |
-| `io.to(user:${updatedTx.userId})` | `vipPayload { isPro, isVip, proExpiresAt, vipExpiresAt, title }` | `controllers/payment.controller.js:67` |
-
-### `whiteboard:sync`
-
-| Đích nhận | Dữ liệu | Điểm phát |
-|---|---|---|
-| `socket` | `drawings` | `sockets/index.js:2463` |
-| `io.to(roomCode)` | `{ drawings, images }` | `sockets/whiteboard.socket.js:232` |
-| `socket` | `{ drawings, images }` | `sockets/whiteboard.socket.js:356` |
+Tra theo nhóm, sau đó tìm tên sự kiện ở cột đầu. Các điểm phát có cùng tên, đích và dữ liệu được gom trên một dòng. Đường dẫn tính từ `backend/src/`.
+
+Đích `io` phát toàn bộ, `io.to` chọn kênh hoặc socket, `socket.to` loại bên gửi. Tên biến biểu thị đối tượng chuyển tiếp khi chưa xác định được các khóa. Dấu … chỉ phần trải từ đối tượng khác.
+
+### Phòng · yêu cầu và quyền tham gia
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `room:check-approval` | `io.to(waiting:${code})` | `{ approvedUserId, roomCode }` | `sockets/index.js:2748` |
+| `room:check-rejection` | `io.to(waiting:${code})` | `{ rejectedUserId, roomCode, message }` | `sockets/index.js:2771` |
+| `room:force-evicted` | `io.to(oldSid)` | `{ reason, message }` | `sockets/index.js:5333` |
+| `room:join-approved` | `socket` | `{ roomCode }` | `sockets/index.js:2620` |
+| `room:join-approved` | `io.to(user:${targetUIdStr})` | `{ roomCode }` | `sockets/index.js:2747` |
+| `room:join-approved` | `io.to(user:${p.userId})` | `{ roomCode }` | `sockets/index.js:2796` |
+| `room:join-approved` | `io.to(waiting:${code})` | `{ roomCode }` | `sockets/index.js:2798` |
+| `room:join-multi-device-success` | `socket` | `{ success }` | `sockets/index.js:5429` |
+| `room:join-rejected` | `io.to(waiting:${normalizedCode})` | `{ roomCode, message }` | `sockets/index.js:1022` |
+| `room:join-rejected` | `socket` | `{ roomCode, message }` | `sockets/index.js:2590`<br>`sockets/index.js:2597` |
+| `room:join-rejected` | `socket` | `{ roomCode, isLocked, message }` | `sockets/index.js:2606` |
+| `room:join-rejected` | `io.to(user:${targetUIdStr})` | `{ roomCode, message }` | `sockets/index.js:2767` |
+| `room:join-requested` | `io.to(user:${hostIdStr})` | `{ roomCode, pendingUser, pendingList }` | `sockets/index.js:2668` |
+| `room:lock-updated` | `io.to(roomCode)` | `{ isLocked, roomCode }` | `sockets/index.js:4038` |
+| `room:pending-updated` | `io.to(user:${hostIdStr})` | `{ roomCode, pendingList }` | `sockets/index.js:139` |
+| `room:pending-updated` | `socket` | `{ roomCode, pendingList }` | `sockets/index.js:2317` |
+| `room:pending-updated` | `io.to(user:${uId})` | `{ roomCode, pendingList }` | `sockets/index.js:4203` |
+| `room:pending-updated` | `io.to(user:${newHostId})` | `{ roomCode, pendingList }` | `sockets/index.js:4204` |
+| `room:user-banned` | `io.to(roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `sockets/index.js:3966` |
+| `room:user-kicked` | `io.to(r.roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `controllers/admin.controller.js:638` |
+| `room:user-kicked` | `io.to(roomCode)` | `{ roomCode, targetUserId, targetName, reason, hostName }` | `sockets/index.js:3846` |
+
+### Phòng · thành viên và thiết bị
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `room:all-force-muted` | `io.to(roomCode)` | `{ hostId, hostName }` | `sockets/index.js:4119` |
+| `room:alone-cancelled` | `io.to(code)` | `Không đối số` | `sockets/index.js:745` |
+| `room:alone-warning` | `io.to(code)` | `{ message, remainingSeconds, expiresAt }` | `sockets/index.js:728` |
+| `room:device-conflict` | `socket` | `conflictPayload { currentRoomId, currentRoomCode, targetRoomCode, targetRoomTitle, membersCount, previewParticipants, user }` | `sockets/index.js:2145` |
+| `room:focus-status-updated` | `io.to(roomCode)` | `{ userId, status }` | `sockets/index.js:4259` |
+| `room:hand-updated` | `io.to(roomCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:2897`<br>`sockets/index.js:3838`<br>`sockets/index.js:3958` |
+| `room:hand-updated` | `io.to(normalizedCode)` | `{ userId, userName, isHandRaised }` | `sockets/index.js:5003`<br>`sockets/index.js:6062` |
+| `room:host-closed` | `io.to(normalizedCode)` | `{ hostName, message }` | `sockets/index.js:1018` |
+| `room:host-left-temporary` | `io.to(normalizedCode)` | `{ message, timeoutMs, hostId }` | `sockets/index.js:836` |
+| `room:host-returned` | `io.to(formattedCode)` | `{ message }` | `controllers/room.controller.js:319` |
+| `room:host-returned` | `io.to(room.roomCode)` | `{ message }` | `controllers/room.controller.js:562` |
+| `room:host-returned` | `io.to(normalizedCode)` | `{ message }` | `sockets/index.js:2341` |
+| `room:host-transferred` | `io.to(r.roomCode)` | `{ roomCode, newHostId, newHostName }` | `controllers/admin.controller.js:671` |
+| `room:host-transferred` | `io.to(roomCode)` | `{ roomCode, previousHostId, newHostId, newHostName, oldHostName }` | `sockets/index.js:4180` |
+| `room:members-sync` | `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId }` | `controllers/room.controller.js:1003` |
+| `room:members-sync` | `io` | `{ roomCode, participants, membersCount }` | `controllers/room.controller.js:1013`<br>`sockets/index.js:1047` |
+| `room:members-sync` | `io.except(normalizedCode)` | `{ roomCode, participants, membersCount }` | `sockets/index.js:90` |
+| `room:members-sync` | `io.except(normalizedCode)` | `{ roomCode, membersCount }` | `sockets/index.js:97` |
+| `room:members-sync` | `io.to(user:${hostIdStr}).except(normalizedCode)` | `{ roomCode, participants, membersCount }` | `sockets/index.js:105` |
+| `room:members-sync` | `socket` | `membersSyncPayload { roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2434` |
+| `room:members-sync` | `socket.to(normalizedCode)` | `membersSyncPayload { roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2436` |
+| `room:members-sync` | `socket` | `{ roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:2548` |
+| `room:members-sync` | `io.to(roomCode)` | `{ roomCode, participants, hostId }` | `sockets/index.js:3871`<br>`sockets/index.js:3991` |
+| `room:members-sync` | `io.to(roomCode)` | `{ roomCode, participants, hostId, titleVisibility, raisedHands, focusStatuses, isLocked, pinnedItem }` | `sockets/index.js:4215` |
+| `room:members-sync` | `io.to(normalizedCode)` | `{ roomCode, participants, membersCount, hostId, titleVisibility, raisedHands }` | `sockets/index.js:5188`<br>`sockets/index.js:5235`<br>`sockets/index.js:6163`<br>`sockets/index.js:6231` |
+| `room:participants-updated` | `io.to(r.roomCode)` | `{ roomCode, participants }` | `controllers/admin.controller.js:698` |
+| `room:ping-check-alive` | `targetSocket` | `{  }` | `sockets/index.js:352` |
+| `room:receive-reaction` | `socket.to(roomCode)` | `{ emoji, senderName, reactionId, senderSocketId }` | `sockets/index.js:2926` |
+| `room:switch-device-success` | `socket` | `{ success, roomId, roomCode }` | `sockets/index.js:5377` |
+| `room:user-force-muted` | `io.to(roomCode)` | `{ targetUserId, hostName }` | `sockets/index.js:4088` |
+| `room:user-force-muted` | `io.to(user:${targetUserId})` | `{ targetUserId, hostName }` | `sockets/index.js:4089` |
+| `room:user-joined` | `socket.to(normalizedCode)` | `socket.userData` | `sockets/index.js:2385` |
+| `room:user-left` | `io.to(normalizedCode)` | `{ userId, name }` | `controllers/room.controller.js:998` |
+| `room:user-left` | `io.to(normalizedCode)` | `{ userId, socketId, name }` | `sockets/index.js:697` |
+| `room:user-title-visibility` | `io.to(code)` | `{ userId, isVisible }` | `sockets/index.js:2851` |
+
+### Phòng · tệp, thông báo và bản chép lời
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `room:file-deleted` | `io.to(roomCode)` | `{ fileId, fileUrl, messageId }` | `controllers/upload.controller.js:410`<br>`controllers/upload.controller.js:417` |
+| `room:file-deleted` | `io.to(roomCode)` | `{ fileUrl, messageId }` | `sockets/index.js:3386` |
+| `room:file-deleted` | `io.to(normalizedCode)` | `{ fileId, fileUrl, messageId }` | `sockets/index.js:6328` |
+| `room:file-shared` | `io.to(roomCode)` | `populated` | `controllers/upload.controller.js:272` |
+| `room:file-shared` | `io.to(roomCode)` | `savedFile` | `sockets/index.js:3052` |
+| `room:notification-new` | `io.to(roomCode)` | `roomNotif { id, type, senderId, senderName, senderAvatar, title, message, fileUrl, fileName, fileType, createdAt }` | `controllers/upload.controller.js:294`<br>`controllers/upload.controller.js:297` |
+| `room:notification-new` | `io.to((roomCode &#124;&#124; "").trim().toUpperCase())` | `notif` | `sockets/index.js:489` |
+| `room:notification-new` | `io.to(user:${hostIdStr})` | `joinNotif { id, type, senderId, senderName, senderAvatar, title, message, body, createdAt, hostOnly, targetUserId }` | `sockets/index.js:2688` |
+| `room:notification-removed` | `io.to(roomCode)` | `{ roomCode, messageId, pollId, fileUrl }` | `sockets/index.js:3504` |
+| `room:notification-removed` | `io.to(roomCode)` | `{ roomCode, messageId, pollId }` | `sockets/index.js:4815` |
+| `room:notifications-sync` | `socket` | `roomState.notifications &#124;&#124; []` | `sockets/index.js:2467`<br>`sockets/index.js:2560` |
+| `room:pinned-updated` | `io.to(normalizedCode)` | `{ pinnedItem }` | `sockets/index.js:6295` |
+| `room:receive-transcript` | `io.to(normalizedCode)` | `segment { id, roomCode, text, speakerName, speakerId, userId, time, createdAt }` | `sockets/index.js:3562` |
+| `room:receive-transcript` | `io.to(normalizedCode)` | `segment` | `sockets/index.js:3651` |
+| `room:receive-transcript-interim` | `socket.to(normalizedCode)` | `{ roomCode, speakerId, userId, speakerName, text }` | `sockets/index.js:3586` |
+| `room:sync-files` | `socket` | `files` | `sockets/index.js:2448` |
+| `room:transcription-status-changed` | `socket` | `{ hasActiveListener }` | `sockets/index.js:2471` |
+| `room:transcription-status-changed` | `io.to(normalizedCode)` | `{ hasActiveListener }` | `sockets/index.js:3680`<br>`sockets/index.js:6077` |
+
+### Vòng đời phòng và bảng điều khiển
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `dashboard:room-created` | `io` | `{ room }` | `controllers/room.controller.js:225` |
+| `dashboard:room-deleted` | `io` | `{ roomCode }` | `controllers/admin.controller.js:1486`<br>`controllers/room.controller.js:884`<br>`controllers/room.controller.js:976`<br>`sockets/index.js:1038` |
+| `dashboard:room-deleted` | `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1055` |
+| `dashboard:room-updated` | `io` | `{ roomCode }` | `controllers/room.controller.js:1110`<br>`sockets/index.js:844`<br>`sockets/index.js:2345`<br>`sockets/index.js:5172` |
+| `dashboard:room-updated` | `io.to(user:${resolvedHostId})` | `{ roomCode }` | `sockets/index.js:847` |
+| `dashboard:room-updated` | `io.to(user:${roomHostStr})` | `{ roomCode }` | `sockets/index.js:2348` |
+| `dashboard:room-updated` | `io` | `{ roomCode, isLocked }` | `sockets/index.js:4040` |
+| `dashboard:room-updated` | `io.to(user:${String(userId)})` | `{ roomCode }` | `sockets/index.js:5175` |
+| `room:closed` | `io.to(r.roomCode)` | `{ roomCode, reason }` | `controllers/admin.controller.js:682` |
+| `room:closed` | `io` | `{ roomCode }` | `sockets/index.js:1045` |
+| `room:closed` | `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1062` |
+| `room:deleted` | `io` | `{ roomCode }` | `controllers/admin.controller.js:1488`<br>`controllers/room.controller.js:886`<br>`controllers/room.controller.js:978`<br>`sockets/index.js:1044` |
+| `room:deleted` | `io.to(hostTarget)` | `{ roomCode }` | `sockets/index.js:1061` |
+| `room:settings-updated` | `io.to(normalizedCode)` | `{ roomCode, maxMembers, accessType, title, description }` | `controllers/room.controller.js:1101` |
+| `room_created` | `io` | `{ room }` | `controllers/room.controller.js:226` |
+| `room_list_updated` | `io` | `{ roomCode, action }` | `controllers/admin.controller.js:687`<br>`controllers/admin.controller.js:1487`<br>`controllers/room.controller.js:885`<br>`controllers/room.controller.js:977`<br>`controllers/room.controller.js:1109`<br>`sockets/index.js:845`<br>`sockets/index.js:2346`<br>`sockets/index.js:5173` |
+| `room_list_updated` | `io` | `{ roomCode, action, room }` | `controllers/room.controller.js:227` |
+| `room_list_updated` | `io.to(user:${resolvedHostId})` | `{ roomCode, action }` | `sockets/index.js:848` |
+| `room_list_updated` | `io` | `{ roomCode, action, status }` | `sockets/index.js:1039` |
+| `room_list_updated` | `io.to(hostTarget)` | `{ roomCode, action, status }` | `sockets/index.js:1056` |
+| `room_list_updated` | `io.to(user:${roomHostStr})` | `{ roomCode, action }` | `sockets/index.js:2349` |
+| `room_list_updated` | `io.to(user:${String(userId)})` | `{ roomCode, action }` | `sockets/index.js:5176` |
+| `room_terminated` | `io.to(normalizedCode)` | `{ message, reason, hostName }` | `controllers/admin.controller.js:1481`<br>`sockets/index.js:5138` |
+| `room_terminated` | `io.to(normalizedCode)` | `{ message, reason }` | `controllers/room.controller.js:882`<br>`sockets/index.js:816` |
+| `room_terminated` | `io.to(code)` | `{ message, reason }` | `sockets/index.js:719`<br>`sockets/index.js:762`<br>`sockets/index.js:775`<br>`sockets/index.js:1330` |
+| `room_terminated` | `io.to(normalizedCode)` | `{ hostName, message, reason }` | `sockets/index.js:1013` |
+
+### Hội thoại, tin nhắn và ghim
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `chat:conversation-created` | `io.to(user:${pId})` | `populated` | `controllers/message.controller.js:259` |
+| `chat:conversation-created` | `io.to(user:${pId})` | `conversation` | `controllers/message.controller.js:369` |
+| `chat:conversation-deleted` | `io.to(user:${currentUserId})` | `{ conversationId }` | `controllers/message.controller.js:1109` |
+| `chat:conversation-read` | `io.to(user:${uIdStr})` | `{ conversationId, userId }` | `controllers/message.controller.js:448` |
+| `chat:conversation-read` | `io.to(user:${currentUserId})` | `{ conversationId, userId }` | `controllers/message.controller.js:507` |
+| `chat:conversation-updated` | `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, unreadCount, message }` | `controllers/message.controller.js:688` |
+| `chat:conversation-updated` | `io.to(user:${uidStr})` | `convUpdatePayload` | `controllers/message.controller.js:902` |
+| `chat:conversation-updated` | `io.to(user:${uidStr})` | `{ conversationId, lastMessage, unreadCount, message }` | `sockets/index.js:1880` |
+| `chat:conversation-updated` | `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, isRecalled }` | `sockets/index.js:3269` |
+| `chat:item-pinned` | `io.to(roomCode)` | `{ pinnedItem, roomCode }` | `sockets/index.js:4302` |
+| `chat:item-unpinned` | `io.to(roomCode)` | `{ roomCode, messageId }` | `sockets/index.js:3433`<br>`sockets/index.js:4801` |
+| `chat:item-unpinned` | `io.to(roomCode)` | `{ roomCode }` | `sockets/index.js:4340` |
+| `chat:message` | `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:669` |
+| `chat:message` | `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:680` |
+| `chat:message` | `io.to(conversation:${convId})` | `populatedMsg` | `sockets/index.js:1872` |
+| `chat:message-reaction-updated` | `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1011` |
+| `chat:message-reaction-updated` | `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1024` |
+| `chat:message-reaction-updated` | `io.to(conversation:${targetConvId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1730` |
+| `chat:message-reaction-updated` | `io.to(user:${pId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1736` |
+| `chat:message-recalled` | `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:890`<br>`sockets/index.js:3257` |
+| `chat:message-recalled` | `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:899`<br>`sockets/index.js:3266` |
+| `chat:message-recalled` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3469` |
+| `chat:message-recalled` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4834` |
+| `chat:message-recalled` | `io.to(normalizedCode)` | `{ roomCode, messageId, recalledAt, recalledBy }` | `sockets/index.js:6317` |
+| `chat:message-revoked` | `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:889`<br>`sockets/index.js:3256` |
+| `chat:message-revoked` | `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:898`<br>`sockets/index.js:3265` |
+| `chat:message-revoked` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3470` |
+| `chat:message-revoked` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4835` |
+| `chat:new-message` | `io.to(code)` | `sysMsg { id, text, sender, time, system }` | `sockets/index.js:1108` |
+| `chat:new-message` | `io.to(roomCode)` | `newMsg` | `sockets/index.js:3014` |
+| `chat:new-message` | `io.to(roomCode)` | `sysMsg` | `sockets/index.js:3833`<br>`sockets/index.js:3953`<br>`sockets/index.js:4054`<br>`sockets/index.js:4132`<br>`sockets/index.js:4200`<br>`sockets/index.js:4314` |
+| `chat:new-message` | `io.to(roomCode)` | `pollMsg { id, type, poll, text, author, sender, time, system, createdAt }` | `sockets/index.js:4427` |
+| `chat:sync-messages` | `socket` | `roomState.messages` | `sockets/index.js:2442` |
+| `chat:sync-messages` | `socket` | `roomState.messages &#124;&#124; []` | `sockets/index.js:2559` |
+| `conversation:deleted` | `io.to(user:${currentUserId})` | `{ conversationId }` | `controllers/message.controller.js:1110` |
+| `conversation:new` | `io.to(user:${pId})` | `populated` | `controllers/message.controller.js:260` |
+| `conversation:new` | `io.to(user:${pId})` | `conversation` | `controllers/message.controller.js:370` |
+| `conversation:updated` | `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, unreadCount, message }` | `controllers/message.controller.js:689` |
+| `conversation:updated` | `io.to(user:${uidStr})` | `convUpdatePayload` | `controllers/message.controller.js:903` |
+| `conversation:updated` | `io.to(user:${uidStr})` | `convUpdatePayload { conversationId, lastMessage, isRecalled }` | `sockets/index.js:3270` |
+| `message:new` | `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:670` |
+| `message:new` | `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:681` |
+| `message:reaction` | `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1015` |
+| `message:reaction` | `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1025` |
+| `message:recalled` | `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:891`<br>`sockets/index.js:3258` |
+| `message:recalled` | `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:900`<br>`sockets/index.js:3267` |
+| `message:recalled` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3472` |
+| `message:recalled` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4837` |
+| `message_reaction_updated` | `io.to(conversation:${message.conversationId})` | `payload` | `controllers/message.controller.js:1007` |
+| `message_reaction_updated` | `io.to(user:${pId})` | `payload` | `controllers/message.controller.js:1023` |
+| `message_reaction_updated` | `io.to(conversation:${targetConvId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1729` |
+| `message_reaction_updated` | `io.to(user:${pId})` | `reactionPayload { messageId, conversationId, reactions, userId, emoji }` | `sockets/index.js:1735` |
+| `message_recalled` | `io.to(targetRoom)` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:892`<br>`sockets/index.js:3259` |
+| `message_recalled` | `io.to(user:${uidStr})` | `payload { messageId, conversationId, isRevoked, isRecalled, revokedAt, recalledAt, recalledBy, isLatestMessage, lastMessage, message }` | `controllers/message.controller.js:901`<br>`sockets/index.js:3268` |
+| `message_recalled` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3471` |
+| `message_recalled` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4836` |
+| `new_voice_message` | `io.to(conversation:${convIdStr})` | `populatedMessage` | `controllers/message.controller.js:674` |
+| `new_voice_message` | `io.to(user:${uidStr})` | `populatedMessage` | `controllers/message.controller.js:691` |
+| `new_voice_message` | `io.to(conversation:${convId})` | `populatedMsg` | `sockets/index.js:1874` |
+| `new_voice_message` | `io.to(user:${uidStr})` | `populatedMsg` | `sockets/index.js:1893` |
+
+### Bình chọn
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `new_poll_created` | `io.to(roomCode)` | `{ roomCode, poll, message }` | `sockets/index.js:4428` |
+| `poll:locked` | `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4601` |
+| `poll:recalled` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3475` |
+| `poll:recalled` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4839` |
+| `poll:vote-updated` | `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:3476`<br>`sockets/index.js:4840` |
+| `poll:vote-updated` | `io.to(roomCode)` | `updatePayload { pollId, options, totalVotes, isClosed, poll }` | `sockets/index.js:4534` |
+| `poll:vote-updated` | `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4602`<br>`sockets/index.js:4675` |
+| `poll_recalled` | `io.to(roomCode)` | `recallPayload { roomCode, messageId, pollId, recalledBy, recalledAt, fileUrl, isPoll, isRecalled, isRevoked, unpinned }` | `sockets/index.js:3474` |
+| `poll_recalled` | `io.to(roomCode)` | `broadcastPayload { roomCode, pollId, messageId, recalledBy, recalledAt, isPoll, isRecalled, isRevoked }` | `sockets/index.js:4838` |
+| `poll_updated` | `io.to(roomCode)` | `{ roomCode, pollId, isRecalled, options, totalVotes, poll }` | `sockets/index.js:3484`<br>`sockets/index.js:4848` |
+| `poll_updated` | `io.to(roomCode)` | `updatePayload { pollId, options, totalVotes, isClosed, poll }` | `sockets/index.js:4535` |
+| `poll_updated` | `io.to(roomCode)` | `updatePayload` | `sockets/index.js:4603`<br>`sockets/index.js:4676` |
+
+### Bảng trắng và Pomodoro
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `board:add-image` | `socket.to(roomCode)` | `cleanImage` | `sockets/whiteboard.socket.js:270` |
+| `board:delete-image` | `socket.to(roomCode)` | `{ id }` | `sockets/whiteboard.socket.js:323` |
+| `board:sync-images` | `socket` | `images` | `sockets/index.js:2464`<br>`sockets/whiteboard.socket.js:357` |
+| `board:update-image` | `socket.to(roomCode)` | `updatePayload { id, roomCode }` | `sockets/whiteboard.socket.js:305` |
+| `clear-board` | `socket.to(roomCode)` | `Không đối số` | `sockets/whiteboard.socket.js:338` |
+| `draw-line` | `socket.to(roomCode)` | `cleanStroke` | `sockets/whiteboard.socket.js:186` |
+| `pomodoro:completed` | `io.to(code)` | `Không đối số` | `sockets/index.js:1115` |
+| `pomodoro:sync` | `io.to(code)` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:1082`<br>`sockets/index.js:1109`<br>`sockets/index.js:1119`<br>`sockets/index.js:1135`<br>`sockets/index.js:1153`<br>`sockets/index.js:1175` |
+| `pomodoro:sync` | `socket` | `{ duration, remaining, isRunning, mode }` | `sockets/index.js:2453` |
+| `whiteboard:sync` | `socket` | `drawings` | `sockets/index.js:2463` |
+| `whiteboard:sync` | `io.to(roomCode)` | `{ drawings, images }` | `sockets/whiteboard.socket.js:232` |
+| `whiteboard:sync` | `socket` | `{ drawings, images }` | `sockets/whiteboard.socket.js:356` |
+
+### Cờ vua
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `chess:closing_countdown` | `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1194`<br>`sockets/index.js:1200` |
+| `chess:game_over` | `ioInstance.to(code)` | `gameOverData { winner, reason, message, result, chessState }` | `sockets/index.js:1265` |
+| `chess:game_over` | `io.to(code)` | `gameOverData` | `sockets/index.js:5708`<br>`sockets/index.js:5816`<br>`sockets/index.js:5855`<br>`sockets/index.js:5910`<br>`sockets/index.js:5952` |
+| `chess:game_started` | `io.to(code)` | `cleanState` | `sockets/index.js:5681` |
+| `chess:move` | `io.to(code)` | `movePayload { move, fen, history }` | `sockets/index.js:5825` |
+| `chess:ready_update` | `io.to(normalizedCode)` | `readyData { readyPlayers, readyUserIds, chessState }` | `sockets/index.js:5018` |
+| `chess:ready_update` | `io.to(code)` | `{ readyPlayers }` | `sockets/index.js:5684` |
+| `chess:ready_update` | `io.to(code)` | `readyData` | `sockets/index.js:5741` |
+| `chess:ready_update` | `io.to(roomCode.trim().toUpperCase())` | `readyData` | `sockets/index.js:6035` |
+| `chess:roll_start` | `io.to(code)` | `rollPayload { whiteUserId, blackUserId, whitePlayerName, blackPlayerName }` | `sockets/index.js:5660` |
+| `chess:state_update` | `io.to(code)` | `cleanState` | `sockets/index.js:5678` |
+| `chess:state_update` | `io.to(code)` | `readyData.chessState` | `sockets/index.js:5743` |
+| `chess:state_update` | `socket` | `cleanState` | `sockets/index.js:5970` |
+| `chess:timer_tick` | `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5691`<br>`sockets/index.js:5799` |
+| `chess_closing_countdown` | `ioInstance.to(code)` | `{ closingSeconds }` | `sockets/index.js:1195`<br>`sockets/index.js:1201` |
+| `chess_game_over` | `ioInstance.to(code)` | `gameOverData { winner, reason, message, result, chessState }` | `sockets/index.js:1266` |
+| `chess_game_over` | `io.to(code)` | `gameOverData` | `sockets/index.js:5709`<br>`sockets/index.js:5817`<br>`sockets/index.js:5856`<br>`sockets/index.js:5911`<br>`sockets/index.js:5953` |
+| `chess_game_started` | `io.to(code)` | `cleanState` | `sockets/index.js:5683` |
+| `chess_move` | `io.to(code)` | `movePayload { move, fen, history }` | `sockets/index.js:5824` |
+| `chess_ready_update` | `io.to(normalizedCode)` | `readyData { readyPlayers, readyUserIds, chessState }` | `sockets/index.js:5019` |
+| `chess_ready_update` | `io.to(code)` | `{ readyPlayers }` | `sockets/index.js:5685` |
+| `chess_ready_update` | `io.to(code)` | `readyData` | `sockets/index.js:5742` |
+| `chess_ready_update` | `io.to(roomCode.trim().toUpperCase())` | `readyData` | `sockets/index.js:6036` |
+| `chess_roll_start` | `io.to(code)` | `rollPayload { whiteUserId, blackUserId, whitePlayerName, blackPlayerName }` | `sockets/index.js:5659` |
+| `chess_started` | `io.to(code)` | `cleanState` | `sockets/index.js:5682` |
+| `chess_state` | `io.to(code)` | `cleanState` | `sockets/index.js:5679` |
+| `chess_state` | `io.to(code)` | `readyData.chessState` | `sockets/index.js:5744` |
+| `chess_state` | `socket` | `cleanState` | `sockets/index.js:5971` |
+| `chess_timer_tick` | `io.to(code)` | `{ remainingSeconds }` | `sockets/index.js:5692`<br>`sockets/index.js:5800` |
+| `game_update` | `io.to(code)` | `cleanState` | `sockets/index.js:5680` |
+| `game_update` | `socket` | `cleanState` | `sockets/index.js:5972` |
+
+### Bạn bè và thông báo cá nhân
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `friend:accepted` | `io.to(user:${recipient._id})` | `{ friend, friendId }` | `controllers/friend.controller.js:144` |
+| `friend:accepted` | `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:395` |
+| `friend:accepted` | `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:413` |
+| `friend:accepted` | `io.to(user:${fromUserId})` | `{ friend, friendId }` | `sockets/index.js:1617` |
+| `friend:removed` | `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:578` |
+| `friend:removed` | `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:584` |
+| `friend:request-received` | `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:221` |
+| `friend:status-change` | `io` | `{ userId, isOnline, lastSeen }` | `controllers/admin.controller.js:731` |
+| `friend:status-change` | `io.to(user:${friend._id})` | `{ userId, isOnline, lastSeen }` | `sockets/index.js:1512`<br>`sockets/index.js:6264` |
+| `friend:status-updated` | `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:398` |
+| `friend:status-updated` | `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:412` |
+| `friend:status-updated` | `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:580` |
+| `friend:status-updated` | `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:586` |
+| `friend_accepted` | `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:396` |
+| `friend_removed` | `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:577` |
+| `friend_removed` | `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:583` |
+| `friend_status_updated` | `io.to(user:${currentUserId})` | `{ friendId, isFriend }` | `controllers/friend.controller.js:151`<br>`sockets/index.js:1626` |
+| `friend_status_updated` | `io.to(user:${fromUserId})` | `payloadForA { friend, friendId, isFriend }` | `controllers/friend.controller.js:397` |
+| `friend_status_updated` | `io.to(user:${currentUserId})` | `payloadForB { friend, friendId, isFriend, silent }` | `controllers/friend.controller.js:411` |
+| `friend_status_updated` | `io.to(user:${friendId})` | `payloadToFriend { friendId, userId, isFriend }` | `controllers/friend.controller.js:579` |
+| `friend_status_updated` | `io.to(user:${currentUserId})` | `payloadToCurrent { friendId, userId, isFriend }` | `controllers/friend.controller.js:585` |
+| `notification:new` | `io.to(user:${recipient._id})` | `acceptPayload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, createdAt }` | `controllers/friend.controller.js:148` |
+| `notification:new` | `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:222` |
+| `notification:new` | `io.to(user:${fromUserId})` | `acceptNotifForA { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, createdAt }` | `controllers/friend.controller.js:401`<br>`sockets/index.js:1623` |
+| `notification:new` | `io.to(user:${recipientId})` | `payload` | `services/notification.service.js:124` |
+| `notification:new` | `io.to(user:${userId})` | `notif` | `sockets/index.js:671` |
+| `receive_friend_request` | `io.to(user:${recipient._id})` | `payload { _id, id, dedupKey, type, senderId, senderName, senderAvatar, title, message, status, createdAt, from }` | `controllers/friend.controller.js:220` |
+
+### Tài khoản, phiên, thẻ và lỗi
+
+| Sự kiện | Đích nhận | Dữ liệu | Điểm phát |
+|---|---|---|---|
+| `account:banned` | `s` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:723` |
+| `account:banned` | `io.to(user:${uidStr})` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:728` |
+| `account:banned` | `s` | `legacyBanPayload` | `utils/sessionRevocation.js:90` |
+| `account:banned` | `io.to(user:${uidStr})` | `legacyBanPayload` | `utils/sessionRevocation.js:103` |
+| `account_banned` | `s` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:722` |
+| `account_banned` | `io.to(user:${uidStr})` | `banPayload { userId, name, reason, bannedAt }` | `controllers/admin.controller.js:727` |
+| `account_banned` | `s` | `legacyBanPayload` | `utils/sessionRevocation.js:89` |
+| `account_banned` | `io.to(user:${uidStr})` | `legacyBanPayload` | `utils/sessionRevocation.js:102` |
+| `card:reward-available` | `io.to(user:${user._id})` | `{ cardDraws, message }` | `controllers/admin.controller.js:1739` |
+| `card:reward-available` | `activeIo.to(user:${user._id})` | `{ cardDraws, message }` | `sockets/index.js:573` |
+| `card:updated` | `io.to(user:${user._id})` | `{ cardDraws, cardInventory }` | `controllers/admin.controller.js:1735` |
+| `card:updated` | `io.to(user:${userId})` | `{ cardDraws, cardInventory, lastDrawnCardId }` | `controllers/card.controller.js:122` |
+| `card:updated` | `io.to(user:${updatedUser._id})` | `vipUpdatePayload { cardDraws, cardInventory, isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:273` |
+| `card:updated` | `activeIo.to(user:${user._id})` | `{ cardDraws, dailyStudyMinutes }` | `sockets/index.js:577` |
+| `error` | `socket` | `string` | `sockets/index.js:1936`<br>`sockets/index.js:1951` |
+| `session:revoked` | `socket` | `{ userId, code, reason, revokedAt }` | `sockets/index.js:1370` |
+| `session:revoked` | `s` | `payload { userId, code, reason, newTokenVersion, banExpiresAt, revokedAt }` | `utils/sessionRevocation.js:87` |
+| `session:revoked` | `io.to(user:${uidStr})` | `payload { userId, code, reason, newTokenVersion, banExpiresAt, revokedAt }` | `utils/sessionRevocation.js:100` |
+| `user:pro-updated` | `io.to(user:${updatedUser._id})` | `{ isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:274` |
+| `user:pro-updated` | `io.to(user:${updatedTx.userId})` | `vipPayload { isPro, isVip, proExpiresAt, vipExpiresAt, title }` | `controllers/payment.controller.js:66` |
+| `user:title-updated` | `io` | `{ userId, equippedTitle, activeTitle, title }` | `controllers/title.controller.js:351` |
+| `user:updated` | `io.to(user:${userId})` | `{ cardDraws, cardInventory }` | `controllers/card.controller.js:127` |
+| `user:updated` | `io.to(user:${updatedUser._id})` | `vipUpdatePayload { cardDraws, cardInventory, isPro, isVip, proExpiresAt, vipExpiresAt }` | `controllers/card.controller.js:280` |
+| `user:updated` | `io.to(user:${updatedTx.userId})` | `vipPayload { isPro, isVip, proExpiresAt, vipExpiresAt, title }` | `controllers/payment.controller.js:67` |
 
 ## Đối chiếu với giao diện
 
