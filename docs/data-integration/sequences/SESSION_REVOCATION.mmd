@@ -1,0 +1,36 @@
+sequenceDiagram
+    %% authController.changePassword và utils/sessionRevocation.js
+    autonumber
+    actor A as Thiết bị đổi mật khẩu
+    participant API as Auth controller
+    participant DB as User
+    participant Cache as Cache trạng thái
+    participant S as Socket.IO
+    actor B as Thiết bị dùng phiên cũ
+    A->>API: PUT /api/auth/change-password
+    API->>DB: Lấy tài khoản và kiểm tra mật khẩu khi cần
+    alt Thiếu hoặc sai mật khẩu hiện tại khi bắt buộc
+        API-->>A: 400
+    else Dữ liệu hợp lệ
+        API->>DB: Lưu mật khẩu mới và tăng tokenVersion
+        API->>Cache: Xóa trạng thái đã lưu
+        API->>S: emitSessionRevoked với phiên bản mới
+        opt Socket.IO khả dụng
+            S-->>B: session:revoked
+            Note over S,B: Phát tới socket khớp tài khoản, kể cả phiên chưa cần ngắt
+            S->>S: Đánh dấu socket cũ cần thu hồi
+        end
+        API-->>A: 200 và data.token phiên bản mới
+        opt Yêu cầu ngắt socket và có Socket.IO
+            Note over S: Sau 250 ms, tìm lại socket của tài khoản
+            alt Socket có phiên bản thấp hơn hoặc thiếu thông tin phiên bản
+                S-->>B: Ngắt kết nối cũ
+            else Phiên bản bằng hoặc cao hơn phiên bản mới
+                S->>S: Giữ kết nối
+            end
+        end
+        B->>API: GET /api/auth/me với JWT cũ
+        API-->>B: 401 SESSION_REVOKED
+        A->>API: GET /api/auth/me với JWT mới
+        API-->>A: 200 nếu tài khoản còn quyền
+    end
